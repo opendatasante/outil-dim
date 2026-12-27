@@ -185,8 +185,7 @@ export function DimApp({
                 Outil DIM
               </h1>
               <p className="text-[11px] text-slate-500">
-                {initialStats.totalCodes.toLocaleString("fr-FR")} codes · ClaML 2019 · SMR/GME 2026
-                provisoire
+                {initialStats.totalCodes.toLocaleString("fr-FR")} codes CIM-10 2027 · ClaML 2019 · SMR/GME 2026
               </p>
             </div>
           </div>
@@ -195,9 +194,9 @@ export function DimApp({
             {(
               [
                 ["search", "Recherche", Search],
-                ["tree", "Arborescence", FolderTree],
+                ["tree", "CIM-10", FolderTree],
                 ["cma", "Vérificateur CMA", ShieldCheck],
-                ["eco", "Médico-éco", Euro],
+                ["eco", "GMT/valorisation", Euro],
               ] as const
             ).map(([key, label, Icon]) => {
               const active = tab === key;
@@ -205,11 +204,10 @@ export function DimApp({
                 <button
                   key={key}
                   onClick={() => setTab(key)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                    active
-                      ? "bg-white text-teal-700 shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${active
+                    ? "bg-white text-teal-700 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                    }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
                   {label}
@@ -245,11 +243,10 @@ export function DimApp({
                 </div>
                 <button
                   onClick={() => setShowFilters((v) => !v)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${
-                    activeFiltersCount > 0
-                      ? "border-teal-200 bg-teal-50 text-teal-800"
-                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                  }`}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${activeFiltersCount > 0
+                    ? "border-teal-200 bg-teal-50 text-teal-800"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    }`}
                 >
                   <SlidersHorizontal className="h-4 w-4" />
                   Filtres
@@ -381,11 +378,10 @@ export function DimApp({
                       <button
                         key={r.code}
                         onClick={() => void selectCode(r.code)}
-                        className={`block w-full px-4 py-3 text-left transition ${
-                          active
-                            ? "border-l-4 border-l-teal-600 bg-teal-50/60 pl-3"
-                            : "hover:bg-slate-50"
-                        }`}
+                        className={`block w-full px-4 py-3 text-left transition ${active
+                          ? "border-l-4 border-l-teal-600 bg-teal-50/60 pl-3"
+                          : "hover:bg-slate-50"
+                          }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5">

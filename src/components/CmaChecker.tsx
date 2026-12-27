@@ -92,7 +92,7 @@ export function CmaChecker({
               Vérificateur d’exclusions CMA (SMR / GME 2026)
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              Teste vos DAS par rapport au MMP, à l’AE et aux autres DAS selon la table officielle{" "}
+              Teste vos DAS par rapport au MMP, à l’AE et aux autres DAS. Source: {" "}
               <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">CMA_exclusion.xlsx</code>.
             </p>
           </div>
@@ -168,11 +168,10 @@ export function CmaChecker({
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-                result.summary.hasActiveCma
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${result.summary.hasActiveCma
                   ? "bg-emerald-100 text-emerald-800"
                   : "bg-slate-100 text-slate-700"
-              }`}
+                }`}
             >
               {result.summary.hasActiveCma
                 ? `Niveau de sévérité 2 potentiel (${result.summary.activeCount} CMA active)`

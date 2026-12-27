@@ -394,7 +394,7 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
           <div className="flex items-center gap-2">
             <FolderTree className="h-4 w-4 text-teal-600" />
             <h2 className="text-sm font-semibold text-slate-900">
-              Arborescence CIM-10 FR ({filteredChapters.length} chapitre
+              Arborescence CIM-10 2027 FR ({filteredChapters.length} chapitre
               {filteredChapters.length > 1 ? "s" : ""} · {totalBlocks} bloc
               {totalBlocks > 1 ? "s" : ""} ·{" "}
               {totalCategories.toLocaleString("fr-FR")} catégorie
@@ -428,11 +428,10 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
           </span>
           <button
             onClick={toggleAllLevels}
-            className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
-              allLevelsOn
+            className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${allLevelsOn
                 ? "bg-teal-600 text-white"
                 : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
-            }`}
+              }`}
           >
             Tous
           </button>
@@ -446,11 +445,10 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
           ).map(([key, label]) => (
             <label
               key={key}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition ${
-                levels[key]
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition ${levels[key]
                   ? "border-teal-200 bg-teal-50 text-teal-800"
                   : "border-slate-200 bg-white text-slate-500 hover:bg-slate-100"
-              }`}
+                }`}
             >
               <input
                 type="checkbox"

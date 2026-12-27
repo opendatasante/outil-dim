@@ -198,22 +198,20 @@ function ForfaitCurveChart({
             <button
               type="button"
               onClick={() => onChangeChartMode("total")}
-              className={`rounded px-2 py-0.5 transition ${
-                chartMode === "total"
-                  ? "bg-white text-teal-700 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
+              className={`rounded px-2 py-0.5 transition ${chartMode === "total"
+                ? "bg-white text-teal-700 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+                }`}
             >
               Total
             </button>
             <button
               type="button"
               onClick={() => onChangeChartMode("perDay")}
-              className={`rounded px-2 py-0.5 transition ${
-                chartMode === "perDay"
-                  ? "bg-white text-teal-700 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
+              className={`rounded px-2 py-0.5 transition ${chartMode === "perDay"
+                ? "bg-white text-teal-700 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+                }`}
             >
               Tarif / jour
             </button>
@@ -519,12 +517,12 @@ export function MedicoEcoTab() {
           <div>
             <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
               <Euro className="h-5 w-5 text-teal-600" />
-              Médico-éco · Tarifs GMT / GME SMR 2026
+              Tarifs GMT / GME SMR 2026
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
               Source :{" "}
               <code className="rounded bg-slate-100 px-1 font-mono">
-                2026 - annexes_arrete_tarifaire_smr_2026_0.xlsx
+                annexes_arrete_tarifaire_smr_2026_0.xlsx
               </code>
             </p>
           </div>
@@ -538,11 +536,10 @@ export function MedicoEcoTab() {
                     setSector(s);
                     setSelected(null);
                   }}
-                  className={`rounded-md px-3 py-1 text-xs font-semibold uppercase transition ${
-                    sector === s
-                      ? "bg-white text-teal-700 shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
+                  className={`rounded-md px-3 py-1 text-xs font-semibold uppercase transition ${sector === s
+                    ? "bg-white text-teal-700 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                    }`}
                 >
                   {s === "daf" ? "DAF (Public / EBNL)" : "OQN (Privé luc.)"}
                 </button>
@@ -661,11 +658,10 @@ export function MedicoEcoTab() {
                 <button
                   key={`${sector}-${r.gmt}`}
                   onClick={() => setSelected(r)}
-                  className={`block w-full px-4 py-3 text-left transition ${
-                    active
-                      ? "border-l-4 border-l-teal-600 bg-teal-50/60 pl-3"
-                      : "hover:bg-slate-50"
-                  }`}
+                  className={`block w-full px-4 py-3 text-left transition ${active
+                    ? "border-l-4 border-l-teal-600 bg-teal-50/60 pl-3"
+                    : "hover:bg-slate-50"
+                    }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -715,13 +711,12 @@ export function MedicoEcoTab() {
                       GMT {selected.gmt} · GME {selected.gme}
                     </span>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                        valuation.periodKey === "ZB"
-                          ? "bg-amber-600 text-white"
-                          : valuation.periodKey === "ZH"
-                            ? "bg-sky-700 text-white"
-                            : "bg-teal-700 text-white"
-                      }`}
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${valuation.periodKey === "ZB"
+                        ? "bg-amber-600 text-white"
+                        : valuation.periodKey === "ZH"
+                          ? "bg-sky-700 text-white"
+                          : "bg-teal-700 text-white"
+                        }`}
                     >
                       {valuation.zone}
                     </span>
@@ -752,9 +747,8 @@ export function MedicoEcoTab() {
 
               {/* Compact threshold grid */}
               <div
-                className={`grid grid-cols-2 gap-2 ${
-                  valuation.periods.length > 1 ? "sm:grid-cols-5" : "sm:grid-cols-3"
-                }`}
+                className={`grid grid-cols-2 gap-2 ${valuation.periods.length > 1 ? "sm:grid-cols-5" : "sm:grid-cols-3"
+                  }`}
               >
                 <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-2.5">
                   <div className="text-[10px] font-semibold uppercase text-amber-800">
@@ -773,11 +767,10 @@ export function MedicoEcoTab() {
                   return (
                     <div
                       key={p.key}
-                      className={`rounded-lg border p-2.5 ${
-                        isActive
-                          ? "border-teal-500 bg-teal-100/70 ring-1 ring-teal-500/30"
-                          : "border-teal-200 bg-teal-50/60"
-                      }`}
+                      className={`rounded-lg border p-2.5 ${isActive
+                        ? "border-teal-500 bg-teal-100/70 ring-1 ring-teal-500/30"
+                        : "border-teal-200 bg-teal-50/60"
+                        }`}
                     >
                       <div className="text-[10px] font-semibold uppercase text-teal-800">
                         {p.key} ({p.start}–{p.end}j)
