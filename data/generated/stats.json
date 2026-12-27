@@ -1,0 +1,29 @@
+{
+  "totalCodes": 42902,
+  "chapters": 22,
+  "blocks": 212,
+  "exactClamlHits": 11615,
+  "inheritedClamlHits": 31241,
+  "cmaCount": 794,
+  "cmaExclusionKeys": 755,
+  "cmaUniqueLists": 138,
+  "secIntentCount": 357,
+  "cmDistribution": {
+    "01": 1152,
+    "02": 386,
+    "03": 517,
+    "04": 418,
+    "05": 531,
+    "06": 717,
+    "08": 4175,
+    "09": 777,
+    "10": 395,
+    "11": 710,
+    "16": 319,
+    "18": 342,
+    "19": 932,
+    "23": 1028,
+    "27": 14,
+    "90": 30484
+  }
+}
