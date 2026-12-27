@@ -1,115 +1,16 @@
 "use client";
 
-import { ArrowLeftRight, Droplets, Radio, X } from "lucide-react";
+import { Droplets, Radio } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   computeBalneoPts,
-  computeGmtValuation,
   computeTelereadaptation,
   formatEur as fmtEur,
-  isSingleDayForfait,
   type GmtRow,
 } from "@/lib/smrCalc";
 
 export interface GmtRowWithWeekly extends GmtRow {
   weeklyGmt?: GmtRow | null;
-}
-
-export function GmtComparatorCard({
-  primary,
-  secondary,
-  days,
-  factor,
-  oncSupplement,
-  onClearSecondary,
-}: {
-  primary: GmtRowWithWeekly;
-  secondary: GmtRowWithWeekly;
-  days: number;
-  factor: number;
-  oncSupplement: boolean;
-  onClearSecondary: () => void;
-}) {
-  const valA = computeGmtValuation(primary, days, factor, {
-    weeklyGmt: primary.weeklyGmt,
-    oncSupplement,
-  });
-  const valB = computeGmtValuation(secondary, days, factor, {
-    weeklyGmt: secondary.weeklyGmt,
-    oncSupplement,
-  });
-  const diff = valB.adjustedAmount - valA.adjustedAmount;
-  const pct = valA.adjustedAmount > 0 ? (diff / valA.adjustedAmount) * 100 : 0;
-
-  return (
-    <div className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 dark:border-indigo-800/70 dark:bg-indigo-950/30">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-indigo-800 dark:text-indigo-300">
-          <ArrowLeftRight className="h-4 w-4" />
-          Comparateur à {days} {isSingleDayForfait(primary) ? "venue(s)" : "jour(s)"}
-        </h3>
-        <button
-          type="button"
-          onClick={onClearSecondary}
-          className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-white px-2 py-0.5 text-[11px] font-medium text-indigo-700 hover:bg-indigo-100 dark:border-indigo-700 dark:bg-slate-900 dark:text-indigo-300 dark:hover:bg-indigo-900/50"
-        >
-          <X className="h-3 w-3" />
-          Retirer
-        </button>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          { tag: "Sélection A", row: primary, val: valA },
-          { tag: "Référence B", row: secondary, val: valB },
-        ].map(({ tag, row, val }) => (
-          <div
-            key={`${tag}-${row.gmt}-${row.gme}`}
-            className="rounded-xl border border-white/80 bg-white p-3 shadow-xs dark:border-slate-700 dark:bg-slate-900"
-          >
-            <div className="flex items-center justify-between text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400">
-              <span>{tag}</span>
-              <span className="font-mono text-teal-700 dark:text-teal-300">GMT {row.gmt}</span>
-            </div>
-            <div className="mt-0.5 font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
-              GME {row.gme}
-            </div>
-            <div className="mt-1.5 font-mono text-lg font-bold text-teal-800 dark:text-teal-200">
-              {fmtEur(val.adjustedAmount)}
-            </div>
-            <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
-              {fmtEur(val.perUnitAmount)} {val.unitLabel} · {val.zone}
-            </div>
-          </div>
-        ))}
-
-        <div className="flex flex-col justify-center rounded-xl border border-indigo-200 bg-white p-3 dark:border-indigo-800/70 dark:bg-slate-900">
-          <div className="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400">
-            Écart (B − A)
-          </div>
-          <div
-            className={`mt-1 font-mono text-lg font-bold ${
-              diff > 0
-                ? "text-emerald-700 dark:text-emerald-400"
-                : diff < 0
-                  ? "text-rose-600 dark:text-rose-400"
-                  : "text-slate-700 dark:text-slate-300"
-            }`}
-          >
-            {diff >= 0 ? "+" : ""}
-            {fmtEur(diff)}
-          </div>
-          <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-            {pct >= 0 ? "+" : ""}
-            {pct.toFixed(1)} % à durée égale
-          </div>
-          <p className="mt-1 text-[10px] leading-snug text-slate-500 dark:text-slate-400">
-            La hiérarchie HC s’observe sur la recette moyenne au séjour, pas sur TZF1 seul.
-          </p>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 export function BalneoPtsCard() {

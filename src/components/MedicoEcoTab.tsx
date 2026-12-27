@@ -2,11 +2,12 @@
 
 import {
   AlertCircle,
-  ArrowLeftRight,
   Calculator,
+  Check,
   Euro,
   Info,
   Loader2,
+  Plus,
   Search,
   SlidersHorizontal,
   Truck,
@@ -25,10 +26,14 @@ import {
   isSingleDayForfait,
   ONC_DAILY_AMOUNT,
 } from "@/lib/smrCalc";
+import {
+  MAX_COMPARE_ITEMS,
+  SERIES_PALETTE,
+} from "@/lib/smrCompare";
 import { useLocalStorage } from "@/lib/useLocalStorage";
+import { GmtComparatorPanel } from "./GmtComparatorPanel";
 import {
   BalneoPtsCard,
-  GmtComparatorCard,
   TelereadaptationCard,
   type GmtRowWithWeekly,
 } from "./MedicoEcoExtras";
@@ -396,7 +401,8 @@ export function MedicoEcoTab() {
   const abortRef = useRef<AbortController | null>(null);
 
   const [selected, setSelected] = useState<GmtRowWithWeekly | null>(null);
-  const [compareRow, setCompareRow] = useState<GmtRowWithWeekly | null>(null);
+  const [compareList, setCompareList] = useState<GmtRowWithWeekly[]>([]);
+  const [compareRefKey, setCompareRefKey] = useState<string | null>(null);
   const [days, setDays] = useLocalStorage<number>("dim:eco:days", 30);
   const [chartMode, setChartMode] = useLocalStorage<"total" | "perDay">("dim:eco:chartMode", "perDay");
   const [geoIdx, setGeoIdx] = useLocalStorage<number>("dim:eco:geoIdx", -1);
@@ -497,6 +503,34 @@ export function MedicoEcoTab() {
   const transportTotalAdjusted = transportTotalBase * totalFactor;
   const grandTotalAdjusted = (valuation?.adjustedAmount ?? 0) + transportTotalAdjusted;
 
+  const toggleCompare = useCallback((r: GmtRowWithWeekly) => {
+    const k = rowKey(r);
+    setCompareList((prev) => {
+      const exists = prev.some((x) => rowKey(x) === k);
+      if (exists) {
+        const next = prev.filter((x) => rowKey(x) !== k);
+        setCompareRefKey((rk) => (rk === k ? (next[0] ? rowKey(next[0]) : null) : rk));
+        return next;
+      }
+      if (prev.length >= MAX_COMPARE_ITEMS) return prev;
+      if (prev.length === 0) setCompareRefKey(k);
+      return [...prev, r];
+    });
+  }, []);
+
+  const removeCompareKey = useCallback((k: string) => {
+    setCompareList((prev) => {
+      const next = prev.filter((x) => rowKey(x) !== k);
+      setCompareRefKey((rk) => (rk === k ? (next[0] ? rowKey(next[0]) : null) : rk));
+      return next;
+    });
+  }, []);
+
+  const clearCompare = useCallback(() => {
+    setCompareList([]);
+    setCompareRefKey(null);
+  }, []);
+
   return (
     <div className="space-y-5">
       {/* Header / Search / Inline simulation parameters */}
@@ -523,7 +557,8 @@ export function MedicoEcoTab() {
                     if (s === sector) return;
                     setSector(s);
                     setSelected(null);
-                    setCompareRow(null);
+                    setCompareList([]);
+                    setCompareRefKey(null);
                     if (refs?.coefSegur) {
                       setSegurIdx(defaultSegurIndexForSector(s, refs.coefSegur));
                     }
@@ -678,17 +713,24 @@ export function MedicoEcoTab() {
         </div>
       </div>
 
-      {/* Comparator Banner (when user pinned a GMT B) */}
-      {selected && compareRow && (
-        <GmtComparatorCard
-          primary={selected}
-          secondary={compareRow}
-          days={effectiveDays}
-          factor={totalFactor}
-          oncSupplement={oncEnabled}
-          onClearSecondary={() => setCompareRow(null)}
-        />
-      )}
+      {/* Multi-GMT Comparator Panel (up to 6 GMTs) */}
+      <GmtComparatorPanel
+        items={compareList}
+        activeRow={selected}
+        refKey={compareRefKey}
+        days={effectiveDays}
+        factor={totalFactor}
+        sector={sector}
+        oncSupplement={oncEnabled}
+        transportAdjusted={transportTotalAdjusted}
+        onSetRefKey={setCompareRefKey}
+        onRemoveItem={removeCompareKey}
+        onAddActive={() => {
+          if (selected) toggleCompare(selected);
+        }}
+        onClearAll={clearCompare}
+        onSelectDay={(d) => setDays(isSelectedSingleDay ? Math.max(1, d) : Math.max(0, d))}
+      />
 
       {/* Main Split: GMT Table + Valuation & Curve */}
       <div className="grid items-start gap-4 lg:grid-cols-12">
@@ -715,7 +757,10 @@ export function MedicoEcoTab() {
             {rows.map((r) => {
               const k = rowKey(r);
               const active = selected ? rowKey(selected) === k : false;
-              const isPinned = compareRow ? rowKey(compareRow) === k : false;
+              const cmpIdx = compareList.findIndex((x) => rowKey(x) === k);
+              const isPinned = cmpIdx >= 0;
+              const cmpColor = isPinned ? SERIES_PALETTE[cmpIdx % SERIES_PALETTE.length] : null;
+              const compareFull = !isPinned && compareList.length >= MAX_COMPARE_ITEMS;
               const singleDay = isSingleDayForfait(r);
               const dailyOnly = isDailyOnlyGmt(r);
               const zfLabel = singleDay
@@ -727,7 +772,7 @@ export function MedicoEcoTab() {
                 <div
                   key={`${sector}-${k}`}
                   className={`flex items-start justify-between gap-2 px-4 py-3 transition ${active
-                    ? "border-l-4 border-l-teal-600 bg-teal-50/60 pl-3 dark:border-l-teal-400 dark:bg-teal-950/40"
+                    ? "bg-teal-50/70 dark:bg-teal-950/35"
                     : "hover:bg-slate-50 dark:hover:bg-slate-800/60"
                     }`}
                 >
@@ -750,7 +795,7 @@ export function MedicoEcoTab() {
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 font-mono text-xs">
+                      <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
                         <span className="text-slate-500 dark:text-slate-400">{zfLabel}</span>
                         <span className="font-bold text-teal-700 dark:text-teal-300">
                           {dailyOnly ? `${fmtEur(r.szb)}` : fmtEur(r.tzf1)}
@@ -761,15 +806,38 @@ export function MedicoEcoTab() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setCompareRow(isPinned ? null : r)}
-                    title={isPinned ? "Retirer du comparateur" : "Épingler pour comparer"}
-                    aria-label={isPinned ? `Retirer GMT ${r.gmt} du comparateur` : `Comparer avec GMT ${r.gmt}`}
-                    className={`mt-0.5 shrink-0 rounded-md border p-1.5 transition ${isPinned
-                      ? "border-indigo-400 bg-indigo-600 text-white"
-                      : "border-slate-200 bg-white text-slate-500 hover:border-indigo-300 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:text-indigo-300"
-                      }`}
+                    disabled={compareFull}
+                    onClick={() => toggleCompare(r)}
+                    title={
+                      isPinned
+                        ? "Retirer du comparateur"
+                        : compareFull
+                          ? `Maximum de ${MAX_COMPARE_ITEMS} GMT atteint`
+                          : "Ajouter au comparateur"
+                    }
+                    aria-label={
+                      isPinned
+                        ? `Retirer GMT ${r.gmt} du comparateur`
+                        : `Ajouter GMT ${r.gmt} au comparateur`
+                    }
+                    className={`mt-0.5 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-2 py-1 text-[11px] font-medium transition disabled:cursor-not-allowed disabled:opacity-45 ${
+                      isPinned && cmpColor
+                        ? `${cmpColor.ringClass} ${cmpColor.softBgClass} ${cmpColor.textClass}`
+                        : "border-slate-200 bg-white text-slate-600 hover:border-teal-400 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-600 dark:hover:text-teal-300"
+                    }`}
                   >
-                    <ArrowLeftRight className="h-3.5 w-3.5" />
+                    {isPinned && cmpColor ? (
+                      <>
+                        <span className={`h-2 w-2 rounded-full ${cmpColor.dotClass}`} />
+                        <span className="font-mono font-bold">{cmpColor.tag}</span>
+                        <Check className="h-3 w-3" />
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="h-3 w-3" />
+                        Comparer
+                      </>
+                    )}
                   </button>
                 </div>
               );
