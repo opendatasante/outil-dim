@@ -10,6 +10,7 @@
     "data:build": "python scripts/build_cim10_data.py"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "lucide-react": "^0.469.0",
     "next": "15.1.9",
     "react": "19.0.0",
