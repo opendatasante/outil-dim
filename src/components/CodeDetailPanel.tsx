@@ -46,30 +46,30 @@ const RUBRIC_ORDER = [
 function rubricStyles(color: string) {
   switch (color) {
     case "emerald":
-      return "border-emerald-200 bg-emerald-50/70 text-emerald-900";
+      return "border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-100";
     case "rose":
-      return "border-rose-200 bg-rose-50/70 text-rose-900";
+      return "border-rose-200 bg-rose-50/70 text-rose-900 dark:border-rose-800/70 dark:bg-rose-950/40 dark:text-rose-100";
     case "amber":
-      return "border-amber-200 bg-amber-50/70 text-amber-900";
+      return "border-amber-200 bg-amber-50/70 text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-100";
     case "sky":
-      return "border-sky-200 bg-sky-50/70 text-sky-900";
+      return "border-sky-200 bg-sky-50/70 text-sky-900 dark:border-sky-800/70 dark:bg-sky-950/40 dark:text-sky-100";
     default:
-      return "border-slate-200 bg-slate-50 text-slate-800";
+      return "border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200";
   }
 }
 
 function rubricIcon(key: string) {
   switch (key) {
     case "inclusion":
-      return <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />;
+      return <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />;
     case "exclusion":
-      return <XCircle className="h-4 w-4 text-rose-600 shrink-0" />;
+      return <XCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />;
     case "coding-hint":
-      return <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />;
+      return <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />;
     case "definition":
-      return <BookOpen className="h-4 w-4 text-sky-600 shrink-0" />;
+      return <BookOpen className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />;
     default:
-      return <Info className="h-4 w-4 text-slate-500 shrink-0" />;
+      return <Info className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />;
   }
 }
 
@@ -78,9 +78,9 @@ export function CodeDetailPanel({ detail, loading, onSelectCode, onSendToCma }: 
 
   if (loading) {
     return (
-      <div className="flex h-full min-h-[320px] items-center justify-center rounded-2xl border border-slate-200 bg-white p-8">
-        <div className="flex items-center gap-2.5 text-sm text-slate-500">
-          <Loader2 className="h-5 w-5 animate-spin text-teal-600" />
+      <div className="flex h-full min-h-[320px] items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center gap-2.5 text-sm text-slate-500 dark:text-slate-400">
+          <Loader2 className="h-5 w-5 animate-spin text-teal-600 dark:text-teal-400" />
           Chargement de la fiche code…
         </div>
       </div>
@@ -89,10 +89,10 @@ export function CodeDetailPanel({ detail, loading, onSelectCode, onSendToCma }: 
 
   if (!detail) {
     return (
-      <div className="flex h-full min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-        <BookOpen className="mb-3 h-10 w-10 text-slate-300" />
-        <p className="text-sm font-medium text-slate-700">Sélectionnez un code CIM-10</p>
-        <p className="mt-1 max-w-sm text-xs text-slate-500">
+      <div className="flex h-full min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-700 dark:bg-slate-900">
+        <BookOpen className="mb-3 h-10 w-10 text-slate-300 dark:text-slate-600" />
+        <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Sélectionnez un code CIM-10</p>
+        <p className="mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">
           Cliquez sur un résultat pour afficher ses règles PMSI (MCO/HAD, SMR, PSY), son
           appartenance CM/GN, son statut CMA et ses notes d’inclusion/exclusion ClaML.
         </p>
@@ -112,19 +112,19 @@ export function CodeDetailPanel({ detail, loading, onSelectCode, onSendToCma }: 
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
       {/* Header */}
-      <div className="border-b border-slate-100 p-5">
+      <div className="border-b border-slate-100 p-5 dark:border-slate-800">
         {(detail.chapter || detail.block) && (
-          <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+          <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
             {detail.chapter && (
-              <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-600">
+              <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                 Chap. {detail.chapter.code}
               </span>
             )}
-            {detail.chapter && detail.block && <ChevronRight className="h-3 w-3 text-slate-400" />}
+            {detail.chapter && detail.block && <ChevronRight className="h-3 w-3 text-slate-400 dark:text-slate-500" />}
             {detail.block && (
-              <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-600">
+              <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                 {detail.block.code} · {detail.block.label}
               </span>
             )}
@@ -141,11 +141,11 @@ export function CodeDetailPanel({ detail, loading, onSelectCode, onSendToCma }: 
               <button
                 onClick={copyCode}
                 title="Copier le code sans point"
-                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
               >
                 {copied ? (
                   <>
-                    <ClipboardCheck className="h-3.5 w-3.5 text-emerald-600" />
+                    <ClipboardCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                     Copié
                   </>
                 ) : (
@@ -156,54 +156,54 @@ export function CodeDetailPanel({ detail, loading, onSelectCode, onSendToCma }: 
                 )}
               </button>
               {detail.cma && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">
                   <ShieldAlert className="h-3.5 w-3.5" />
                   CMA (niv. 2)
                 </span>
               )}
               {detail.secIntent && (
-                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
                   Orientant 2e intention
                 </span>
               )}
               {detail.fr && (
-                <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
+                <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
                   Spécifique FR
                 </span>
               )}
             </div>
-            <h2 className="mt-2.5 text-lg font-semibold leading-snug text-slate-900">
+            <h2 className="mt-2.5 text-lg font-semibold leading-snug text-slate-900 dark:text-slate-100">
               {detail.long}
             </h2>
             {detail.short && detail.short !== detail.long && (
-              <p className="mt-1 text-xs text-slate-500">Libellé court : {detail.short}</p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Libellé court : {detail.short}</p>
             )}
           </div>
 
           {onSendToCma && (
-            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-teal-100 bg-teal-50/60 px-2.5 py-2">
-              <span className="inline-flex items-center gap-1 pr-1 text-[11px] font-semibold text-teal-800">
-                <ShieldCheck className="h-3.5 w-3.5 text-teal-600" />
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-teal-100 bg-teal-50/60 px-2.5 py-2 dark:border-teal-800/70 dark:bg-teal-950/40">
+              <span className="inline-flex items-center gap-1 pr-1 text-[11px] font-semibold text-teal-800 dark:text-teal-300">
+                <ShieldCheck className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
                 Vérificateur CMA :
               </span>
               <button
                 onClick={() => onSendToCma(detail.code, "mmp")}
                 title="Ajouter ce code comme MMP dans le vérificateur CMA"
-                className="rounded-lg border border-teal-200 bg-white px-2.5 py-1 text-xs font-medium text-teal-800 transition hover:bg-teal-600 hover:text-white"
+                className="rounded-lg border border-teal-200 bg-white px-2.5 py-1 text-xs font-medium text-teal-800 transition hover:bg-teal-600 hover:text-white dark:border-teal-700 dark:bg-slate-900 dark:text-teal-300 dark:hover:bg-teal-600 dark:hover:text-white"
               >
                 + MMP
               </button>
               <button
                 onClick={() => onSendToCma(detail.code, "ae")}
                 title="Ajouter ce code comme AE dans le vérificateur CMA"
-                className="rounded-lg border border-teal-200 bg-white px-2.5 py-1 text-xs font-medium text-teal-800 transition hover:bg-teal-600 hover:text-white"
+                className="rounded-lg border border-teal-200 bg-white px-2.5 py-1 text-xs font-medium text-teal-800 transition hover:bg-teal-600 hover:text-white dark:border-teal-700 dark:bg-slate-900 dark:text-teal-300 dark:hover:bg-teal-600 dark:hover:text-white"
               >
                 + AE
               </button>
               <button
                 onClick={() => onSendToCma(detail.code, "das")}
                 title="Ajouter ce code comme DAS dans le vérificateur CMA"
-                className="rounded-lg border border-teal-200 bg-white px-2.5 py-1 text-xs font-medium text-teal-800 transition hover:bg-teal-600 hover:text-white"
+                className="rounded-lg border border-teal-200 bg-white px-2.5 py-1 text-xs font-medium text-teal-800 transition hover:bg-teal-600 hover:text-white dark:border-teal-700 dark:bg-slate-900 dark:text-teal-300 dark:hover:bg-teal-600 dark:hover:text-white"
               >
                 + DAS
               </button>
@@ -216,17 +216,17 @@ export function CodeDetailPanel({ detail, loading, onSelectCode, onSendToCma }: 
       <div className="space-y-5 p-5">
         {/* Règles PMSI */}
         <section>
-          <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Validité & Règles PMSI
           </h3>
           <div className="grid gap-3 sm:grid-cols-3">
             {/* SMR / SSR */}
-            <div className="rounded-xl border border-teal-100 bg-teal-50/40 p-3">
+            <div className="rounded-xl border border-teal-100 bg-teal-50/40 p-3 dark:border-teal-800/60 dark:bg-teal-950/30">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-teal-800">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-teal-800 dark:text-teal-300">
                   SMR / SSR
                 </span>
-                <span className="font-mono text-xs font-bold text-teal-700">{detail.ssr || "—"}</span>
+                <span className="font-mono text-xs font-bold text-teal-700 dark:text-teal-300">{detail.ssr || "—"}</span>
               </div>
               <div className="mt-2 flex gap-1.5">
                 {(
@@ -241,44 +241,44 @@ export function CodeDetailPanel({ detail, loading, onSelectCode, onSendToCma }: 
                     className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
                       ok
                         ? "bg-emerald-600 text-white"
-                        : "bg-slate-200/80 text-slate-500 line-through"
+                        : "bg-slate-200/80 text-slate-500 line-through dark:bg-slate-800 dark:text-slate-500"
                     }`}
                   >
                     {label}
                   </span>
                 ))}
               </div>
-              <p className="mt-1.5 text-[11px] text-slate-600">
+              <p className="mt-1.5 text-[11px] text-slate-600 dark:text-slate-300">
                 {SSR_LABELS[detail.ssr] || "Profil SMR non renseigné"}
               </p>
             </div>
 
             {/* MCO / HAD */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-700/80 dark:bg-slate-800/50">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
                   MCO / HAD
                 </span>
-                <span className="font-mono text-xs font-bold text-slate-800">
+                <span className="font-mono text-xs font-bold text-slate-800 dark:text-slate-100">
                   Type {detail.mco || "—"}
                 </span>
               </div>
-              <p className="mt-2 text-xs font-medium text-slate-700">
+              <p className="mt-2 text-xs font-medium text-slate-700 dark:text-slate-200">
                 {MCO_LABELS[detail.mco] || "Non renseigné"}
               </p>
             </div>
 
             {/* PSY */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-700/80 dark:bg-slate-800/50">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
                   Psychiatrie
                 </span>
-                <span className="font-mono text-xs font-bold text-slate-800">
+                <span className="font-mono text-xs font-bold text-slate-800 dark:text-slate-100">
                   Type {detail.psy || "—"}
                 </span>
               </div>
-              <p className="mt-2 text-xs font-medium text-slate-700">
+              <p className="mt-2 text-xs font-medium text-slate-700 dark:text-slate-200">
                 {PSY_LABELS[detail.psy] || "Non renseigné"}
               </p>
             </div>
@@ -287,10 +287,10 @@ export function CodeDetailPanel({ detail, loading, onSelectCode, onSendToCma }: 
 
         {/* Groupage GME / SMR */}
         {(detail.cm || (detail.listesGn && detail.listesGn.length > 0)) && (
-          <section className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5">
+          <section className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 dark:border-slate-700/80 dark:bg-slate-800/40">
             <div className="flex flex-wrap items-center gap-2">
-              <Tag className="h-4 w-4 text-teal-600" />
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+              <Tag className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                 Orientation GME / SMR 2026
               </span>
               {detail.cm && (
@@ -299,7 +299,7 @@ export function CodeDetailPanel({ detail, loading, onSelectCode, onSendToCma }: 
                 </span>
               )}
               {detail.prof2Smr && (
-                <span className="rounded-md bg-slate-200 px-2 py-0.5 font-mono text-[11px] text-slate-700">
+                <span className="rounded-md bg-slate-200 px-2 py-0.5 font-mono text-[11px] text-slate-700 dark:bg-slate-700 dark:text-slate-200">
                   profil2: {detail.prof2Smr}
                 </span>
               )}
@@ -309,7 +309,7 @@ export function CodeDetailPanel({ detail, loading, onSelectCode, onSendToCma }: 
                 {detail.listesGn.map((l) => (
                   <span
                     key={l}
-                    className="rounded-lg border border-teal-200 bg-white px-2.5 py-1 text-xs font-medium text-teal-900"
+                    className="rounded-lg border border-teal-200 bg-white px-2.5 py-1 text-xs font-medium text-teal-900 dark:border-teal-800/70 dark:bg-slate-900 dark:text-teal-200"
                   >
                     {l}
                   </span>
@@ -322,7 +322,7 @@ export function CodeDetailPanel({ detail, loading, onSelectCode, onSendToCma }: 
         {/* Codes enfants */}
         {detail.children && detail.children.length > 0 && (
           <section>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Subdivisions directes ({detail.children.length})
             </h3>
             <div className="grid gap-1.5 sm:grid-cols-2">
@@ -330,17 +330,17 @@ export function CodeDetailPanel({ detail, loading, onSelectCode, onSendToCma }: 
                 <button
                   key={ch.code}
                   onClick={() => onSelectCode(ch.code)}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left transition hover:border-teal-300 hover:bg-teal-50/40"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left transition hover:border-teal-300 hover:bg-teal-50/40 dark:border-slate-700/80 dark:bg-slate-800/50 dark:hover:border-teal-700 dark:hover:bg-teal-950/30"
                 >
                   <div className="min-w-0">
-                    <span className="font-mono text-xs font-bold text-teal-700">
+                    <span className="font-mono text-xs font-bold text-teal-700 dark:text-teal-300">
                       {ch.displayCode}
                     </span>
-                    <p className="truncate text-xs text-slate-700">{ch.short}</p>
+                    <p className="truncate text-xs text-slate-700 dark:text-slate-200">{ch.short}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     {ch.cma && (
-                      <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
+                      <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">
                         CMA
                       </span>
                     )}
@@ -356,11 +356,11 @@ export function CodeDetailPanel({ detail, loading, onSelectCode, onSendToCma }: 
         {detail.rubrics && Object.keys(detail.rubrics).length > 0 && (
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Notes cliniques (ClaML 2019)
               </h3>
               {detail.clamlParent && (
-                <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200">
+                <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-200 dark:ring-amber-800/70">
                   Héritées de la catégorie parente{" "}
                   <button
                     onClick={() => onSelectCode(normCode(detail.clamlParent!))}
@@ -396,7 +396,7 @@ export function CodeDetailPanel({ detail, loading, onSelectCode, onSendToCma }: 
                               <button
                                 key={ref}
                                 onClick={() => onSelectCode(clean)}
-                                className="rounded bg-white/80 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-teal-800 ring-1 ring-black/10 transition hover:bg-white"
+                                className="rounded bg-white/80 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-teal-800 ring-1 ring-black/10 transition hover:bg-white dark:bg-slate-900/80 dark:text-teal-300 dark:ring-white/15 dark:hover:bg-slate-900"
                               >
                                 {ref}
                               </button>

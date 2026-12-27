@@ -21,6 +21,7 @@ import {
   type GmtRow,
 } from "@/lib/smrCalc";
 import { useLocalStorage } from "@/lib/useLocalStorage";
+import { useTheme } from "./ThemeProvider";
 
 interface RefTables {
   coefGeo: { label: string; value: number }[];
@@ -47,6 +48,8 @@ function ForfaitCurveChart({
   chartMode: "total" | "perDay";
   onChangeChartMode: (m: "total" | "perDay") => void;
 }) {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [hoverDay, setHoverDay] = useState<number | null>(null);
   const dzf = row.dzf ?? 1;
   const fzf = row.fzf ?? dzf;
@@ -54,9 +57,9 @@ function ForfaitCurveChart({
 
   if (isSingleDay) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-600">
+      <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
         Forfait à la journée / séance (HTP) : montant fixe de{" "}
-        <strong className="font-mono text-teal-800">
+        <strong className="font-mono text-teal-800 dark:text-teal-300">
           {fmtEur((row.tzf1 ?? 0) * factor)}
         </strong>{" "}
         par venue (pas de zone basse ni haute).
@@ -101,7 +104,19 @@ function ForfaitCurveChart({
   const curPt = allPoints[curDay - 1];
   const prevPt = curDay > 1 ? allPoints[curDay - 2] : null;
   const yTicks = [0, 0.5, 1].map((t) => maxVal * t);
-  const periodFills = ["#ccfbf1", "#99f6e4", "#5eead4"];
+  const periodFills = isDark
+    ? ["#134e4a", "#115e59", "#0f766e"]
+    : ["#ccfbf1", "#99f6e4", "#5eead4"];
+  const zbFill = isDark ? "#78350f" : "#fef3c7";
+  const zhFill = isDark ? "#0c4a6e" : "#e0f2fe";
+  const gridStroke = isDark ? "#334155" : "#cbd5e1";
+  const axisText = isDark ? "#94a3b8" : "#64748b";
+  const tealText = isDark ? "#5eead4" : "#0f766e";
+  const cursorStroke = isDark ? "#f1f5f9" : "#0f172a";
+  const cursorHalo = isDark ? "#0f172a" : "#ffffff";
+  const zbLine = isDark ? "#fbbf24" : "#d97706";
+  const zfLine = isDark ? "#2dd4bf" : "#0d9488";
+  const zhLine = isDark ? "#38bdf8" : "#0284c7";
 
   const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -112,17 +127,17 @@ function ForfaitCurveChart({
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3">
+    <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-950/60">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <div className="flex items-center gap-2">
-          <span className="font-semibold text-slate-700">Courbe tarifaire</span>
-          <div className="flex rounded-md bg-slate-100 p-0.5 text-[10px] font-semibold">
+          <span className="font-semibold text-slate-700 dark:text-slate-200">Courbe tarifaire</span>
+          <div className="flex rounded-md bg-slate-100 p-0.5 text-[10px] font-semibold dark:bg-slate-800">
             <button
               type="button"
               onClick={() => onChangeChartMode("total")}
               className={`rounded px-2 py-0.5 transition ${chartMode === "total"
-                ? "bg-white text-teal-700 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-teal-700 shadow-xs dark:bg-slate-900 dark:text-teal-300"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                 }`}
             >
               Total
@@ -131,8 +146,8 @@ function ForfaitCurveChart({
               type="button"
               onClick={() => onChangeChartMode("perDay")}
               className={`rounded px-2 py-0.5 transition ${chartMode === "perDay"
-                ? "bg-white text-teal-700 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-teal-700 shadow-xs dark:bg-slate-900 dark:text-teal-300"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                 }`}
             >
               Tarif / jour
@@ -140,16 +155,16 @@ function ForfaitCurveChart({
           </div>
         </div>
         <div className="flex items-center gap-2.5 text-[10px] font-medium">
-          <span className="inline-flex items-center gap-1 text-amber-700">
+          <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
             <span className="h-2 w-2 rounded-full bg-amber-500" />
             ZB
           </span>
-          <span className="inline-flex items-center gap-1 text-teal-700">
-            <span className="h-2 w-2 rounded-full bg-teal-600" />
+          <span className="inline-flex items-center gap-1 text-teal-700 dark:text-teal-400">
+            <span className="h-2 w-2 rounded-full bg-teal-600 dark:bg-teal-400" />
             {periods.length > 1 ? "TZF1/2/3" : "ZF"}
           </span>
-          <span className="inline-flex items-center gap-1 text-sky-700">
-            <span className="h-2 w-2 rounded-full bg-sky-600" />
+          <span className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-400">
+            <span className="h-2 w-2 rounded-full bg-sky-600 dark:bg-sky-400" />
             ZH
           </span>
         </div>
@@ -157,23 +172,23 @@ function ForfaitCurveChart({
 
       {/* Live readout bar for hovered/selected day */}
       {curPt && (
-        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 font-mono text-[10px] text-slate-700">
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 font-mono text-[10px] text-slate-700 dark:bg-slate-900 dark:text-slate-300">
           <span>
-            <strong className="text-slate-900">J{curPt.d}</strong> · {curPt.zone}
+            <strong className="text-slate-900 dark:text-white">J{curPt.d}</strong> · {curPt.zone}
           </span>
           <div className="flex flex-wrap items-center gap-2.5">
             <span>
               Total : <strong>{fmtEur(curPt.adjustedAmount, 0)}</strong>
             </span>
-            <span className="text-teal-700">
+            <span className="text-teal-700 dark:text-teal-300">
               /jour : <strong>{fmtEur(curPt.adjustedAmount / curPt.d)}</strong>
             </span>
             {prevPt && (
               <span
                 className={
                   curPt.adjustedAmount / curPt.d >= prevPt.adjustedAmount / prevPt.d
-                    ? "text-emerald-700"
-                    : "text-rose-600"
+                    ? "text-emerald-700 dark:text-emerald-400"
+                    : "text-rose-600 dark:text-rose-400"
                 }
               >
                 Δ/j vs J{prevPt.d} :{" "}
@@ -203,8 +218,8 @@ function ForfaitCurveChart({
           y={PAD.top}
           width={Math.max(0, x(dzf) - x(1))}
           height={innerH}
-          fill="#fef3c7"
-          opacity={0.45}
+          fill={zbFill}
+          opacity={isDark ? 0.35 : 0.45}
         />
         {periods.map((p, idx) => (
           <g key={p.key}>
@@ -216,8 +231,8 @@ function ForfaitCurveChart({
                 x(idx < periods.length - 1 ? periods[idx + 1].start : fzf) - x(p.start),
               )}
               height={innerH}
-              fill={periodFills[idx] || "#ccfbf1"}
-              opacity={0.5}
+              fill={periodFills[idx] || periodFills[0]}
+              opacity={isDark ? 0.42 : 0.5}
             />
             {periods.length > 1 && (
               <text
@@ -226,7 +241,7 @@ function ForfaitCurveChart({
                 textAnchor="middle"
                 fontSize={8.5}
                 fontWeight="bold"
-                fill="#0f766e"
+                fill={tealText}
               >
                 {p.key}
               </text>
@@ -238,8 +253,8 @@ function ForfaitCurveChart({
           y={PAD.top}
           width={Math.max(0, x(maxDay) - x(fzf))}
           height={innerH}
-          fill="#e0f2fe"
-          opacity={0.45}
+          fill={zhFill}
+          opacity={isDark ? 0.35 : 0.45}
         />
 
         {/* Horizontal grid lines */}
@@ -250,7 +265,7 @@ function ForfaitCurveChart({
               x2={W - PAD.right}
               y1={y(tv)}
               y2={y(tv)}
-              stroke="#cbd5e1"
+              stroke={gridStroke}
               strokeDasharray="3 3"
               strokeWidth={1}
             />
@@ -259,7 +274,7 @@ function ForfaitCurveChart({
               y={y(tv) + 3}
               textAnchor="end"
               fontSize={9}
-              fill="#64748b"
+              fill={axisText}
             >
               {chartMode === "perDay"
                 ? `${Math.round(tv)}€/j`
@@ -276,7 +291,7 @@ function ForfaitCurveChart({
             x2={x(p.start)}
             y1={PAD.top}
             y2={PAD.top + innerH}
-            stroke="#0f766e"
+            stroke={tealText}
             strokeDasharray="3 3"
             strokeWidth={0.9}
             opacity={0.7}
@@ -287,7 +302,7 @@ function ForfaitCurveChart({
           x2={x(fzf)}
           y1={PAD.top}
           y2={PAD.top + innerH}
-          stroke="#0f766e"
+          stroke={tealText}
           strokeDasharray="3 3"
           strokeWidth={1}
         />
@@ -297,18 +312,18 @@ function ForfaitCurveChart({
           <path
             d={toPath([...lowPts, allPoints[dzf - 1]].filter(Boolean))}
             fill="none"
-            stroke="#d97706"
+            stroke={zbLine}
             strokeWidth={2.2}
           />
         )}
         {midPts.length > 0 && (
-          <path d={toPath(midPts)} fill="none" stroke="#0d9488" strokeWidth={2.5} />
+          <path d={toPath(midPts)} fill="none" stroke={zfLine} strokeWidth={2.5} />
         )}
         {highPts.length > 0 && (
           <path
             d={toPath([allPoints[fzf - 1], ...highPts].filter(Boolean))}
             fill="none"
-            stroke="#0284c7"
+            stroke={zhLine}
             strokeWidth={2.2}
           />
         )}
@@ -321,7 +336,7 @@ function ForfaitCurveChart({
               x2={x(curPt.d)}
               y1={PAD.top}
               y2={PAD.top + innerH}
-              stroke="#0f172a"
+              stroke={cursorStroke}
               strokeWidth={1.2}
               strokeDasharray="2 2"
             />
@@ -329,15 +344,15 @@ function ForfaitCurveChart({
               cx={x(curPt.d)}
               cy={y(curPt.val)}
               r={5}
-              fill={hoverDay !== null ? "#0f172a" : "#0f766e"}
-              stroke="#ffffff"
+              fill={hoverDay !== null ? cursorStroke : tealText}
+              stroke={cursorHalo}
               strokeWidth={2}
             />
           </>
         )}
 
         {/* X axis labels */}
-        <text x={x(1)} y={H - 12} textAnchor="start" fontSize={9} fill="#64748b">
+        <text x={x(1)} y={H - 12} textAnchor="start" fontSize={9} fill={axisText}>
           1j
         </text>
         {periods.map((p, idx) => (
@@ -348,17 +363,17 @@ function ForfaitCurveChart({
             textAnchor="middle"
             fontSize={8.5}
             fontWeight={idx === 0 ? "bold" : "normal"}
-            fill="#0f766e"
+            fill={tealText}
           >
             {p.start}j
           </text>
         ))}
         {fzf !== dzf && (
-          <text x={x(fzf)} y={H - 12} textAnchor="middle" fontSize={9} fontWeight="bold" fill="#0f766e">
+          <text x={x(fzf)} y={H - 12} textAnchor="middle" fontSize={9} fontWeight="bold" fill={tealText}>
             {fzf}j
           </text>
         )}
-        <text x={x(maxDay)} y={H - 12} textAnchor="end" fontSize={9} fill="#64748b">
+        <text x={x(maxDay)} y={H - 12} textAnchor="end" fontSize={9} fill={axisText}>
           {maxDay}j
         </text>
       </svg>
@@ -460,23 +475,23 @@ export function MedicoEcoTab() {
   return (
     <div className="space-y-5">
       {/* Header / Search / Inline simulation parameters */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-              <Euro className="h-5 w-5 text-teal-600" />
+            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-100">
+              <Euro className="h-5 w-5 text-teal-600 dark:text-teal-400" />
               Tarifs GMT / GME SMR 2026
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               Source :{" "}
-              <code className="rounded bg-slate-100 px-1 font-mono">
+              <code className="rounded bg-slate-100 px-1 font-mono text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                 annexes_arrete_tarifaire_smr_2026_0.xlsx
               </code>
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-lg bg-slate-100 p-1">
+            <div className="flex rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
               {(["daf", "oqn"] as const).map((s) => (
                 <button
                   key={s}
@@ -489,8 +504,8 @@ export function MedicoEcoTab() {
                     }
                   }}
                   className={`rounded-md px-3 py-1 text-xs font-semibold uppercase transition ${sector === s
-                    ? "bg-white text-teal-700 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-white text-teal-700 shadow-xs dark:bg-slate-900 dark:text-teal-300"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
                     }`}
                 >
                   {s === "daf" ? "DAF (Public / EBNL)" : "OQN (Privé luc.)"}
@@ -501,7 +516,7 @@ export function MedicoEcoTab() {
             <select
               value={mode}
               onChange={(e) => setMode(e.target.value as "all" | "htp" | "hc")}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-teal-500 focus:outline-none"
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
               <option value="all">Tous modes (HC & HTP)</option>
               <option value="hc">Hospitalisation complète (HC)</option>
@@ -516,12 +531,12 @@ export function MedicoEcoTab() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Rechercher un GMT (ex: 0006), un GME (ex: 0106SA2) ou un libellé (ex: tumeurs, AVC, orthopédie)…"
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-9 text-sm text-slate-900 transition focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-9 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-900"
           />
           {q && (
             <button
               onClick={() => setQ("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
             >
               <X className="h-4 w-4" />
             </button>
@@ -529,14 +544,14 @@ export function MedicoEcoTab() {
         </div>
 
         {/* Dedicated simulation parameters bar (like Search filters) */}
-        <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            <SlidersHorizontal className="h-3.5 w-3.5 text-teal-600" />
+        <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <SlidersHorizontal className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
             Paramètres de simulation :
           </span>
 
           <div className="flex items-center gap-1.5">
-            <label htmlFor="eco-units-input" className="text-xs font-medium text-slate-600">
+            <label htmlFor="eco-units-input" className="text-xs font-medium text-slate-600 dark:text-slate-300">
               {isSelectedSingleDay ? "Venues" : "Durée (j)"}
             </label>
             <input
@@ -546,7 +561,7 @@ export function MedicoEcoTab() {
               max={365}
               value={days}
               onChange={(e) => setDays(Math.max(1, Number(e.target.value) || 1))}
-              className="w-20 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs font-semibold text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none"
+              className="w-20 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs font-semibold text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
             />
             {selected?.dzf && !isSelectedSingleDay && (
               <button
@@ -555,7 +570,7 @@ export function MedicoEcoTab() {
                   setDays(Math.round((selected.dzf! + (selected.fzf || selected.dzf!)) / 2))
                 }
                 title="Caler la durée au milieu de la zone forfaitaire du GMT sélectionné"
-                className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[10px] font-medium text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700"
+                className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[10px] font-medium text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-700 dark:hover:bg-teal-950/50 dark:hover:text-teal-300"
               >
                 Milieu ZF
               </button>
@@ -563,11 +578,11 @@ export function MedicoEcoTab() {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <label className="text-xs font-medium text-slate-600">Coef. géo</label>
+            <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Coef. géo</label>
             <select
               value={geoIdx}
               onChange={(e) => setGeoIdx(Number(e.target.value))}
-              className="max-w-[230px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-teal-500 focus:outline-none"
+              className="max-w-[230px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
               <option value={-1}>France métro. (0 %)</option>
               {(refs?.coefGeo || []).map((c, idx) => (
@@ -579,11 +594,11 @@ export function MedicoEcoTab() {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <label className="text-xs font-medium text-slate-600">Coef. Ségur</label>
+            <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Coef. Ségur</label>
             <select
               value={segurIdx}
               onChange={(e) => setSegurIdx(Number(e.target.value))}
-              className="max-w-[260px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-teal-500 focus:outline-none"
+              className="max-w-[260px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
               <option value={-1}>Aucun (0 %)</option>
               {(refs?.coefSegur || []).map((c, idx) => (
@@ -598,23 +613,23 @@ export function MedicoEcoTab() {
 
       {/* Main Split: GMT Table + Valuation & Curve */}
       <div className="grid items-start gap-4 lg:grid-cols-12">
-        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-6">
-          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5 text-xs text-slate-500">
+        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-6">
+          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
             <span>
-              <strong className="text-slate-800">{total.toLocaleString("fr-FR")}</strong> GMT
+              <strong className="text-slate-800 dark:text-slate-100">{total.toLocaleString("fr-FR")}</strong> GMT
               {total > rows.length ? ` · affichage des ${rows.length} premiers` : ""}
             </span>
-            {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-teal-600" />}
+            {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-teal-600 dark:text-teal-400" />}
           </div>
-          <div className="scrollbar-thin max-h-[540px] divide-y divide-slate-100 overflow-y-auto">
+          <div className="scrollbar-thin max-h-[540px] divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
             {error && (
-              <div className="flex items-start gap-2 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+              <div className="flex items-start gap-2 bg-rose-50 px-4 py-3 text-xs text-rose-700 dark:bg-rose-950/60 dark:text-rose-200">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
             {!error && rows.length === 0 && !loading && (
-              <div className="p-8 text-center text-xs text-slate-500">
+              <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                 Aucun GMT ne correspond à votre recherche.
               </div>
             )}
@@ -625,8 +640,8 @@ export function MedicoEcoTab() {
                   key={`${sector}-${r.gmt}`}
                   onClick={() => setSelected(r)}
                   className={`block w-full px-4 py-3 text-left transition ${active
-                    ? "border-l-4 border-l-teal-600 bg-teal-50/60 pl-3"
-                    : "hover:bg-slate-50"
+                    ? "border-l-4 border-l-teal-600 bg-teal-50/60 pl-3 dark:border-l-teal-400 dark:bg-teal-950/40"
+                    : "hover:bg-slate-50 dark:hover:bg-slate-800/60"
                     }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -634,18 +649,18 @@ export function MedicoEcoTab() {
                       <span className="rounded bg-teal-600 px-2 py-0.5 font-mono text-xs font-bold text-white">
                         GMT {r.gmt}
                       </span>
-                      <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700">
+                      <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                         GME {r.gme}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 font-mono text-xs">
-                      <span className="text-slate-500">
+                      <span className="text-slate-500 dark:text-slate-400">
                         ZF: {r.dzf ?? "—"}-{r.fzf ?? "—"}j
                       </span>
-                      <span className="font-bold text-teal-700">{fmtEur(r.tzf1)}</span>
+                      <span className="font-bold text-teal-700 dark:text-teal-300">{fmtEur(r.tzf1)}</span>
                     </div>
                   </div>
-                  <p className="mt-1 line-clamp-2 text-xs text-slate-700">{r.label}</p>
+                  <p className="mt-1 line-clamp-2 text-xs text-slate-700 dark:text-slate-200">{r.label}</p>
                 </button>
               );
             })}
@@ -653,30 +668,30 @@ export function MedicoEcoTab() {
         </div>
 
         {/* Detail + Curve */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-[76px] lg:col-span-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:sticky lg:top-[76px] lg:col-span-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-              <Calculator className="h-4 w-4 text-teal-600" />
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <Calculator className="h-4 w-4 text-teal-600 dark:text-teal-400" />
               Valorisation estimée ({sector.toUpperCase()}) · {days}{" "}
               {isSelectedSingleDay
                 ? `venue${days > 1 ? "s" : ""}`
                 : `jour${days > 1 ? "s" : ""}`}
             </h3>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600">
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               Facteur × {totalFactor.toFixed(4)}
             </span>
           </div>
 
           {!selected || !valuation ? (
-            <p className="mt-4 text-xs text-slate-500">
+            <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
               Sélectionnez un GMT dans la liste pour visualiser ses forfaits et simuler la recette brute.
             </p>
           ) : (
             <div className="mt-3 space-y-4">
-              <div className="rounded-xl border border-teal-200 bg-teal-50/70 p-4">
+              <div className="rounded-xl border border-teal-200 bg-teal-50/70 p-4 dark:border-teal-800/70 dark:bg-teal-950/40">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-teal-800">
+                    <span className="font-mono text-xs font-bold text-teal-800 dark:text-teal-300">
                       GMT {selected.gmt} · GME {selected.gme}
                     </span>
                     <span
@@ -691,16 +706,16 @@ export function MedicoEcoTab() {
                     </span>
                   </div>
                   <div className="text-right">
-                    <p className="font-mono text-2xl font-bold text-teal-900">
+                    <p className="font-mono text-2xl font-bold text-teal-900 dark:text-teal-100">
                       {fmtEur(valuation.adjustedAmount)}
                     </p>
-                    <p className="font-mono text-[11px] font-semibold text-teal-700">
+                    <p className="font-mono text-[11px] font-semibold text-teal-700 dark:text-teal-300">
                       {fmtEur(valuation.perUnitAmount)} {valuation.unitLabel}
                     </p>
                   </div>
                 </div>
-                <p className="mt-1 text-xs text-slate-700">{selected.label}</p>
-                <p className="mt-1.5 text-[11px] text-teal-800">
+                <p className="mt-1 text-xs text-slate-700 dark:text-slate-200">{selected.label}</p>
+                <p className="mt-1.5 text-[11px] text-teal-800 dark:text-teal-300">
                   Base : {valuation.formula}
                 </p>
               </div>
@@ -719,14 +734,14 @@ export function MedicoEcoTab() {
                 className={`grid grid-cols-2 gap-2 ${valuation.periods.length > 1 ? "sm:grid-cols-5" : "sm:grid-cols-3"
                   }`}
               >
-                <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-2.5">
-                  <div className="text-[10px] font-semibold uppercase text-amber-800">
+                <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-2.5 dark:border-amber-800/60 dark:bg-amber-950/35">
+                  <div className="text-[10px] font-semibold uppercase text-amber-800 dark:text-amber-300">
                     Zone basse (&lt; {selected.dzf ?? "—"}j)
                   </div>
-                  <div className="mt-1 font-mono text-xs font-bold text-slate-900">
+                  <div className="mt-1 font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
                     {fmtEur(selected.tzb)}
                   </div>
-                  <div className="font-mono text-[10px] text-slate-600">
+                  <div className="font-mono text-[10px] text-slate-600 dark:text-slate-400">
                     −{fmtEur(selected.szb)} / j
                   </div>
                 </div>
@@ -737,31 +752,31 @@ export function MedicoEcoTab() {
                     <div
                       key={p.key}
                       className={`rounded-lg border p-2.5 ${isActive
-                        ? "border-teal-500 bg-teal-100/70 ring-1 ring-teal-500/30"
-                        : "border-teal-200 bg-teal-50/60"
+                        ? "border-teal-500 bg-teal-100/70 ring-1 ring-teal-500/30 dark:border-teal-500 dark:bg-teal-950/70"
+                        : "border-teal-200 bg-teal-50/60 dark:border-teal-800/60 dark:bg-teal-950/35"
                         }`}
                     >
-                      <div className="text-[10px] font-semibold uppercase text-teal-800">
+                      <div className="text-[10px] font-semibold uppercase text-teal-800 dark:text-teal-300">
                         {p.key} ({p.start}–{p.end}j)
                       </div>
-                      <div className="mt-1 font-mono text-xs font-bold text-teal-900">
+                      <div className="mt-1 font-mono text-xs font-bold text-teal-900 dark:text-teal-100">
                         {fmtEur(p.amount)}
                       </div>
-                      <div className="font-mono text-[10px] text-teal-700">
+                      <div className="font-mono text-[10px] text-teal-700 dark:text-teal-300">
                         Ajusté : {fmtEur(p.amount * totalFactor, 0)}
                       </div>
                     </div>
                   );
                 })}
 
-                <div className="rounded-lg border border-sky-200 bg-sky-50/60 p-2.5">
-                  <div className="text-[10px] font-semibold uppercase text-sky-800">
+                <div className="rounded-lg border border-sky-200 bg-sky-50/60 p-2.5 dark:border-sky-800/60 dark:bg-sky-950/35">
+                  <div className="text-[10px] font-semibold uppercase text-sky-800 dark:text-sky-300">
                     Zone haute (&gt; {selected.fzf ?? "—"}j)
                   </div>
-                  <div className="mt-1 font-mono text-xs font-bold text-slate-900">
+                  <div className="mt-1 font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
                     +{fmtEur(selected.szh)}
                   </div>
-                  <div className="font-mono text-[10px] text-slate-600">
+                  <div className="font-mono text-[10px] text-slate-600 dark:text-slate-400">
                     SZH / jour suppl.
                   </div>
                 </div>
@@ -774,16 +789,16 @@ export function MedicoEcoTab() {
       {/* Reference Tables (2 balanced columns: PTS + Suppléments transport) */}
       {refs && (
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600">
-              <Wrench className="h-4 w-4 text-teal-600" />
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <Wrench className="h-4 w-4 text-teal-600 dark:text-teal-400" />
               Forfaits PTS ({refs.pts.length})
             </h3>
-            <div className="scrollbar-thin max-h-60 divide-y divide-slate-100 overflow-y-auto text-xs">
+            <div className="scrollbar-thin max-h-60 divide-y divide-slate-100 overflow-y-auto text-xs dark:divide-slate-800">
               {refs.pts.map((p) => (
                 <div key={p.name} className="flex items-start justify-between gap-2 py-2">
-                  <span className="text-slate-700">{p.name}</span>
-                  <span className="shrink-0 font-mono font-semibold text-slate-900">
+                  <span className="text-slate-700 dark:text-slate-300">{p.name}</span>
+                  <span className="shrink-0 font-mono font-semibold text-slate-900 dark:text-slate-100">
                     {fmtEur(p.amount)}
                   </span>
                 </div>
@@ -791,24 +806,24 @@ export function MedicoEcoTab() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600">
-              <Truck className="h-4 w-4 text-teal-600" />
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <Truck className="h-4 w-4 text-teal-600 dark:text-teal-400" />
               Suppléments transport ({sector.toUpperCase()})
             </h3>
-            <div className="divide-y divide-slate-100 text-xs">
+            <div className="divide-y divide-slate-100 text-xs dark:divide-slate-800">
               {(transportList || []).map((t, i) => (
                 <div
                   key={`${t.group}-${t.label}-${i}`}
                   className="flex items-center justify-between gap-2 py-2"
                 >
                   <div>
-                    <span className="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
+                    <span className="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                       {t.group}
                     </span>
-                    <span className="text-slate-700">{t.label}</span>
+                    <span className="text-slate-700 dark:text-slate-300">{t.label}</span>
                   </div>
-                  <span className="font-mono font-semibold text-slate-900">
+                  <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                     {fmtEur(t.tarif)}
                   </span>
                 </div>
