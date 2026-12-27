@@ -10,11 +10,12 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChapterBrowser } from "./ChapterBrowser";
 import { CmaChecker } from "./CmaChecker";
 import { CodeDetailPanel } from "./CodeDetailPanel";
 import { MedicoEcoTab } from "./MedicoEcoTab";
+import { normCode } from "@/lib/normalize";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import type { ChapterNode, CimDetail, CimSearchRow, CimStats } from "@/lib/types";
 
@@ -41,6 +42,7 @@ export function DimApp({
   const [results, setResults] = useState<CimSearchRow[]>([]);
   const [total, setTotal] = useState(0);
   const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
 
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [detail, setDetail] = useState<CimDetail | null>(null);
@@ -51,13 +53,22 @@ export function DimApp({
   const [modalDetail, setModalDetail] = useState<CimDetail | null>(null);
   const [modalLoading, setModalLoading] = useState(false);
 
+  const searchAbortRef = useRef<AbortController | null>(null);
+  const detailAbortRef = useRef<AbortController | null>(null);
+  const modalAbortRef = useRef<AbortController | null>(null);
+
   // State partagé pour le vérificateur CMA
   const [cmaMmp, setCmaMmp] = useLocalStorage("dim:cma:mmp", "");
   const [cmaAe, setCmaAe] = useLocalStorage("dim:cma:ae", "");
   const [cmaDasText, setCmaDasText] = useLocalStorage("dim:cma:das", "");
 
   const runSearch = useCallback(async () => {
+    searchAbortRef.current?.abort();
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
+
     setSearching(true);
+    setSearchError(null);
     const sp = new URLSearchParams();
     if (q.trim()) sp.set("q", q.trim());
     if (ssrFilter) sp.set("ssr", ssrFilter);
@@ -70,13 +81,23 @@ export function DimApp({
     sp.set("limit", "60");
 
     try {
-      const res = await fetch(`/api/search?${sp.toString()}`);
-      if (!res.ok) return;
+      const res = await fetch(`/api/search?${sp.toString()}`, {
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        setSearchError(`Impossible d'effectuer la recherche (${res.status}).`);
+        return;
+      }
       const data = await res.json();
       setResults(data.results || []);
       setTotal(data.total || 0);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      setSearchError("Erreur réseau lors de la recherche.");
     } finally {
-      setSearching(false);
+      if (!controller.signal.aborted) {
+        setSearching(false);
+      }
     }
   }, [q, ssrFilter, mcoFilter, psyFilter, cmFilter, chapterFilter, cmaOnly, secOnly]);
 
@@ -84,41 +105,69 @@ export function DimApp({
     const timer = setTimeout(() => {
       void runSearch();
     }, 180);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      searchAbortRef.current?.abort();
+    };
   }, [runSearch]);
 
-  const selectCode = useCallback(async (rawCode: string) => {
-    const clean = rawCode.replace(/\./g, "").toUpperCase();
-    setSelectedCode(clean);
-    setTab("search");
-    setLoadingDetail(true);
-    try {
-      const res = await fetch(`/api/codes/${encodeURIComponent(clean)}`);
-      if (!res.ok) {
+  const selectCode = useCallback(
+    async (rawCode: string) => {
+      detailAbortRef.current?.abort();
+      const controller = new AbortController();
+      detailAbortRef.current = controller;
+
+      const clean = normCode(rawCode);
+      setSelectedCode(clean);
+      setTab("search");
+      setLoadingDetail(true);
+      try {
+        const res = await fetch(`/api/codes/${encodeURIComponent(clean)}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) {
+          setDetail(null);
+          return;
+        }
+        const data = (await res.json()) as CimDetail;
+        setDetail(data);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
         setDetail(null);
-        return;
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoadingDetail(false);
+        }
       }
-      const data = (await res.json()) as CimDetail;
-      setDetail(data);
-    } finally {
-      setLoadingDetail(false);
-    }
-  }, []);
+    },
+    [setTab],
+  );
 
   const openCodeModal = useCallback(async (rawCode: string) => {
-    const clean = rawCode.replace(/\./g, "").toUpperCase();
+    modalAbortRef.current?.abort();
+    const controller = new AbortController();
+    modalAbortRef.current = controller;
+
+    const clean = normCode(rawCode);
     setModalOpen(true);
     setModalLoading(true);
     try {
-      const res = await fetch(`/api/codes/${encodeURIComponent(clean)}`);
+      const res = await fetch(`/api/codes/${encodeURIComponent(clean)}`, {
+        signal: controller.signal,
+      });
       if (!res.ok) {
         setModalDetail(null);
         return;
       }
       const data = (await res.json()) as CimDetail;
       setModalDetail(data);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      setModalDetail(null);
     } finally {
-      setModalLoading(false);
+      if (!controller.signal.aborted) {
+        setModalLoading(false);
+      }
     }
   }, []);
 
@@ -135,12 +184,13 @@ export function DimApp({
     if (role === "mmp") setCmaMmp(code);
     else if (role === "ae") setCmaAe(code);
     else {
+      const cleanCode = normCode(code);
       setCmaDasText((prev) => {
         const list = prev
           .split(/[\s,;]+/)
-          .map((s) => s.trim().toUpperCase())
+          .map((s) => normCode(s))
           .filter(Boolean);
-        if (!list.includes(code)) list.push(code);
+        if (!list.includes(cleanCode)) list.push(cleanCode);
         return list.join(", ");
       });
     }
@@ -367,7 +417,12 @@ export function DimApp({
                   {searching && <Loader2 className="h-3.5 w-3.5 animate-spin text-teal-600" />}
                 </div>
                 <div className="scrollbar-thin max-h-[calc(100vh-280px)] divide-y divide-slate-100 overflow-y-auto">
-                  {results.length === 0 && !searching && (
+                  {searchError && (
+                    <div className="bg-rose-50 px-4 py-3 text-xs text-rose-700">
+                      {searchError}
+                    </div>
+                  )}
+                  {!searchError && results.length === 0 && !searching && (
                     <div className="p-8 text-center text-xs text-slate-500">
                       Aucun code ne correspond à votre recherche.
                     </div>

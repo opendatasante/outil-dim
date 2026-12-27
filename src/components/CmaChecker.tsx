@@ -43,15 +43,34 @@ export function CmaChecker({
 }: Props) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<CheckResponse | null>(null);
+  const [lastCheckedKey, setLastCheckedKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const currentKey = JSON.stringify({
+    mmp: mmp.trim().toUpperCase(),
+    ae: ae.trim().toUpperCase(),
+    das: dasText
+      .split(/[\s,;]+/)
+      .map((s) => s.trim().toUpperCase())
+      .filter(Boolean),
+  });
+  const isStale = result !== null && lastCheckedKey !== null && lastCheckedKey !== currentKey;
+  const hasAnyDas = dasText
+    .split(/[\s,;]+/)
+    .some((s) => s.trim().length > 0);
+
   const runCheck = async () => {
-    setLoading(true);
-    setError(null);
     const das = dasText
       .split(/[\s,;]+/)
       .map((s) => s.trim())
       .filter(Boolean);
+    if (das.length === 0) {
+      setError("Veuillez saisir au moins un code DAS à vérifier.");
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
     try {
       const res = await fetch("/api/cma-check", {
         method: "POST",
@@ -61,6 +80,7 @@ export function CmaChecker({
       if (!res.ok) throw new Error("Erreur lors de la vérification CMA");
       const data = (await res.json()) as CheckResponse;
       setResult(data);
+      setLastCheckedKey(currentKey);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erreur inconnue");
     } finally {
@@ -79,6 +99,7 @@ export function CmaChecker({
     onChangeAe("");
     onChangeDasText("");
     setResult(null);
+    setLastCheckedKey(null);
     setError(null);
   };
 
@@ -154,7 +175,7 @@ export function CmaChecker({
         <div className="mt-4 flex items-center gap-3">
           <button
             onClick={runCheck}
-            disabled={loading}
+            disabled={loading || !hasAnyDas}
             className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700 disabled:opacity-60"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
@@ -166,6 +187,12 @@ export function CmaChecker({
 
       {result && (
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          {isStale && (
+            <div className="mb-3 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              Saisie modifiée — relancez la vérification pour actualiser le verdict.
+            </div>
+          )}
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${result.summary.hasActiveCma

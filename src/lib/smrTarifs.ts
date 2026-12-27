@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { normSearch } from "./cim10";
+import { normSearch } from "./normalize";
 
 export interface GmtTarif {
   gmt: string;

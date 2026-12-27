@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AlertCircle,
   Calculator,
   Euro,
   Loader2,
@@ -10,22 +11,16 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  computeGmtValuation,
+  defaultSegurIndexForSector,
+  formatEur as fmtEur,
+  getForfaitPeriods,
+  isSingleDayForfait,
+  type GmtRow,
+} from "@/lib/smrCalc";
 import { useLocalStorage } from "@/lib/useLocalStorage";
-
-interface GmtRow {
-  gmt: string;
-  gme: string;
-  label: string;
-  dzf: number | null;
-  fzf: number | null;
-  tzb: number | null;
-  szb: number | null;
-  tzf1: number | null;
-  tzf2: number | null;
-  tzf3: number | null;
-  szh: number | null;
-}
 
 interface RefTables {
   coefGeo: { label: string; value: number }[];
@@ -35,81 +30,8 @@ interface RefTables {
   transportOqn: { group: string; label: string; tarif: number }[];
 }
 
-function fmtEur(val: number | null | undefined, digits = 2): string {
-  if (val === null || val === undefined || Number.isNaN(val)) return "—";
-  return val.toLocaleString("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  });
-}
-
-interface TzfPeriod {
-  key: "TZF1" | "TZF2" | "TZF3";
-  start: number;
-  end: number;
-  amount: number;
-}
-
-function getForfaitPeriods(row: GmtRow): TzfPeriod[] {
-  const dzf = row.dzf ?? 1;
-  const fzf = row.fzf ?? dzf;
-  const tzf1 = row.tzf1 ?? 0;
-
-  if (row.tzf2 !== null && row.tzf3 !== null && fzf - dzf + 1 === 21) {
-    return [
-      { key: "TZF1", start: dzf, end: dzf + 6, amount: tzf1 },
-      { key: "TZF2", start: dzf + 7, end: dzf + 13, amount: row.tzf2 },
-      { key: "TZF3", start: dzf + 14, end: fzf, amount: row.tzf3 },
-    ];
-  }
-
-  return [{ key: "TZF1", start: dzf, end: fzf, amount: tzf1 }];
-}
-
 function computeAtDay(row: GmtRow, d: number, factor: number) {
-  const dzf = row.dzf ?? 1;
-  const fzf = row.fzf ?? dzf;
-  const periods = getForfaitPeriods(row);
-  const lastPeriod = periods[periods.length - 1];
-
-  let zone = periods.length > 1 ? `Zone forfaitaire (${lastPeriod.key})` : "Zone forfaitaire";
-  let periodKey: "ZB" | "TZF1" | "TZF2" | "TZF3" | "ZH" = "TZF1";
-  let base = periods[0].amount;
-  let formula = `TZF1 = ${fmtEur(periods[0].amount)}`;
-
-  if (d < dzf && row.tzb !== null && row.szb !== null) {
-    const missing = dzf - d;
-    base = Math.max(0, row.tzb - missing * row.szb);
-    zone = "Zone basse";
-    periodKey = "ZB";
-    formula = `TZB (${fmtEur(row.tzb)}) − ${missing} × SZB (${fmtEur(row.szb)})`;
-  } else if (d > fzf && row.szh !== null) {
-    const extra = d - fzf;
-    base = lastPeriod.amount + extra * row.szh;
-    zone = "Zone haute";
-    periodKey = "ZH";
-    formula = `${lastPeriod.key} (${fmtEur(lastPeriod.amount)}) + ${extra} × SZH (${fmtEur(row.szh)})`;
-  } else {
-    const match = periods.find((p) => d >= p.start && d <= p.end) || lastPeriod;
-    base = match.amount;
-    periodKey = match.key;
-    zone =
-      periods.length > 1
-        ? `Zone forfaitaire · ${match.key} (${match.start}–${match.end}j)`
-        : "Zone forfaitaire";
-    formula = `${match.key} = ${fmtEur(match.amount)}`;
-  }
-
-  return {
-    zone,
-    periodKey,
-    baseAmount: base,
-    adjustedAmount: base * factor,
-    formula,
-    periods,
-  };
+  return computeGmtValuation(row, d, factor);
 }
 
 function ForfaitCurveChart({
@@ -128,7 +50,7 @@ function ForfaitCurveChart({
   const [hoverDay, setHoverDay] = useState<number | null>(null);
   const dzf = row.dzf ?? 1;
   const fzf = row.fzf ?? dzf;
-  const isSingleDay = dzf === 1 && fzf === 1 && row.tzb === null && row.szh === null;
+  const isSingleDay = isSingleDayForfait(row);
 
   if (isSingleDay) {
     return (
@@ -451,7 +373,10 @@ export function MedicoEcoTab() {
   const [rows, setRows] = useState<GmtRow[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [refs, setRefs] = useState<RefTables | null>(null);
+  const refsRequestedRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
 
   const [selected, setSelected] = useState<GmtRow | null>(null);
   const [days, setDays] = useLocalStorage<number>("dim:eco:days", 30);
@@ -459,42 +384,63 @@ export function MedicoEcoTab() {
   const [geoIdx, setGeoIdx] = useLocalStorage<number>("dim:eco:geoIdx", -1);
   const [segurIdx, setSegurIdx] = useLocalStorage<number>("dim:eco:segurIdx", 0);
 
-  const fetchTarifs = useCallback(
-    async (withRefs: boolean) => {
-      setLoading(true);
-      try {
-        const sp = new URLSearchParams({
-          sector,
-          mode,
-          limit: "60",
-        });
-        if (q.trim()) sp.set("q", q.trim());
-        if (withRefs) sp.set("refs", "1");
-        const res = await fetch(`/api/tarifs-smr?${sp.toString()}`);
-        if (!res.ok) return;
-        const data = await res.json();
-        setRows(data.results || []);
-        setTotal(data.total || 0);
-        if (data.refs) {
-          setRefs(data.refs);
-        }
-        setSelected((prev) => {
-          if (prev) return prev;
-          return data.results?.[0] || null;
-        });
-      } finally {
+  const fetchTarifs = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    const withRefs = !refsRequestedRef.current;
+    if (withRefs) refsRequestedRef.current = true;
+
+    setLoading(true);
+    setError(null);
+    try {
+      const sp = new URLSearchParams({
+        sector,
+        mode,
+        limit: "60",
+      });
+      if (q.trim()) sp.set("q", q.trim());
+      if (withRefs) sp.set("refs", "1");
+      const res = await fetch(`/api/tarifs-smr?${sp.toString()}`, {
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        if (withRefs) refsRequestedRef.current = false;
+        setError(`Impossible de charger les tarifs SMR (${res.status}).`);
+        return;
+      }
+      const data = await res.json();
+      const nextRows = (data.results || []) as GmtRow[];
+      setRows(nextRows);
+      setTotal(data.total || 0);
+      if (data.refs) {
+        setRefs(data.refs);
+      }
+      setSelected((prev) => {
+        if (prev && nextRows.some((r) => r.gmt === prev.gmt)) return prev;
+        return nextRows[0] || null;
+      });
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (withRefs) refsRequestedRef.current = false;
+      setError("Erreur réseau lors du chargement des tarifs SMR.");
+    } finally {
+      if (!controller.signal.aborted) {
         setLoading(false);
       }
-    },
-    [sector, mode, q],
-  );
+    }
+  }, [sector, mode, q]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      void fetchTarifs(!refs);
+      void fetchTarifs();
     }, 180);
-    return () => clearTimeout(timer);
-  }, [fetchTarifs, refs]);
+    return () => {
+      clearTimeout(timer);
+      abortRef.current?.abort();
+    };
+  }, [fetchTarifs]);
 
   const coefGeo =
     geoIdx >= 0 && refs?.coefGeo[geoIdx] ? refs.coefGeo[geoIdx].value : 0;
@@ -506,6 +452,8 @@ export function MedicoEcoTab() {
     if (!selected) return null;
     return computeAtDay(selected, Math.max(1, days), totalFactor);
   }, [selected, days, totalFactor]);
+
+  const isSelectedSingleDay = selected ? isSingleDayForfait(selected) : false;
 
   const transportList = sector === "oqn" ? refs?.transportOqn : refs?.transportDaf;
 
@@ -533,8 +481,12 @@ export function MedicoEcoTab() {
                 <button
                   key={s}
                   onClick={() => {
+                    if (s === sector) return;
                     setSector(s);
                     setSelected(null);
+                    if (refs?.coefSegur) {
+                      setSegurIdx(defaultSegurIndexForSector(s, refs.coefSegur));
+                    }
                   }}
                   className={`rounded-md px-3 py-1 text-xs font-semibold uppercase transition ${sector === s
                     ? "bg-white text-teal-700 shadow-xs"
@@ -584,8 +536,11 @@ export function MedicoEcoTab() {
           </span>
 
           <div className="flex items-center gap-1.5">
-            <label className="text-xs font-medium text-slate-600">Durée (j)</label>
+            <label htmlFor="eco-units-input" className="text-xs font-medium text-slate-600">
+              {isSelectedSingleDay ? "Venues" : "Durée (j)"}
+            </label>
             <input
+              id="eco-units-input"
               type="number"
               min={1}
               max={365}
@@ -593,7 +548,7 @@ export function MedicoEcoTab() {
               onChange={(e) => setDays(Math.max(1, Number(e.target.value) || 1))}
               className="w-20 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs font-semibold text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none"
             />
-            {selected?.dzf && (
+            {selected?.dzf && !isSelectedSingleDay && (
               <button
                 type="button"
                 onClick={() =>
@@ -652,6 +607,17 @@ export function MedicoEcoTab() {
             {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-teal-600" />}
           </div>
           <div className="scrollbar-thin max-h-[540px] divide-y divide-slate-100 overflow-y-auto">
+            {error && (
+              <div className="flex items-start gap-2 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+            {!error && rows.length === 0 && !loading && (
+              <div className="p-8 text-center text-xs text-slate-500">
+                Aucun GMT ne correspond à votre recherche.
+              </div>
+            )}
             {rows.map((r) => {
               const active = selected?.gmt === r.gmt;
               return (
@@ -691,7 +657,10 @@ export function MedicoEcoTab() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
               <Calculator className="h-4 w-4 text-teal-600" />
-              Valorisation estimée ({sector.toUpperCase()}) · {days} jour{days > 1 ? "s" : ""}
+              Valorisation estimée ({sector.toUpperCase()}) · {days}{" "}
+              {isSelectedSingleDay
+                ? `venue${days > 1 ? "s" : ""}`
+                : `jour${days > 1 ? "s" : ""}`}
             </h3>
             <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600">
               Facteur × {totalFactor.toFixed(4)}
@@ -726,7 +695,7 @@ export function MedicoEcoTab() {
                       {fmtEur(valuation.adjustedAmount)}
                     </p>
                     <p className="font-mono text-[11px] font-semibold text-teal-700">
-                      {fmtEur(valuation.adjustedAmount / Math.max(1, days))} / jour
+                      {fmtEur(valuation.perUnitAmount)} {valuation.unitLabel}
                     </p>
                   </div>
                 </div>

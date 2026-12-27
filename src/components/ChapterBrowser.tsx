@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { normCode, normSearch as norm } from "@/lib/normalize";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import type { ChapterNode, CimSearchRow } from "@/lib/types";
 
@@ -38,13 +39,6 @@ interface VisibleLevels {
   codes: boolean;
 }
 
-function norm(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
-
 export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
   const [query, setQuery] = useState("");
   const [levels, setLevels] = useLocalStorage<VisibleLevels>("dim:tree:levels", {
@@ -62,6 +56,7 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
 
   // Cache lazy-loaded des sous-codes (4 à 6 caractères) par catégorie 3 car.
   const [codesCache, setCodesCache] = useState<Record<string, TreeSubCode[]>>({});
+  const [catErrors, setCatErrors] = useState<Record<string, string>>({});
   const [loadingCat, setLoadingCat] = useState<Set<string>>(() => new Set());
 
   // Résultats de recherche serveur sur les codes 4-6 caractères (ex: "Escherichia coli")
@@ -71,6 +66,12 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
   const loadCategoryCodes = useCallback(
     async (catNorm: string) => {
       if (codesCache[catNorm] || loadingCat.has(catNorm)) return;
+      setCatErrors((prev) => {
+        if (!prev[catNorm]) return prev;
+        const next = { ...prev };
+        delete next[catNorm];
+        return next;
+      });
       setLoadingCat((prev) => {
         const next = new Set(prev);
         next.add(catNorm);
@@ -78,9 +79,20 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
       });
       try {
         const res = await fetch(`/api/tree-codes?prefix=${encodeURIComponent(catNorm)}`);
-        if (!res.ok) return;
+        if (!res.ok) {
+          setCatErrors((prev) => ({
+            ...prev,
+            [catNorm]: `Erreur lors du chargement (${res.status}).`,
+          }));
+          return;
+        }
         const data = (await res.json()) as { codes?: TreeSubCode[] };
         setCodesCache((prev) => ({ ...prev, [catNorm]: data.codes || [] }));
+      } catch {
+        setCatErrors((prev) => ({
+          ...prev,
+          [catNorm]: "Erreur réseau lors du chargement des sous-codes.",
+        }));
       } finally {
         setLoadingCat((prev) => {
           const next = new Set(prev);
@@ -130,7 +142,7 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
   };
 
   const qNorm = norm(query.trim());
-  const qCode = query.trim().toUpperCase().replace(/\./g, "");
+  const qCode = normCode(query);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -335,7 +347,12 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
                 Chargement des codes…
               </div>
             )}
-            {subCodes && subCodes.length === 0 && (
+            {catErrors[cat.norm] && (
+              <div className="px-2 py-1.5 text-[11px] text-rose-600">
+                {catErrors[cat.norm]}
+              </div>
+            )}
+            {!catErrors[cat.norm] && subCodes && subCodes.length === 0 && (
               <div className="px-2 py-1.5 text-[11px] text-slate-400">
                 Aucun sous-code pour cette catégorie.
               </div>

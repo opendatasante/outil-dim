@@ -15,6 +15,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useState } from "react";
+import { normCode } from "@/lib/normalize";
 import {
   decodeSsrPositions,
   MCO_LABELS,
@@ -362,7 +363,7 @@ export function CodeDetailPanel({ detail, loading, onSelectCode, onSendToCma }: 
                 <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200">
                   Héritées de la catégorie parente{" "}
                   <button
-                    onClick={() => onSelectCode(detail.clamlParent!.replace(".", ""))}
+                    onClick={() => onSelectCode(normCode(detail.clamlParent!))}
                     className="font-mono font-bold underline"
                   >
                     {detail.clamlParent}

@@ -1,6 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { ChapterNode, CimDetail, CimSearchRow, CimStats } from "./types";
+import { normCode, normSearch } from "./normalize";
+
+export { normCode, normSearch };
 
 type RawIndexTuple = [
   string, // 0: code (no dot)
@@ -36,17 +39,6 @@ let cachedChapters: ChapterNode[] | null = null;
 let cachedStats: CimStats | null = null;
 let cachedCma: { alias: Record<string, string>; listSets: Map<string, Set<string>> } | null = null;
 const detailShardCache = new Map<string, Record<string, CimDetail>>();
-
-export function normCode(raw: string): string {
-  return raw.trim().toUpperCase().replace(/\./g, "").replace(/\s+/g, "");
-}
-
-export function normSearch(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
 
 function loadIndex(): IndexedEntry[] {
   if (cachedIndex) return cachedIndex;
@@ -145,7 +137,7 @@ export function getCodeDetail(rawCode: string): CimDetail | null {
       });
     } else if (
       e.code !== code &&
-      code.length === 4 &&
+      (code.length === 3 || code.length === 4) &&
       e.code.startsWith(code + "+") &&
       e.code.length === code.length + 2
     ) {
@@ -159,6 +151,32 @@ export function getCodeDetail(rawCode: string): CimDetail | null {
     }
   }
   return { ...detail, children: children.slice(0, 60) };
+}
+
+/**
+ * Retourne tous les sous-codes appartenant exactement à un préfixe CIM-10 (ex: X47 -> 640 codes).
+ */
+export function getCodesByPrefix(rawPrefix: string) {
+  const prefix = normCode(rawPrefix);
+  if (!prefix || prefix.length < 3) return [];
+  const index = loadIndex();
+  const out = [];
+  for (const r of index) {
+    if (r.code !== prefix && r.code.startsWith(prefix)) {
+      out.push({
+        code: r.code,
+        displayCode: r.displayCode,
+        short: r.short,
+        long: r.long,
+        ssr: r.ssr,
+        mco: r.mco,
+        cma: r.cma,
+        secIntent: r.secIntent,
+      });
+    }
+  }
+  out.sort((a, b) => a.code.localeCompare(b.code));
+  return out;
 }
 
 export interface SearchParams {
