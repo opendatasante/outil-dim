@@ -2,8 +2,10 @@
 
 import {
   Activity,
+  ArrowRightLeft,
   Euro,
   FolderTree,
+  GitBranch,
   Loader2,
   Search,
   ShieldCheck,
@@ -14,13 +16,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ChapterBrowser } from "./ChapterBrowser";
 import { CmaChecker } from "./CmaChecker";
 import { CodeDetailPanel } from "./CodeDetailPanel";
+import { CsarFgTab } from "./CsarFgTab";
+import { GmeHelperTab } from "./GmeHelperTab";
 import { MedicoEcoTab } from "./MedicoEcoTab";
 import { ThemeToggle } from "./ThemeProvider";
 import { normCode } from "@/lib/normalize";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import type { ChapterNode, CimDetail, CimSearchRow, CimStats } from "@/lib/types";
 
-type TabKey = "search" | "tree" | "cma" | "eco";
+type TabKey = "search" | "tree" | "cma" | "eco" | "gme" | "csar";
 
 export function DimApp({
   initialStats,
@@ -241,14 +245,16 @@ export function DimApp({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <nav className="flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+          <div className="flex flex-wrap items-center gap-2">
+            <nav className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
               {(
                 [
                   ["search", "Recherche", Search],
                   ["tree", "CIM-10", FolderTree],
                   ["cma", "Vérificateur CMA", ShieldCheck],
                   ["eco", "GMT/valorisation", Euro],
+                  ["gme", "Assistant GME", GitBranch],
+                  ["csar", "CSAR & FG", ArrowRightLeft],
                 ] as const
               ).map(([key, label, Icon]) => {
                 const active = tab === key;
@@ -256,7 +262,7 @@ export function DimApp({
                   <button
                     key={key}
                     onClick={() => setTab(key)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${active
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${active
                       ? "bg-white text-teal-700 shadow-xs dark:bg-slate-900 dark:text-teal-300"
                       : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
                       }`}
@@ -515,6 +521,10 @@ export function DimApp({
         )}
 
         {tab === "eco" && <MedicoEcoTab />}
+
+        {tab === "gme" && <GmeHelperTab />}
+
+        {tab === "csar" && <CsarFgTab onSelectCimCode={(c) => void openCodeModal(c)} />}
       </main>
 
       {/* Modal fiche code */}

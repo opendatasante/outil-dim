@@ -74,7 +74,18 @@ export interface CmaCheckItem {
   code: string;
   displayCode: string;
   label: string;
+  role?: "MMP" | "DAS";
   status: "CMA_ACTIVE" | "CMA_EXCLUE" | "NON_CMA" | "CODE_INCONNU";
   excludedBy: { code: string; displayCode: string; role: string }[];
+  excludedOutsideGn?: { code: string; displayCode: string; role: string }[];
   exclusionListSize?: number;
 }
+
+export interface CmaCcamCheckItem {
+  input: string;
+  code: string;
+  code7: string;
+  label: string;
+  isCma: boolean;
+}
+

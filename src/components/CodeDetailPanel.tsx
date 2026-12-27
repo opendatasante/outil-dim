@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { normCode } from "@/lib/normalize";
+import { getCodingGuardsForCode } from "@/lib/pmsiLogic";
 import {
   decodeSsrPositions,
   MCO_LABELS,
@@ -101,6 +102,12 @@ export function CodeDetailPanel({ detail, loading, onSelectCode, onSendToCma }: 
   }
 
   const ssrPos = decodeSsrPositions(detail.ssr);
+  const codingGuards = getCodingGuardsForCode({
+    code: detail.code,
+    displayCode: detail.displayCode,
+    usage: detail.usage,
+    listesGn: detail.listesGn,
+  });
   const copyCode = async () => {
     try {
       await navigator.clipboard.writeText(detail.code);
@@ -214,6 +221,38 @@ export function CodeDetailPanel({ detail, loading, onSelectCode, onSendToCma }: 
 
       {/* Body */}
       <div className="space-y-5 p-5">
+        {/* Rappels & garde-fous métier 2026-2027 */}
+        {codingGuards.length > 0 && (
+          <section className="space-y-2">
+            {codingGuards.map((g) => (
+              <div
+                key={g.id}
+                className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs ${
+                  g.level === "warn"
+                    ? "border-amber-200 bg-amber-50/70 text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-100"
+                    : g.level === "new2027"
+                      ? "border-indigo-200 bg-indigo-50/70 text-indigo-900 dark:border-indigo-800/70 dark:bg-indigo-950/40 dark:text-indigo-100"
+                      : "border-sky-200 bg-sky-50/70 text-sky-900 dark:border-sky-800/70 dark:bg-sky-950/40 dark:text-sky-100"
+                }`}
+              >
+                <AlertTriangle
+                  className={`mt-0.5 h-4 w-4 shrink-0 ${
+                    g.level === "warn"
+                      ? "text-amber-600 dark:text-amber-400"
+                      : g.level === "new2027"
+                        ? "text-indigo-600 dark:text-indigo-400"
+                        : "text-sky-600 dark:text-sky-400"
+                  }`}
+                />
+                <div>
+                  <div className="font-semibold">{g.title}</div>
+                  <p className="mt-0.5 text-[11px] opacity-90">{g.detail}</p>
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
+
         {/* Règles PMSI */}
         <section>
           <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">

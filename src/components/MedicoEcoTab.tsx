@@ -2,8 +2,10 @@
 
 import {
   AlertCircle,
+  ArrowLeftRight,
   Calculator,
   Euro,
+  Info,
   Loader2,
   Search,
   SlidersHorizontal,
@@ -16,11 +18,20 @@ import {
   computeGmtValuation,
   defaultSegurIndexForSector,
   formatEur as fmtEur,
+  formatSegurShortLabel,
   getForfaitPeriods,
+  getGmtGn,
+  isDailyOnlyGmt,
   isSingleDayForfait,
-  type GmtRow,
+  ONC_DAILY_AMOUNT,
 } from "@/lib/smrCalc";
 import { useLocalStorage } from "@/lib/useLocalStorage";
+import {
+  BalneoPtsCard,
+  GmtComparatorCard,
+  TelereadaptationCard,
+  type GmtRowWithWeekly,
+} from "./MedicoEcoExtras";
 import { useTheme } from "./ThemeProvider";
 
 interface RefTables {
@@ -31,20 +42,22 @@ interface RefTables {
   transportOqn: { group: string; label: string; tarif: number }[];
 }
 
-function computeAtDay(row: GmtRow, d: number, factor: number) {
-  return computeGmtValuation(row, d, factor);
+function rowKey(r: GmtRowWithWeekly) {
+  return `${r.gmt}-${r.gme}`;
 }
 
 function ForfaitCurveChart({
   row,
   days,
   factor,
+  oncSupplement,
   chartMode,
   onChangeChartMode,
 }: {
-  row: GmtRow;
+  row: GmtRowWithWeekly;
   days: number;
   factor: number;
+  oncSupplement: boolean;
   chartMode: "total" | "perDay";
   onChangeChartMode: (m: "total" | "perDay") => void;
 }) {
@@ -54,13 +67,15 @@ function ForfaitCurveChart({
   const dzf = row.dzf ?? 1;
   const fzf = row.fzf ?? dzf;
   const isSingleDay = isSingleDayForfait(row);
+  const dailyOnly = isDailyOnlyGmt(row);
 
   if (isSingleDay) {
+    const val = computeGmtValuation(row, 1, factor, { oncSupplement });
     return (
       <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
         Forfait à la journée / séance (HTP) : montant fixe de{" "}
         <strong className="font-mono text-teal-800 dark:text-teal-300">
-          {fmtEur((row.tzf1 ?? 0) * factor)}
+          {fmtEur(val.perUnitAmount)}
         </strong>{" "}
         par venue (pas de zone basse ni haute).
       </div>
@@ -71,13 +86,18 @@ function ForfaitCurveChart({
   const maxDay = Math.max(
     days + 5,
     fzf + Math.max(10, Math.round(fzf * 0.4)),
+    dailyOnly ? 14 : 30,
   );
 
-  // Échantillonnage jour par jour pour voir chaque saut à 1 jour près
-  const allPoints = Array.from({ length: maxDay }, (_, i) => {
-    const d = i + 1;
-    const res = computeAtDay(row, d, factor);
-    const val = chartMode === "perDay" ? res.adjustedAmount / d : res.adjustedAmount;
+  // Échantillonnage jour par jour (y compris J0 si sélectionné)
+  const startDay = days === 0 ? 0 : 1;
+  const allPoints = Array.from({ length: maxDay - startDay + 1 }, (_, i) => {
+    const d = startDay + i;
+    const res = computeGmtValuation(row, d, factor, {
+      weeklyGmt: row.weeklyGmt,
+      oncSupplement,
+    });
+    const val = chartMode === "perDay" ? res.adjustedAmount / Math.max(1, d) : res.adjustedAmount;
     return { d, val, ...res };
   });
 
@@ -88,7 +108,8 @@ function ForfaitCurveChart({
   const innerW = W - PAD.left - PAD.right;
   const innerH = H - PAD.top - PAD.bottom;
 
-  const x = (d: number) => PAD.left + ((d - 1) / Math.max(1, maxDay - 1)) * innerW;
+  const x = (d: number) =>
+    PAD.left + ((d - startDay) / Math.max(1, maxDay - startDay)) * innerW;
   const y = (v: number) => PAD.top + innerH - (v / maxVal) * innerH;
 
   const toPath = (arr: typeof allPoints) =>
@@ -97,12 +118,13 @@ function ForfaitCurveChart({
       .join(" ");
 
   const lowPts = allPoints.filter((p) => p.d < dzf);
-  const midPts = allPoints.filter((p) => p.d >= dzf && p.d <= fzf);
-  const highPts = allPoints.filter((p) => p.d > fzf);
+  const midPts = allPoints.filter((p) => p.d >= dzf && p.d <= fzf && p.d <= 90);
+  const highPts = allPoints.filter((p) => p.d > fzf && p.d <= 90);
+  const cap90Pts = allPoints.filter((p) => p.d >= 90 && !row.gmt.startsWith("7"));
 
-  const curDay = Math.min(Math.max(1, hoverDay ?? days), maxDay);
-  const curPt = allPoints[curDay - 1];
-  const prevPt = curDay > 1 ? allPoints[curDay - 2] : null;
+  const curDay = Math.min(Math.max(startDay, hoverDay ?? days), maxDay);
+  const curPt = allPoints.find((p) => p.d === curDay) || allPoints[0];
+  const prevPt = allPoints.find((p) => p.d === curDay - 1) || null;
   const yTicks = [0, 0.5, 1].map((t) => maxVal * t);
   const periodFills = isDark
     ? ["#134e4a", "#115e59", "#0f766e"]
@@ -117,13 +139,14 @@ function ForfaitCurveChart({
   const zbLine = isDark ? "#fbbf24" : "#d97706";
   const zfLine = isDark ? "#2dd4bf" : "#0d9488";
   const zhLine = isDark ? "#38bdf8" : "#0284c7";
+  const j90Line = isDark ? "#c084fc" : "#7e22ce";
 
   const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const relX = ((e.clientX - rect.left) / rect.width) * W;
     const ratio = (relX - PAD.left) / innerW;
-    const d = Math.round(1 + ratio * (maxDay - 1));
-    setHoverDay(Math.min(maxDay, Math.max(1, d)));
+    const d = Math.round(startDay + ratio * (maxDay - startDay));
+    setHoverDay(Math.min(maxDay, Math.max(startDay, d)));
   };
 
   return (
@@ -154,23 +177,32 @@ function ForfaitCurveChart({
             </button>
           </div>
         </div>
-        <div className="flex items-center gap-2.5 text-[10px] font-medium">
+        <div className="flex flex-wrap items-center gap-2.5 text-[10px] font-medium">
           <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
             <span className="h-2 w-2 rounded-full bg-amber-500" />
-            ZB
+            {dailyOnly ? "Journalière" : "ZB"}
           </span>
-          <span className="inline-flex items-center gap-1 text-teal-700 dark:text-teal-400">
-            <span className="h-2 w-2 rounded-full bg-teal-600 dark:bg-teal-400" />
-            {periods.length > 1 ? "TZF1/2/3" : "ZF"}
-          </span>
-          <span className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-400">
-            <span className="h-2 w-2 rounded-full bg-sky-600 dark:bg-sky-400" />
-            ZH
-          </span>
+          {!dailyOnly && (
+            <>
+              <span className="inline-flex items-center gap-1 text-teal-700 dark:text-teal-400">
+                <span className="h-2 w-2 rounded-full bg-teal-600 dark:bg-teal-400" />
+                {periods.length > 1 ? "TZF1/2/3" : "ZF"}
+              </span>
+              <span className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-400">
+                <span className="h-2 w-2 rounded-full bg-sky-600 dark:bg-sky-400" />
+                ZH
+              </span>
+            </>
+          )}
+          {maxDay > 90 && !row.gmt.startsWith("7") && (
+            <span className="inline-flex items-center gap-1 text-purple-700 dark:text-purple-400">
+              <span className="h-2 w-2 rounded-full bg-purple-600 dark:bg-purple-400" />
+              &gt; J90 (7xxx)
+            </span>
+          )}
         </div>
       </div>
 
-      {/* Live readout bar for hovered/selected day */}
       {curPt && (
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 font-mono text-[10px] text-slate-700 dark:bg-slate-900 dark:text-slate-300">
           <span>
@@ -181,25 +213,19 @@ function ForfaitCurveChart({
               Total : <strong>{fmtEur(curPt.adjustedAmount, 0)}</strong>
             </span>
             <span className="text-teal-700 dark:text-teal-300">
-              /jour : <strong>{fmtEur(curPt.adjustedAmount / curPt.d)}</strong>
+              /jour : <strong>{fmtEur(curPt.perUnitAmount)}</strong>
             </span>
-            {prevPt && (
+            {prevPt && curPt.d > 1 && (
               <span
                 className={
-                  curPt.adjustedAmount / curPt.d >= prevPt.adjustedAmount / prevPt.d
+                  curPt.perUnitAmount >= prevPt.perUnitAmount
                     ? "text-emerald-700 dark:text-emerald-400"
                     : "text-rose-600 dark:text-rose-400"
                 }
               >
                 Δ/j vs J{prevPt.d} :{" "}
-                {curPt.adjustedAmount / curPt.d - prevPt.adjustedAmount / prevPt.d >= 0
-                  ? "+"
-                  : ""}
-                {(
-                  curPt.adjustedAmount / curPt.d -
-                  prevPt.adjustedAmount / prevPt.d
-                ).toFixed(1)}
-                €
+                {curPt.perUnitAmount - prevPt.perUnitAmount >= 0 ? "+" : ""}
+                {(curPt.perUnitAmount - prevPt.perUnitAmount).toFixed(1)}€
               </span>
             )}
           </div>
@@ -212,18 +238,18 @@ function ForfaitCurveChart({
         onMouseMove={handleMouseMove}
         onMouseLeave={() => setHoverDay(null)}
       >
-        {/* Background zone bands */}
         <rect
-          x={x(1)}
+          x={x(startDay)}
           y={PAD.top}
-          width={Math.max(0, x(dzf) - x(1))}
+          width={Math.max(0, x(Math.min(dzf, maxDay)) - x(startDay))}
           height={innerH}
           fill={zbFill}
           opacity={isDark ? 0.35 : 0.45}
         />
-        {periods.map((p, idx) => (
-          <g key={p.key}>
+        {!dailyOnly &&
+          periods.map((p, idx) => (
             <rect
+              key={p.key}
               x={x(p.start)}
               y={PAD.top}
               width={Math.max(
@@ -234,30 +260,18 @@ function ForfaitCurveChart({
               fill={periodFills[idx] || periodFills[0]}
               opacity={isDark ? 0.42 : 0.5}
             />
-            {periods.length > 1 && (
-              <text
-                x={(x(p.start) + x(p.end)) / 2}
-                y={PAD.top + 11}
-                textAnchor="middle"
-                fontSize={8.5}
-                fontWeight="bold"
-                fill={tealText}
-              >
-                {p.key}
-              </text>
-            )}
-          </g>
-        ))}
-        <rect
-          x={x(fzf)}
-          y={PAD.top}
-          width={Math.max(0, x(maxDay) - x(fzf))}
-          height={innerH}
-          fill={zhFill}
-          opacity={isDark ? 0.35 : 0.45}
-        />
+          ))}
+        {!dailyOnly && fzf < maxDay && (
+          <rect
+            x={x(fzf)}
+            y={PAD.top}
+            width={Math.max(0, x(Math.min(90, maxDay)) - x(fzf))}
+            height={innerH}
+            fill={zhFill}
+            opacity={isDark ? 0.35 : 0.45}
+          />
+        )}
 
-        {/* Horizontal grid lines */}
         {yTicks.map((tv) => (
           <g key={tv}>
             <line
@@ -269,13 +283,7 @@ function ForfaitCurveChart({
               strokeDasharray="3 3"
               strokeWidth={1}
             />
-            <text
-              x={PAD.left - 6}
-              y={y(tv) + 3}
-              textAnchor="end"
-              fontSize={9}
-              fill={axisText}
-            >
+            <text x={PAD.left - 6} y={y(tv) + 3} textAnchor="end" fontSize={9} fill={axisText}>
               {chartMode === "perDay"
                 ? `${Math.round(tv)}€/j`
                 : `${Math.round((tv / 1000) * 10) / 10}k€`}
@@ -283,52 +291,46 @@ function ForfaitCurveChart({
           </g>
         ))}
 
-        {/* Period dashed vertical markers */}
-        {periods.map((p) => (
-          <line
-            key={`line-${p.key}`}
-            x1={x(p.start)}
-            x2={x(p.start)}
-            y1={PAD.top}
-            y2={PAD.top + innerH}
-            stroke={tealText}
-            strokeDasharray="3 3"
-            strokeWidth={0.9}
-            opacity={0.7}
-          />
-        ))}
-        <line
-          x1={x(fzf)}
-          x2={x(fzf)}
-          y1={PAD.top}
-          y2={PAD.top + innerH}
-          stroke={tealText}
-          strokeDasharray="3 3"
-          strokeWidth={1}
-        />
+        {maxDay > 90 && !row.gmt.startsWith("7") && (
+          <>
+            <line
+              x1={x(90)}
+              x2={x(90)}
+              y1={PAD.top}
+              y2={PAD.top + innerH}
+              stroke={j90Line}
+              strokeDasharray="4 3"
+              strokeWidth={1.2}
+            />
+            <text x={x(90)} y={PAD.top + 10} textAnchor="middle" fontSize={8.5} fontWeight="bold" fill={j90Line}>
+              J90
+            </text>
+          </>
+        )}
 
-        {/* Curves (day-by-day exact polyline, showing 1-day transitions clearly) */}
         {lowPts.length > 0 && (
           <path
-            d={toPath([...lowPts, allPoints[dzf - 1]].filter(Boolean))}
+            d={toPath([...lowPts, allPoints.find((p) => p.d === dzf)!].filter(Boolean))}
             fill="none"
             stroke={zbLine}
             strokeWidth={2.2}
           />
         )}
-        {midPts.length > 0 && (
+        {!dailyOnly && midPts.length > 0 && (
           <path d={toPath(midPts)} fill="none" stroke={zfLine} strokeWidth={2.5} />
         )}
-        {highPts.length > 0 && (
+        {!dailyOnly && highPts.length > 0 && (
           <path
-            d={toPath([allPoints[fzf - 1], ...highPts].filter(Boolean))}
+            d={toPath([allPoints.find((p) => p.d === fzf)!, ...highPts].filter(Boolean))}
             fill="none"
             stroke={zhLine}
             strokeWidth={2.2}
           />
         )}
+        {cap90Pts.length > 1 && (
+          <path d={toPath(cap90Pts)} fill="none" stroke={j90Line} strokeWidth={2.2} />
+        )}
 
-        {/* Active / hovered day marker */}
         {curPt && (
           <>
             <line
@@ -351,24 +353,24 @@ function ForfaitCurveChart({
           </>
         )}
 
-        {/* X axis labels */}
-        <text x={x(1)} y={H - 12} textAnchor="start" fontSize={9} fill={axisText}>
-          1j
+        <text x={x(startDay)} y={H - 12} textAnchor="start" fontSize={9} fill={axisText}>
+          {startDay}j
         </text>
-        {periods.map((p, idx) => (
-          <text
-            key={`lbl-${p.key}`}
-            x={x(p.start)}
-            y={H - 12}
-            textAnchor="middle"
-            fontSize={8.5}
-            fontWeight={idx === 0 ? "bold" : "normal"}
-            fill={tealText}
-          >
-            {p.start}j
-          </text>
-        ))}
-        {fzf !== dzf && (
+        {!dailyOnly &&
+          periods.map((p, idx) => (
+            <text
+              key={`lbl-${p.key}`}
+              x={x(p.start)}
+              y={H - 12}
+              textAnchor="middle"
+              fontSize={8.5}
+              fontWeight={idx === 0 ? "bold" : "normal"}
+              fill={tealText}
+            >
+              {p.start}j
+            </text>
+          ))}
+        {!dailyOnly && fzf !== dzf && fzf <= maxDay && (
           <text x={x(fzf)} y={H - 12} textAnchor="middle" fontSize={9} fontWeight="bold" fill={tealText}>
             {fzf}j
           </text>
@@ -385,7 +387,7 @@ export function MedicoEcoTab() {
   const [sector, setSector] = useLocalStorage<"daf" | "oqn">("dim:eco:sector", "daf");
   const [mode, setMode] = useLocalStorage<"all" | "htp" | "hc">("dim:eco:mode", "all");
   const [q, setQ] = useState("");
-  const [rows, setRows] = useState<GmtRow[]>([]);
+  const [rows, setRows] = useState<GmtRowWithWeekly[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -393,11 +395,15 @@ export function MedicoEcoTab() {
   const refsRequestedRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
 
-  const [selected, setSelected] = useState<GmtRow | null>(null);
+  const [selected, setSelected] = useState<GmtRowWithWeekly | null>(null);
+  const [compareRow, setCompareRow] = useState<GmtRowWithWeekly | null>(null);
   const [days, setDays] = useLocalStorage<number>("dim:eco:days", 30);
   const [chartMode, setChartMode] = useLocalStorage<"total" | "perDay">("dim:eco:chartMode", "perDay");
   const [geoIdx, setGeoIdx] = useLocalStorage<number>("dim:eco:geoIdx", -1);
   const [segurIdx, setSegurIdx] = useLocalStorage<number>("dim:eco:segurIdx", 0);
+  const [honorairePct, setHonorairePct] = useLocalStorage<number>("dim:eco:honPct", 0);
+  const [oncEnabled, setOncEnabled] = useLocalStorage<boolean>("dim:eco:onc", false);
+  const [transportCounts, setTransportCounts] = useState<Record<string, number>>({});
 
   const fetchTarifs = useCallback(async () => {
     abortRef.current?.abort();
@@ -426,14 +432,14 @@ export function MedicoEcoTab() {
         return;
       }
       const data = await res.json();
-      const nextRows = (data.results || []) as GmtRow[];
+      const nextRows = (data.results || []) as GmtRowWithWeekly[];
       setRows(nextRows);
       setTotal(data.total || 0);
       if (data.refs) {
         setRefs(data.refs);
       }
       setSelected((prev) => {
-        if (prev && nextRows.some((r) => r.gmt === prev.gmt)) return prev;
+        if (prev && nextRows.some((r) => rowKey(r) === rowKey(prev))) return prev;
         return nextRows[0] || null;
       });
     } catch (err) {
@@ -461,16 +467,35 @@ export function MedicoEcoTab() {
     geoIdx >= 0 && refs?.coefGeo[geoIdx] ? refs.coefGeo[geoIdx].value : 0;
   const coefSegur =
     segurIdx >= 0 && refs?.coefSegur[segurIdx] ? refs.coefSegur[segurIdx].value : 0;
-  const totalFactor = (1 + coefGeo) * (1 + coefSegur);
+  const coefHon = honorairePct / 100;
+  const totalFactor = (1 + coefGeo) * (1 + coefSegur) * (1 + coefHon);
+
+  const isSelectedSingleDay = selected ? isSingleDayForfait(selected) : false;
+  const isSelectedDailyOnly = selected ? isDailyOnlyGmt(selected) : false;
+
+  const effectiveDays = isSelectedSingleDay ? Math.max(1, days) : Math.max(0, days);
 
   const valuation = useMemo(() => {
     if (!selected) return null;
-    return computeAtDay(selected, Math.max(1, days), totalFactor);
-  }, [selected, days, totalFactor]);
-
-  const isSelectedSingleDay = selected ? isSingleDayForfait(selected) : false;
+    return computeGmtValuation(selected, effectiveDays, totalFactor, {
+      weeklyGmt: selected.weeklyGmt,
+      oncSupplement: oncEnabled,
+      coefHonoraire: coefHon,
+    });
+  }, [selected, effectiveDays, totalFactor, oncEnabled, coefHon]);
 
   const transportList = sector === "oqn" ? refs?.transportOqn : refs?.transportDaf;
+
+  const transportTotalBase = useMemo(() => {
+    if (!transportList) return 0;
+    return transportList.reduce((acc, t) => {
+      const k = `${t.group}-${t.label}`;
+      return acc + (transportCounts[k] || 0) * t.tarif;
+    }, 0);
+  }, [transportList, transportCounts]);
+
+  const transportTotalAdjusted = transportTotalBase * totalFactor;
+  const grandTotalAdjusted = (valuation?.adjustedAmount ?? 0) + transportTotalAdjusted;
 
   return (
     <div className="space-y-5">
@@ -483,10 +508,9 @@ export function MedicoEcoTab() {
               Tarifs GMT / GME SMR 2026
             </h2>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Source :{" "}
-              <code className="rounded bg-slate-100 px-1 font-mono text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                annexes_arrete_tarifaire_smr_2026_0.xlsx
-              </code>
+              Arrêté tarifaire SMR 2026 · Dotation de transition :{" "}
+              <strong className="text-slate-700 dark:text-slate-200">50 % en 2026</strong> (25 % en
+              2027, fin en 2028)
             </p>
           </div>
 
@@ -499,6 +523,7 @@ export function MedicoEcoTab() {
                     if (s === sector) return;
                     setSector(s);
                     setSelected(null);
+                    setCompareRow(null);
                     if (refs?.coefSegur) {
                       setSegurIdx(defaultSegurIndexForSector(s, refs.coefSegur));
                     }
@@ -514,6 +539,7 @@ export function MedicoEcoTab() {
             </div>
 
             <select
+              aria-label="Mode d'hospitalisation"
               value={mode}
               onChange={(e) => setMode(e.target.value as "all" | "htp" | "hc")}
               className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
@@ -530,11 +556,12 @@ export function MedicoEcoTab() {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Rechercher un GMT (ex: 0006), un GME (ex: 0106SA2) ou un libellé (ex: tumeurs, AVC, orthopédie)…"
+            placeholder="Rechercher un GMT (ex: 0006, 7000, 8001), un GME (ex: 0106SA2) ou un libellé…"
             className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-9 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-900"
           />
           {q && (
             <button
+              aria-label="Effacer la recherche GMT"
               onClick={() => setQ("")}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
             >
@@ -543,11 +570,11 @@ export function MedicoEcoTab() {
           )}
         </div>
 
-        {/* Dedicated simulation parameters bar (like Search filters) */}
+        {/* Dedicated simulation parameters bar */}
         <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3 dark:border-slate-800">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             <SlidersHorizontal className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
-            Paramètres de simulation :
+            Simulation :
           </span>
 
           <div className="flex items-center gap-1.5">
@@ -557,19 +584,22 @@ export function MedicoEcoTab() {
             <input
               id="eco-units-input"
               type="number"
-              min={1}
+              min={isSelectedSingleDay ? 1 : 0}
               max={365}
-              value={days}
-              onChange={(e) => setDays(Math.max(1, Number(e.target.value) || 1))}
+              value={effectiveDays}
+              onChange={(e) => {
+                const raw = Number(e.target.value);
+                setDays(Number.isNaN(raw) ? 0 : Math.min(365, Math.max(isSelectedSingleDay ? 1 : 0, raw)));
+              }}
               className="w-20 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs font-semibold text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
             />
-            {selected?.dzf && !isSelectedSingleDay && (
+            {selected?.dzf && !isSelectedSingleDay && !isSelectedDailyOnly && (
               <button
                 type="button"
                 onClick={() =>
                   setDays(Math.round((selected.dzf! + (selected.fzf || selected.dzf!)) / 2))
                 }
-                title="Caler la durée au milieu de la zone forfaitaire du GMT sélectionné"
+                title="Caler la durée au milieu de la zone forfaitaire"
                 className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[10px] font-medium text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-700 dark:hover:bg-teal-950/50 dark:hover:text-teal-300"
               >
                 Milieu ZF
@@ -578,13 +608,16 @@ export function MedicoEcoTab() {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Coef. géo</label>
+            <label htmlFor="eco-geo" className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              Géo
+            </label>
             <select
+              id="eco-geo"
               value={geoIdx}
               onChange={(e) => setGeoIdx(Number(e.target.value))}
-              className="max-w-[230px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="max-w-[190px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
-              <option value={-1}>France métro. (0 %)</option>
+              <option value={-1}>Métropole (0 %)</option>
               {(refs?.coefGeo || []).map((c, idx) => (
                 <option key={c.label} value={idx}>
                   {c.label} (+{(c.value * 100).toFixed(0)} %)
@@ -594,22 +627,68 @@ export function MedicoEcoTab() {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Coef. Ségur</label>
+            <label htmlFor="eco-segur" className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              Statut
+            </label>
             <select
+              id="eco-segur"
               value={segurIdx}
               onChange={(e) => setSegurIdx(Number(e.target.value))}
-              className="max-w-[260px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="max-w-[200px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
               <option value={-1}>Aucun (0 %)</option>
               {(refs?.coefSegur || []).map((c, idx) => (
                 <option key={c.label} value={idx}>
-                  {c.label} ({(c.value * 100).toFixed(2)} %)
+                  {formatSegurShortLabel(c.label)} ({c.value >= 0 ? "+" : ""}
+                  {(c.value * 100).toFixed(2)} %)
                 </option>
               ))}
             </select>
           </div>
+
+          <div className="flex items-center gap-1.5">
+            <label htmlFor="eco-hon" className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              Honoraires (%)
+            </label>
+            <input
+              id="eco-hon"
+              type="number"
+              step="0.1"
+              min={-50}
+              max={10}
+              value={honorairePct}
+              onChange={(e) => setHonorairePct(Number(e.target.value) || 0)}
+              title="Coefficient honoraires (notifié par l'ARS, LFSS 2026)"
+              className="w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 font-mono text-xs font-semibold text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            />
+          </div>
+
+          <label
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-fuchsia-200 bg-fuchsia-50/70 px-2.5 py-1.5 text-xs font-semibold text-fuchsia-800 dark:border-fuchsia-800/70 dark:bg-fuchsia-950/40 dark:text-fuchsia-200"
+            title="Supplément Cancérologie 2026 (17 €/jour, UM 62C ou 56C, 8 GN éligibles)"
+          >
+            <input
+              type="checkbox"
+              checked={oncEnabled}
+              onChange={(e) => setOncEnabled(e.target.checked)}
+              className="accent-fuchsia-600"
+            />
+            Suppl. ONC (+{ONC_DAILY_AMOUNT} €/j)
+          </label>
         </div>
       </div>
+
+      {/* Comparator Banner (when user pinned a GMT B) */}
+      {selected && compareRow && (
+        <GmtComparatorCard
+          primary={selected}
+          secondary={compareRow}
+          days={effectiveDays}
+          factor={totalFactor}
+          oncSupplement={oncEnabled}
+          onClearSecondary={() => setCompareRow(null)}
+        />
+      )}
 
       {/* Main Split: GMT Table + Valuation & Curve */}
       <div className="grid items-start gap-4 lg:grid-cols-12">
@@ -621,7 +700,7 @@ export function MedicoEcoTab() {
             </span>
             {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-teal-600 dark:text-teal-400" />}
           </div>
-          <div className="scrollbar-thin max-h-[540px] divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
+          <div className="scrollbar-thin max-h-[560px] divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
             {error && (
               <div className="flex items-start gap-2 bg-rose-50 px-4 py-3 text-xs text-rose-700 dark:bg-rose-950/60 dark:text-rose-200">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -634,34 +713,65 @@ export function MedicoEcoTab() {
               </div>
             )}
             {rows.map((r) => {
-              const active = selected?.gmt === r.gmt;
+              const k = rowKey(r);
+              const active = selected ? rowKey(selected) === k : false;
+              const isPinned = compareRow ? rowKey(compareRow) === k : false;
+              const singleDay = isSingleDayForfait(r);
+              const dailyOnly = isDailyOnlyGmt(r);
+              const zfLabel = singleDay
+                ? "HTP · / venue"
+                : dailyOnly
+                  ? `Journalière · ${fmtEur(r.szb)}/j`
+                  : `ZF: ${r.dzf ?? "—"}-${r.fzf ?? "—"}j`;
               return (
-                <button
-                  key={`${sector}-${r.gmt}`}
-                  onClick={() => setSelected(r)}
-                  className={`block w-full px-4 py-3 text-left transition ${active
+                <div
+                  key={`${sector}-${k}`}
+                  className={`flex items-start justify-between gap-2 px-4 py-3 transition ${active
                     ? "border-l-4 border-l-teal-600 bg-teal-50/60 pl-3 dark:border-l-teal-400 dark:bg-teal-950/40"
                     : "hover:bg-slate-50 dark:hover:bg-slate-800/60"
                     }`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="rounded bg-teal-600 px-2 py-0.5 font-mono text-xs font-bold text-white">
-                        GMT {r.gmt}
-                      </span>
-                      <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                        GME {r.gme}
-                      </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelected(r)}
+                    className="min-w-0 flex-1 text-left"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded bg-teal-600 px-2 py-0.5 font-mono text-xs font-bold text-white">
+                          GMT {r.gmt}
+                        </span>
+                        <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                          GME {r.gme}
+                        </span>
+                        {dailyOnly && (
+                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
+                            Sans ZF
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 font-mono text-xs">
+                        <span className="text-slate-500 dark:text-slate-400">{zfLabel}</span>
+                        <span className="font-bold text-teal-700 dark:text-teal-300">
+                          {dailyOnly ? `${fmtEur(r.szb)}` : fmtEur(r.tzf1)}
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 font-mono text-xs">
-                      <span className="text-slate-500 dark:text-slate-400">
-                        ZF: {r.dzf ?? "—"}-{r.fzf ?? "—"}j
-                      </span>
-                      <span className="font-bold text-teal-700 dark:text-teal-300">{fmtEur(r.tzf1)}</span>
-                    </div>
-                  </div>
-                  <p className="mt-1 line-clamp-2 text-xs text-slate-700 dark:text-slate-200">{r.label}</p>
-                </button>
+                    <p className="mt-1 line-clamp-2 text-xs text-slate-700 dark:text-slate-200">{r.label}</p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCompareRow(isPinned ? null : r)}
+                    title={isPinned ? "Retirer du comparateur" : "Épingler pour comparer"}
+                    aria-label={isPinned ? `Retirer GMT ${r.gmt} du comparateur` : `Comparer avec GMT ${r.gmt}`}
+                    className={`mt-0.5 shrink-0 rounded-md border p-1.5 transition ${isPinned
+                      ? "border-indigo-400 bg-indigo-600 text-white"
+                      : "border-slate-200 bg-white text-slate-500 hover:border-indigo-300 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:text-indigo-300"
+                      }`}
+                  >
+                    <ArrowLeftRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               );
             })}
           </div>
@@ -672,10 +782,10 @@ export function MedicoEcoTab() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
               <Calculator className="h-4 w-4 text-teal-600 dark:text-teal-400" />
-              Valorisation estimée ({sector.toUpperCase()}) · {days}{" "}
+              Valorisation ({sector.toUpperCase()}) · {effectiveDays}{" "}
               {isSelectedSingleDay
-                ? `venue${days > 1 ? "s" : ""}`
-                : `jour${days > 1 ? "s" : ""}`}
+                ? `venue${effectiveDays > 1 ? "s" : ""}`
+                : `jour${effectiveDays > 1 ? "s" : ""}`}
             </h3>
             <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               Facteur × {totalFactor.toFixed(4)}
@@ -690,7 +800,7 @@ export function MedicoEcoTab() {
             <div className="mt-3 space-y-4">
               <div className="rounded-xl border border-teal-200 bg-teal-50/70 p-4 dark:border-teal-800/70 dark:bg-teal-950/40">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-bold text-teal-800 dark:text-teal-300">
                       GMT {selected.gmt} · GME {selected.gme}
                     </span>
@@ -699,7 +809,9 @@ export function MedicoEcoTab() {
                         ? "bg-amber-600 text-white"
                         : valuation.periodKey === "ZH"
                           ? "bg-sky-700 text-white"
-                          : "bg-teal-700 text-white"
+                          : valuation.periodKey === "J90+"
+                            ? "bg-purple-700 text-white"
+                            : "bg-teal-700 text-white"
                         }`}
                     >
                       {valuation.zone}
@@ -707,10 +819,11 @@ export function MedicoEcoTab() {
                   </div>
                   <div className="text-right">
                     <p className="font-mono text-2xl font-bold text-teal-900 dark:text-teal-100">
-                      {fmtEur(valuation.adjustedAmount)}
+                      {fmtEur(grandTotalAdjusted)}
                     </p>
                     <p className="font-mono text-[11px] font-semibold text-teal-700 dark:text-teal-300">
                       {fmtEur(valuation.perUnitAmount)} {valuation.unitLabel}
+                      {transportTotalAdjusted > 0 ? ` · + ${fmtEur(transportTotalAdjusted)} transport` : ""}
                     </p>
                   </div>
                 </div>
@@ -718,75 +831,147 @@ export function MedicoEcoTab() {
                 <p className="mt-1.5 text-[11px] text-teal-800 dark:text-teal-300">
                   Base : {valuation.formula}
                 </p>
+
+                {valuation.oncEligible && (
+                  <p className="mt-1.5 flex items-center gap-1 text-[11px] text-fuchsia-800 dark:text-fuchsia-300">
+                    <Info className="h-3.5 w-3.5 shrink-0" />
+                    {oncEnabled
+                      ? `Supplément ONC inclus (GN ${getGmtGn(selected)}, UM 62C/56C) : +${fmtEur(valuation.oncAdjusted)} (${effectiveDays} × ${ONC_DAILY_AMOUNT} € × facteur)`
+                      : `GN ${getGmtGn(selected)} éligible au supplément Cancérologie ONC (17 €/j si UM 62C ou 56C).`}
+                  </p>
+                )}
+
+                {valuation.dailyOnlyReason && (
+                  <p className="mt-1.5 flex items-center gap-1 text-[11px] text-amber-800 dark:text-amber-300">
+                    <Info className="h-3.5 w-3.5 shrink-0" />
+                    {valuation.dailyOnlyReason}
+                  </p>
+                )}
+
+                {valuation.isCappedAt90 && (
+                  <p className="mt-1.5 flex items-center gap-1 text-[11px] text-purple-800 dark:text-purple-300">
+                    <Info className="h-3.5 w-3.5 shrink-0" />
+                    Séjour &gt; 90 j : GMT principal plafonné à J90 + {valuation.extraDaysAfter90} j en{" "}
+                    {selected.weeklyGmt
+                      ? `GMT hebdo ${selected.weeklyGmt.gmt} (${fmtEur(valuation.weeklyExtraAdjusted)} ajusté)`
+                      : "tarif journalier SZH"}
+                    .
+                  </p>
+                )}
               </div>
 
-              {/* Forfait visual curve */}
               <ForfaitCurveChart
                 row={selected}
-                days={days}
+                days={effectiveDays}
                 factor={totalFactor}
+                oncSupplement={oncEnabled}
                 chartMode={chartMode}
                 onChangeChartMode={setChartMode}
               />
 
-              {/* Compact threshold grid */}
-              <div
-                className={`grid grid-cols-2 gap-2 ${valuation.periods.length > 1 ? "sm:grid-cols-5" : "sm:grid-cols-3"
-                  }`}
-              >
-                <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-2.5 dark:border-amber-800/60 dark:bg-amber-950/35">
-                  <div className="text-[10px] font-semibold uppercase text-amber-800 dark:text-amber-300">
-                    Zone basse (&lt; {selected.dzf ?? "—"}j)
-                  </div>
-                  <div className="mt-1 font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
-                    {fmtEur(selected.tzb)}
-                  </div>
-                  <div className="font-mono text-[10px] text-slate-600 dark:text-slate-400">
-                    −{fmtEur(selected.szb)} / j
-                  </div>
-                </div>
-
-                {valuation.periods.map((p) => {
-                  const isActive = valuation.periodKey === p.key;
-                  return (
-                    <div
-                      key={p.key}
-                      className={`rounded-lg border p-2.5 ${isActive
-                        ? "border-teal-500 bg-teal-100/70 ring-1 ring-teal-500/30 dark:border-teal-500 dark:bg-teal-950/70"
-                        : "border-teal-200 bg-teal-50/60 dark:border-teal-800/60 dark:bg-teal-950/35"
-                        }`}
-                    >
+              {/* Threshold grid */}
+              {isSelectedSingleDay ? (
+                <div className="rounded-lg border border-teal-200 bg-teal-50/60 p-3 dark:border-teal-800/60 dark:bg-teal-950/35">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
                       <div className="text-[10px] font-semibold uppercase text-teal-800 dark:text-teal-300">
-                        {p.key} ({p.start}–{p.end}j)
+                        TZF1 · Forfait par venue
                       </div>
-                      <div className="mt-1 font-mono text-xs font-bold text-teal-900 dark:text-teal-100">
-                        {fmtEur(p.amount)}
-                      </div>
-                      <div className="font-mono text-[10px] text-teal-700 dark:text-teal-300">
-                        Ajusté : {fmtEur(p.amount * totalFactor, 0)}
+                      <div className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
+                        Ajusté : {fmtEur((selected.tzf1 ?? 0) * totalFactor)} / venue
                       </div>
                     </div>
-                  );
-                })}
-
-                <div className="rounded-lg border border-sky-200 bg-sky-50/60 p-2.5 dark:border-sky-800/60 dark:bg-sky-950/35">
-                  <div className="text-[10px] font-semibold uppercase text-sky-800 dark:text-sky-300">
-                    Zone haute (&gt; {selected.fzf ?? "—"}j)
-                  </div>
-                  <div className="mt-1 font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
-                    +{fmtEur(selected.szh)}
-                  </div>
-                  <div className="font-mono text-[10px] text-slate-600 dark:text-slate-400">
-                    SZH / jour suppl.
+                    <div className="font-mono text-sm font-bold text-teal-900 dark:text-teal-100">
+                      {fmtEur(selected.tzf1)}
+                    </div>
                   </div>
                 </div>
-              </div>
+              ) : isSelectedDailyOnly ? (
+                <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3 dark:border-amber-800/60 dark:bg-amber-950/35">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[10px] font-semibold uppercase text-amber-800 dark:text-amber-300">
+                        Tarification journalière pure (sans zone forfaitaire)
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
+                        Ajusté : {fmtEur((selected.szb ?? 0) * totalFactor)} / jour · Référence table :{" "}
+                        {selected.dzf} j = {fmtEur(selected.tzb)}
+                      </div>
+                    </div>
+                    <div className="font-mono text-sm font-bold text-amber-900 dark:text-amber-100">
+                      {fmtEur(selected.szb)} / j
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className={`grid grid-cols-2 gap-2 ${valuation.periods.length > 1 ? "sm:grid-cols-5" : "sm:grid-cols-3"
+                    }`}
+                >
+                  <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-2.5 dark:border-amber-800/60 dark:bg-amber-950/35">
+                    <div className="text-[10px] font-semibold uppercase text-amber-800 dark:text-amber-300">
+                      Zone basse (&lt; {selected.dzf ?? "—"}j)
+                    </div>
+                    <div className="mt-1 font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
+                      {fmtEur(selected.tzb)}
+                    </div>
+                    <div className="font-mono text-[10px] text-slate-600 dark:text-slate-400">
+                      −{fmtEur(selected.szb)} / j
+                    </div>
+                  </div>
+
+                  {valuation.periods.map((p) => {
+                    const isActive = valuation.periodKey === p.key;
+                    const rangeLabel = p.start === p.end ? `${p.start}j` : `${p.start}–${p.end}j`;
+                    return (
+                      <div
+                        key={p.key}
+                        className={`rounded-lg border p-2.5 ${isActive
+                          ? "border-teal-500 bg-teal-100/70 ring-1 ring-teal-500/30 dark:border-teal-500 dark:bg-teal-950/70"
+                          : "border-teal-200 bg-teal-50/60 dark:border-teal-800/60 dark:bg-teal-950/35"
+                          }`}
+                      >
+                        <div className="text-[10px] font-semibold uppercase text-teal-800 dark:text-teal-300">
+                          {p.key} ({rangeLabel})
+                        </div>
+                        <div className="mt-1 font-mono text-xs font-bold text-teal-900 dark:text-teal-100">
+                          {fmtEur(p.amount)}
+                        </div>
+                        <div className="font-mono text-[10px] text-teal-700 dark:text-teal-300">
+                          Ajusté : {fmtEur(p.amount * totalFactor, 0)}
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  <div className="rounded-lg border border-sky-200 bg-sky-50/60 p-2.5 dark:border-sky-800/60 dark:bg-sky-950/35">
+                    <div className="text-[10px] font-semibold uppercase text-sky-800 dark:text-sky-300">
+                      Zone haute (&gt; {selected.fzf ?? "—"}j)
+                    </div>
+                    <div className="mt-1 font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
+                      +{fmtEur(selected.szh)}
+                    </div>
+                    <div className="font-mono text-[10px] text-slate-600 dark:text-slate-400">
+                      SZH / j jusqu’à J90
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
       </div>
 
-      {/* Reference Tables (2 balanced columns: PTS + Suppléments transport) */}
+      {/* Calculators: Balnéothérapie PTS + Téléréadaptation HTP */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <BalneoPtsCard />
+        <TelereadaptationCard
+          selectedHtpTarif={isSelectedSingleDay ? (selected?.tzf1 ?? null) : null}
+          factor={totalFactor}
+        />
+      </div>
+
+      {/* Reference Tables (PTS + Suppléments transport intégrés au total) */}
       {refs && (
         <div className="grid gap-4 md:grid-cols-2">
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -797,7 +982,12 @@ export function MedicoEcoTab() {
             <div className="scrollbar-thin max-h-60 divide-y divide-slate-100 overflow-y-auto text-xs dark:divide-slate-800">
               {refs.pts.map((p) => (
                 <div key={p.name} className="flex items-start justify-between gap-2 py-2">
-                  <span className="text-slate-700 dark:text-slate-300">{p.name}</span>
+                  <span className="text-slate-700 dark:text-slate-300">
+                    {p.name}
+                    {p.name.toLowerCase().includes("balnéo") && (
+                      <span className="ml-1.5 text-[10px] text-slate-400">(part variable / m³)</span>
+                    )}
+                  </span>
                   <span className="shrink-0 font-mono font-semibold text-slate-900 dark:text-slate-100">
                     {fmtEur(p.amount)}
                   </span>
@@ -807,27 +997,60 @@ export function MedicoEcoTab() {
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-              <Truck className="h-4 w-4 text-teal-600 dark:text-teal-400" />
-              Suppléments transport ({sector.toUpperCase()})
-            </h3>
-            <div className="divide-y divide-slate-100 text-xs dark:divide-slate-800">
-              {(transportList || []).map((t, i) => (
-                <div
-                  key={`${t.group}-${t.label}-${i}`}
-                  className="flex items-center justify-between gap-2 py-2"
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                <Truck className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+                Suppléments transport ({sector.toUpperCase()})
+              </h3>
+              {transportTotalBase > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setTransportCounts({})}
+                  className="text-[11px] font-medium text-teal-700 hover:underline dark:text-teal-300"
                 >
-                  <div>
-                    <span className="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                      {t.group}
-                    </span>
-                    <span className="text-slate-700 dark:text-slate-300">{t.label}</span>
+                  Réinitialiser (+{fmtEur(transportTotalAdjusted)})
+                </button>
+              )}
+            </div>
+            <div className="scrollbar-thin max-h-60 divide-y divide-slate-100 overflow-y-auto text-xs dark:divide-slate-800">
+              {(transportList || []).map((t, i) => {
+                const k = `${t.group}-${t.label}`;
+                const cnt = transportCounts[k] || 0;
+                const isSt4 = t.group.toUpperCase().includes("ST4");
+                return (
+                  <div
+                    key={`${k}-${i}`}
+                    className="flex items-center justify-between gap-2 py-2"
+                  >
+                    <div className="min-w-0">
+                      <span className="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                        {t.group}
+                      </span>
+                      <span className="text-slate-700 dark:text-slate-300">{t.label}</span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                        {fmtEur(t.tarif)}
+                      </span>
+                      <input
+                        type="number"
+                        aria-label={`Quantité ${t.group} ${t.label}`}
+                        min={0}
+                        max={isSt4 ? 1 : 20}
+                        value={cnt}
+                        onChange={(e) => {
+                          const v = Math.max(
+                            0,
+                            Math.min(isSt4 ? 1 : 20, Number(e.target.value) || 0),
+                          );
+                          setTransportCounts((prev) => ({ ...prev, [k]: v }));
+                        }}
+                        className="w-12 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-center font-mono text-xs font-semibold text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      />
+                    </div>
                   </div>
-                  <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
-                    {fmtEur(t.tarif)}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>

@@ -47,11 +47,34 @@ export interface SmrTarifsBundle {
 const TARIFS_PATH = path.join(process.cwd(), "data", "generated", "smr_tarifs_2026.json");
 
 let cachedBundle: SmrTarifsBundle | null = null;
+let cachedWeeklyDaf: Record<string, GmtTarif> | null = null;
+let cachedWeeklyOqn: Record<string, GmtTarif> | null = null;
 
 export function getSmrTarifs(): SmrTarifsBundle {
   if (cachedBundle) return cachedBundle;
   cachedBundle = JSON.parse(fs.readFileSync(TARIFS_PATH, "utf8")) as SmrTarifsBundle;
   return cachedBundle;
+}
+
+/**
+ * Indexe les GMT hebdomadaires (7xxx) par code GR (ex: "0106S") pour permettre
+ * le calcul exact du plafond J90 + journées > J90.
+ */
+export function getWeeklyGmtByGr(sector: "daf" | "oqn"): Record<string, GmtTarif> {
+  if (sector === "daf" && cachedWeeklyDaf) return cachedWeeklyDaf;
+  if (sector === "oqn" && cachedWeeklyOqn) return cachedWeeklyOqn;
+  const bundle = getSmrTarifs();
+  const list = sector === "oqn" ? bundle.oqn : bundle.daf;
+  const map: Record<string, GmtTarif> = {};
+  for (const row of list) {
+    if (!row.gmt.startsWith("7")) continue;
+    const gr = row.gme.slice(0, 5);
+    if (!map[gr]) map[gr] = row;
+    if (!map[row.gme]) map[row.gme] = row;
+  }
+  if (sector === "daf") cachedWeeklyDaf = map;
+  else cachedWeeklyOqn = map;
+  return map;
 }
 
 export function searchGmtTarifs(params: {
@@ -68,19 +91,26 @@ export function searchGmtTarifs(params: {
   const limit = Math.min(Math.max(params.limit || 50, 1), 150);
 
   const filtered = list.filter((row) => {
-    if (params.mode === "htp" && !row.gme.includes("L") && !row.label.includes("/ HTP")) {
-      return false;
-    }
-    if (params.mode === "hc" && (row.gme.includes("L") || row.label.includes("/ HTP"))) {
-      return false;
-    }
+    const isHtp = row.gme.includes("L") || row.label.includes("/ HTP");
+    if (params.mode === "htp" && !isHtp) return false;
+    if (params.mode === "hc" && isHtp) return false;
     if (!tokens.length) return true;
     const hay = normSearch(`${row.gmt} ${row.gme} ${row.label}`);
     return tokens.every((t) => hay.includes(t));
   });
 
+  const weeklyMap = getWeeklyGmtByGr(params.sector);
+  const results = filtered.slice(0, limit).map((row) => {
+    const isHtp = row.gme.includes("L") || row.label.includes("/ HTP");
+    const weekly =
+      !isHtp && !row.gmt.startsWith("7")
+        ? weeklyMap[row.gme] || weeklyMap[row.gme.slice(0, 5)] || null
+        : null;
+    return weekly ? { ...row, weeklyGmt: weekly } : row;
+  });
+
   return {
     total: filtered.length,
-    results: filtered.slice(0, limit),
+    results,
   };
 }
