@@ -21,6 +21,13 @@ import {
   normCcamCode,
 } from "./pmsiLogic";
 import type { GlRuleRow } from "./pmsiExtras";
+import {
+  buildCompareCsv,
+  buildCompareSummary,
+  findCrossoverDays,
+  getGmtTypeLabel,
+  parseGmeBreakdown,
+} from "./smrCompare";
 
 const HTP_ROW: GmtRow = {
   gmt: "0004",
@@ -232,3 +239,59 @@ test("Coding guards detect dagger, Z96.6, GN 2303, Z75.3, +, and 2027 codes", ()
   assert.ok(getCodingGuardsForCode({ code: "B24+0", displayCode: "B24+0" }).some((g) => g.id === "plus"));
   assert.ok(getCodingGuardsForCode({ code: "Z5102", displayCode: "Z51.02" }).some((g) => g.id === "cim2027"));
 });
+
+test("Multi-GMT comparator computes ranks, deltas vs baseline, milestones, and crossover days", () => {
+  const dailyHigh: GmtRow = {
+    gmt: "1267",
+    gme: "2303TA1",
+    label: "Soins palliatifs / HC",
+    dzf: 90,
+    fzf: 90,
+    tzb: 22219.9,
+    szb: 246.89,
+    tzf1: 22219.9,
+    tzf2: null,
+    tzf3: null,
+    szh: 246.89,
+  };
+  const hcForfait: GmtRow = {
+    gmt: "0017",
+    gme: "0106UA1",
+    label: "Tumeurs malignes du système nerveux / HC",
+    dzf: 8,
+    fzf: 28,
+    tzb: 1000,
+    szb: 50,
+    tzf1: 2000,
+    tzf2: 2400,
+    tzf3: 2800,
+    szh: 120,
+  };
+  const crosses = findCrossoverDays(dailyHigh, hcForfait, 1, { maxDay: 60 });
+  assert.ok(crosses.length >= 1, "Expected dailyHigh to cross above hcForfait");
+  assert.equal(crosses[0].direction, "above");
+  assert.ok(crosses[0].day <= 15);
+
+  const summary = buildCompareSummary(
+    [HTP_ROW, { ...hcForfait, weeklyGmt: WEEKLY_7002 }, dailyHigh],
+    `${hcForfait.gmt}-${hcForfait.gme}`,
+    30,
+    1.0141,
+    { oncSupplement: true, transportAdjusted: 100 },
+  );
+  assert.equal(summary.items.length, 3);
+  assert.equal(summary.hasMixedModes, true);
+  const refItem = summary.items.find((i) => i.isRef)!;
+  assert.equal(refItem.deltaVsRef, 0);
+  assert.equal(refItem.oncEligible, true);
+  assert.ok(refItem.oncAdjusted > 0);
+  assert.equal(summary.items.find((i) => i.row.gmt === "1267")!.rank, 1);
+  assert.equal(getGmtTypeLabel(hcForfait), "HC · Forfait 21 j (3 sem.)");
+  assert.deepEqual(parseGmeBreakdown("0106SA2"), { gn: "0106", gr: "S", gl: "A", gs: "2" });
+
+  const csv = buildCompareCsv(summary, 30, 1.0141, "daf");
+  assert.match(csv, /^Indicateur;GMT 0004/);
+  assert.match(csv, /\[REF\]/);
+  assert.match(csv, /Jalon J90 ajusté/);
+});
+
