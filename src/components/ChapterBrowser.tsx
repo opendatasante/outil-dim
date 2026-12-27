@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { normCode, normSearch as norm } from "@/lib/normalize";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import type { ChapterNode, CimSearchRow } from "@/lib/types";
 
@@ -38,13 +39,6 @@ interface VisibleLevels {
   codes: boolean;
 }
 
-function norm(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
-
 export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
   const [query, setQuery] = useState("");
   const [levels, setLevels] = useLocalStorage<VisibleLevels>("dim:tree:levels", {
@@ -54,14 +48,13 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
     codes: true,
   });
 
-  const [openChapters, setOpenChapters] = useState<Set<string>>(
-    () => new Set(chapters[0] ? [chapters[0].code] : []),
-  );
+  const [openChapters, setOpenChapters] = useState<Set<string>>(() => new Set());
   const [openBlocks, setOpenBlocks] = useState<Set<string>>(() => new Set());
   const [openCategories, setOpenCategories] = useState<Set<string>>(() => new Set());
 
   // Cache lazy-loaded des sous-codes (4 à 6 caractères) par catégorie 3 car.
   const [codesCache, setCodesCache] = useState<Record<string, TreeSubCode[]>>({});
+  const [catErrors, setCatErrors] = useState<Record<string, string>>({});
   const [loadingCat, setLoadingCat] = useState<Set<string>>(() => new Set());
 
   // Résultats de recherche serveur sur les codes 4-6 caractères (ex: "Escherichia coli")
@@ -71,6 +64,12 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
   const loadCategoryCodes = useCallback(
     async (catNorm: string) => {
       if (codesCache[catNorm] || loadingCat.has(catNorm)) return;
+      setCatErrors((prev) => {
+        if (!prev[catNorm]) return prev;
+        const next = { ...prev };
+        delete next[catNorm];
+        return next;
+      });
       setLoadingCat((prev) => {
         const next = new Set(prev);
         next.add(catNorm);
@@ -78,9 +77,20 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
       });
       try {
         const res = await fetch(`/api/tree-codes?prefix=${encodeURIComponent(catNorm)}`);
-        if (!res.ok) return;
+        if (!res.ok) {
+          setCatErrors((prev) => ({
+            ...prev,
+            [catNorm]: `Erreur lors du chargement (${res.status}).`,
+          }));
+          return;
+        }
         const data = (await res.json()) as { codes?: TreeSubCode[] };
         setCodesCache((prev) => ({ ...prev, [catNorm]: data.codes || [] }));
+      } catch {
+        setCatErrors((prev) => ({
+          ...prev,
+          [catNorm]: "Erreur réseau lors du chargement des sous-codes.",
+        }));
       } finally {
         setLoadingCat((prev) => {
           const next = new Set(prev);
@@ -130,7 +140,7 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
   };
 
   const qNorm = norm(query.trim());
-  const qCode = query.trim().toUpperCase().replace(/\./g, "");
+  const qCode = normCode(query);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -299,19 +309,19 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
     return (
       <div
         key={cat.code}
-        className="rounded-lg border border-slate-200/70 bg-white transition hover:border-teal-200"
+        className="rounded-lg border border-slate-200/70 bg-white transition hover:border-teal-200 dark:border-slate-700/70 dark:bg-slate-900 dark:hover:border-teal-700"
       >
         <div className="flex items-center gap-1.5 px-2.5 py-2">
           {canExpand && (
             <button
               onClick={() => toggleCategory(cat.norm)}
               title={isCatOpen ? "Replier les codes" : "Afficher les codes de cette catégorie"}
-              className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-slate-400 transition hover:bg-teal-50 hover:text-teal-700"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-slate-400 transition hover:bg-teal-50 hover:text-teal-700 dark:hover:bg-teal-950/60 dark:hover:text-teal-300"
             >
               {isLoading ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-teal-600" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-teal-600 dark:text-teal-400" />
               ) : isCatOpen ? (
-                <ChevronDown className="h-3.5 w-3.5 text-teal-600" />
+                <ChevronDown className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
               ) : (
                 <ChevronRight className="h-3.5 w-3.5" />
               )}
@@ -319,23 +329,28 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
           )}
           <button
             onClick={() => onSelectCategory(cat.norm)}
-            className="flex min-w-0 flex-1 items-start gap-2 text-left text-xs transition hover:text-teal-800"
+            className="flex min-w-0 flex-1 items-start gap-2 text-left text-xs transition hover:text-teal-800 dark:hover:text-teal-300"
           >
-            <span className="shrink-0 font-mono font-bold text-teal-700">
+            <span className="shrink-0 font-mono font-bold text-teal-700 dark:text-teal-300">
               {cat.code}
             </span>
-            <span className="line-clamp-2 text-slate-700">{cat.label}</span>
+            <span className="line-clamp-2 text-slate-700 dark:text-slate-200">{cat.label}</span>
           </button>
         </div>
 
         {isCatOpen && (
-          <div className="border-t border-slate-100 bg-slate-50/70 p-1.5">
+          <div className="border-t border-slate-100 bg-slate-50/70 p-1.5 dark:border-slate-800 dark:bg-slate-950/60">
             {isLoading && !subCodes && (
-              <div className="px-2 py-1.5 text-[11px] text-slate-500">
+              <div className="px-2 py-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                 Chargement des codes…
               </div>
             )}
-            {subCodes && subCodes.length === 0 && (
+            {catErrors[cat.norm] && (
+              <div className="px-2 py-1.5 text-[11px] text-rose-600 dark:text-rose-400">
+                {catErrors[cat.norm]}
+              </div>
+            )}
+            {!catErrors[cat.norm] && subCodes && subCodes.length === 0 && (
               <div className="px-2 py-1.5 text-[11px] text-slate-400">
                 Aucun sous-code pour cette catégorie.
               </div>
@@ -346,22 +361,22 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
                   <button
                     key={sc.code}
                     onClick={() => onSelectCategory(sc.code)}
-                    className="flex w-full items-start justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[11px] transition hover:bg-teal-50"
+                    className="flex w-full items-start justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[11px] transition hover:bg-teal-50 dark:hover:bg-teal-950/40"
                   >
                     <div className="flex min-w-0 items-start gap-1.5">
-                      <span className="shrink-0 font-mono font-semibold text-teal-700">
+                      <span className="shrink-0 font-mono font-semibold text-teal-700 dark:text-teal-300">
                         {sc.displayCode}
                       </span>
-                      <span className="line-clamp-2 text-slate-700">{sc.long || sc.short}</span>
+                      <span className="line-clamp-2 text-slate-700 dark:text-slate-200">{sc.long || sc.short}</span>
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
                       {sc.cma && (
-                        <span className="rounded bg-rose-100 px-1 py-0.5 text-[9px] font-bold text-rose-700">
+                        <span className="rounded bg-rose-100 px-1 py-0.5 text-[9px] font-bold text-rose-700 dark:bg-rose-950/80 dark:text-rose-300">
                           CMA
                         </span>
                       )}
                       {sc.secIntent && (
-                        <span className="rounded bg-amber-100 px-1 py-0.5 text-[9px] font-bold text-amber-800">
+                        <span className="rounded bg-amber-100 px-1 py-0.5 text-[9px] font-bold text-amber-800 dark:bg-amber-950/80 dark:text-amber-300">
                           2e
                         </span>
                       )}
@@ -388,12 +403,12 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
   }, [filteredChapters, levels.chapters, levels.blocks]);
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="space-y-3 border-b border-slate-100 px-5 py-3.5">
+    <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="space-y-3 border-b border-slate-100 px-5 py-3.5 dark:border-slate-800">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <FolderTree className="h-4 w-4 text-teal-600" />
-            <h2 className="text-sm font-semibold text-slate-900">
+            <FolderTree className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               Arborescence CIM-10 2027 FR ({filteredChapters.length} chapitre
               {filteredChapters.length > 1 ? "s" : ""} · {totalBlocks} bloc
               {totalBlocks > 1 ? "s" : ""} ·{" "}
@@ -404,7 +419,7 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
 
           <button
             onClick={toggleAll}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-700 dark:hover:bg-teal-950/50 dark:hover:text-teal-300"
           >
             {allExpanded ? (
               <>
@@ -421,16 +436,16 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
         </div>
 
         {/* Sélecteur des sections/niveaux affichés */}
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2">
-          <span className="inline-flex items-center gap-1 pr-1 text-[11px] font-semibold text-slate-500">
-            <Layers className="h-3.5 w-3.5 text-teal-600" />
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2 dark:border-slate-800 dark:bg-slate-800/40">
+          <span className="inline-flex items-center gap-1 pr-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <Layers className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
             Sections affichées :
           </span>
           <button
             onClick={toggleAllLevels}
             className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${allLevelsOn
                 ? "bg-teal-600 text-white"
-                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
               }`}
           >
             Tous
@@ -446,8 +461,8 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
             <label
               key={key}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition ${levels[key]
-                  ? "border-teal-200 bg-teal-50 text-teal-800"
-                  : "border-slate-200 bg-white text-slate-500 hover:bg-slate-100"
+                  ? "border-teal-200 bg-teal-50 text-teal-800 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-200"
+                  : "border-slate-200 bg-white text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
                 }`}
             >
               <input
@@ -469,16 +484,16 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filtrer l'arborescence (chapitre, bloc, code ou libellé)…"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-9 text-xs text-slate-900 transition focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-9 text-xs text-slate-900 placeholder:text-slate-400 transition focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-900"
             />
             {query && (
               <button
                 onClick={() => setQuery("")}
                 title="Réinitialiser la recherche"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
               >
                 {searchingServer ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-teal-600" />
+                  <Loader2 className="h-4 w-4 animate-spin text-teal-600 dark:text-teal-400" />
                 ) : (
                   <X className="h-4 w-4" />
                 )}
@@ -488,7 +503,7 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
           {query && (
             <button
               onClick={() => setQuery("")}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
             >
               Réinitialiser
             </button>
@@ -497,7 +512,7 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
       </div>
 
       {filteredChapters.length === 0 ? (
-        <div className="p-8 text-center text-xs text-slate-500">
+        <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
           {searchingServer
             ? `Recherche en cours dans les 42 902 codes pour « ${query} »…`
             : `Aucun chapitre, bloc, catégorie ou code ne correspond à « ${query} ».`}
@@ -508,7 +523,7 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
           {flatCategories.map((cat) => renderCategoryItem(cat))}
         </div>
       ) : (
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {filteredChapters.map((ch) => {
             const isOpen = !levels.chapters || isFiltering || openChapters.has(ch.code);
             return (
@@ -516,18 +531,18 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
                 {levels.chapters && (
                   <button
                     onClick={() => toggleChapter(ch.code)}
-                    className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left transition hover:bg-slate-50"
+                    className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       {isOpen ? (
-                        <ChevronDown className="h-4 w-4 shrink-0 text-teal-600" />
+                        <ChevronDown className="h-4 w-4 shrink-0 text-teal-600 dark:text-teal-400" />
                       ) : (
                         <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
                       )}
-                      <span className="shrink-0 rounded bg-teal-50 px-2 py-0.5 font-mono text-xs font-bold text-teal-800">
+                      <span className="shrink-0 rounded bg-teal-50 px-2 py-0.5 font-mono text-xs font-bold text-teal-800 dark:bg-teal-950/70 dark:text-teal-300">
                         {ch.code}
                       </span>
-                      <span className="truncate text-sm font-medium text-slate-800">
+                      <span className="truncate text-sm font-medium text-slate-800 dark:text-slate-100">
                         {ch.label}
                       </span>
                     </div>
@@ -538,29 +553,29 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
                 )}
 
                 {isOpen && (levels.blocks || levels.categories || levels.codes) && (
-                  <div className="space-y-1 bg-slate-50/70 px-5 pb-3 pt-1">
+                  <div className="space-y-1 bg-slate-50/70 px-5 pb-3 pt-1 dark:bg-slate-950/40">
                     {levels.blocks ? (
                       ch.blocks.map((bl) => {
                         const bOpen = isFiltering || openBlocks.has(bl.code);
                         return (
                           <div
                             key={bl.code}
-                            className="rounded-lg border border-slate-200/80 bg-white"
+                            className="rounded-lg border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900"
                           >
                             <button
                               onClick={() => toggleBlock(bl.code)}
-                              className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition hover:bg-slate-50"
+                              className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition hover:bg-slate-50 dark:hover:bg-slate-800/60"
                             >
                               <div className="flex min-w-0 items-center gap-2">
                                 {bOpen ? (
-                                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-teal-600" />
+                                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
                                 ) : (
                                   <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                                 )}
-                                <span className="shrink-0 font-mono font-bold text-slate-700">
+                                <span className="shrink-0 font-mono font-bold text-slate-700 dark:text-slate-200">
                                   {bl.code}
                                 </span>
-                                <span className="truncate text-slate-700">
+                                <span className="truncate text-slate-700 dark:text-slate-300">
                                   {bl.label}
                                 </span>
                               </div>
@@ -569,7 +584,7 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
                               </span>
                             </button>
                             {bOpen && (levels.categories || levels.codes) && (
-                              <div className="grid gap-1.5 border-t border-slate-100 p-2 sm:grid-cols-2 lg:grid-cols-3">
+                              <div className="grid gap-1.5 border-t border-slate-100 p-2 dark:border-slate-800 sm:grid-cols-2 lg:grid-cols-3">
                                 {bl.categories.map((cat) => renderCategoryItem(cat))}
                               </div>
                             )}

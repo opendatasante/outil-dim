@@ -1,0 +1,234 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { normCode, normSearch } from "./normalize";
+import {
+  computeBalneoPts,
+  computeGmtValuation,
+  computeTelereadaptation,
+  defaultSegurIndexForSector,
+  formatSegurShortLabel,
+  getDailyOnlyReason,
+  isDailyOnlyGmt,
+  isOncEligible,
+  isSingleDayForfait,
+  type GmtRow,
+} from "./smrCalc";
+import {
+  evaluateGlLevel,
+  extractGnCode,
+  getCodingGuardsForCode,
+  matchCcamEntry,
+  normCcamCode,
+} from "./pmsiLogic";
+import type { GlRuleRow } from "./pmsiExtras";
+
+const HTP_ROW: GmtRow = {
+  gmt: "0004",
+  gme: "0106LA0",
+  label: "Tumeurs malignes du système nerveux / HTP",
+  dzf: 1,
+  fzf: 1,
+  tzb: null,
+  szb: null,
+  tzf1: 219.58,
+  tzf2: null,
+  tzf3: null,
+  szh: null,
+};
+
+const HC_21_ROW: GmtRow = {
+  gmt: "0017",
+  gme: "0106UA1",
+  label: "Tumeurs malignes du système nerveux / HC",
+  dzf: 8,
+  fzf: 28,
+  tzb: 1000,
+  szb: 50,
+  tzf1: 2000,
+  tzf2: 2400,
+  tzf3: 2800,
+  szh: 120,
+};
+
+const WEEKLY_7002: GmtRow = {
+  gmt: "7002",
+  gme: "0106UA1",
+  label: "Tumeurs malignes du système nerveux / HC hebdo",
+  dzf: 7,
+  fzf: 7,
+  tzb: 1633.01,
+  szb: 233.28,
+  tzf1: 1633.01,
+  tzf2: null,
+  tzf3: null,
+  szh: 233.28,
+};
+
+const PALLIATIF_2303: GmtRow = {
+  gmt: "1267",
+  gme: "2303TA1",
+  label: "Soins palliatifs / HC",
+  dzf: 90,
+  fzf: 90,
+  tzb: 22219.9,
+  szb: 246.89,
+  tzf1: 22219.9,
+  tzf2: null,
+  tzf3: null,
+  szh: 246.89,
+};
+
+test("normCode strips dots, whitespace, dagger, and asterisk", () => {
+  assert.equal(normCode(" i50.0† "), "I500");
+  assert.equal(normCode("G07*"), "G07");
+  assert.equal(normCode("b24 + 0"), "B24+0");
+});
+
+test("normSearch strips accents and lowercases", () => {
+  assert.equal(normSearch("Insuffisance rénale aiguë"), "insuffisance renale aigue");
+  assert.equal(normSearch("Diabète sucré"), "diabete sucre");
+});
+
+test("HTP single-day forfait prices per venue rather than dividing by days", () => {
+  assert.equal(isSingleDayForfait(HTP_ROW), true);
+  assert.equal(isSingleDayForfait(HC_21_ROW), false);
+
+  const v5 = computeGmtValuation(HTP_ROW, 5, 1.0141);
+  assert.equal(v5.unitLabel, "/ venue");
+  assert.ok(Math.abs(v5.perUnitAmount - 219.58 * 1.0141) < 1e-6);
+  assert.ok(Math.abs(v5.adjustedAmount - 5 * 219.58 * 1.0141) < 1e-6);
+});
+
+test("HC 21-day forfait handles 0-day, ZB, TZF1/2/3, ZH, and J90 cap + weekly 7xxx", () => {
+  const d0 = computeGmtValuation(HC_21_ROW, 0, 1);
+  assert.equal(d0.periodKey, "ZB");
+  assert.equal(d0.baseAmount, 650); // 1000 - (8 - 1) * 50
+
+  const zb = computeGmtValuation(HC_21_ROW, 6, 1);
+  assert.equal(zb.baseAmount, 900);
+
+  assert.equal(computeGmtValuation(HC_21_ROW, 10, 1).baseAmount, 2000);
+  assert.equal(computeGmtValuation(HC_21_ROW, 16, 1).baseAmount, 2400);
+  assert.equal(computeGmtValuation(HC_21_ROW, 25, 1).baseAmount, 2800);
+  assert.equal(computeGmtValuation(HC_21_ROW, 30, 1).baseAmount, 3040);
+
+  const d100 = computeGmtValuation(HC_21_ROW, 100, 1, { weeklyGmt: WEEKLY_7002 });
+  assert.equal(d100.isCappedAt90, true);
+  assert.equal(d100.mainDays, 90);
+  assert.equal(d100.extraDaysAfter90, 10);
+  const expected90 = 2800 + (90 - 28) * 120; // 10240
+  assert.ok(Math.abs(d100.baseAmount - (expected90 + 10 * 233.28)) < 1e-6);
+});
+
+test("ONC supplement applies 17 EUR/day only for the 8 eligible GNs", () => {
+  assert.equal(isOncEligible(HC_21_ROW), true);
+  assert.equal(isOncEligible(PALLIATIF_2303), false);
+
+  const withOnc = computeGmtValuation(HC_21_ROW, 10, 1, { oncSupplement: true });
+  assert.equal(withOnc.oncBase, 170);
+  assert.equal(withOnc.baseAmount, 2170);
+
+  const pallOnc = computeGmtValuation(PALLIATIF_2303, 10, 1, { oncSupplement: true });
+  assert.equal(pallOnc.oncBase, 0);
+});
+
+test("Daily-only GMT detection identifies 2303, 7xxx, and 8xxx", () => {
+  assert.equal(isDailyOnlyGmt(PALLIATIF_2303), true);
+  assert.equal(isDailyOnlyGmt(WEEKLY_7002), true);
+  assert.equal(isDailyOnlyGmt(HTP_ROW), false);
+  assert.match(getDailyOnlyReason(PALLIATIF_2303) || "", /palliatifs/i);
+
+  const v = computeGmtValuation(PALLIATIF_2303, 10, 1);
+  assert.ok(Math.abs(v.baseAmount - 2468.9) < 1e-6);
+});
+
+test("Balneotherapy PTS progressive formula matches official Notice 2024/2025 p. 25 example (150 m³)", () => {
+  assert.equal(computeBalneoPts(20).eligible, false);
+  assert.equal(computeBalneoPts(30).total, 12763 + 30 * 1767);
+  assert.equal(computeBalneoPts(60).total, 20420 + 49 * 1767 + 11 * 993);
+  assert.equal(computeBalneoPts(150).total, 30630 + 49 * 1767 + 50 * 993 + 51 * 657);
+  assert.equal(computeBalneoPts(210).total, 30630 + 49 * 1767 + 50 * 993 + 100 * 657 + 11 * 558);
+});
+
+test("Telereadaptation HTP computes 1-5 reconstructed days at 2x GMT", () => {
+  assert.equal(
+    computeTelereadaptation({ hasZ753: false, nbActesRr: 6, nbProfTypes: 2, htpGmtTarif: 200, factor: 1 }).eligible,
+    false,
+  );
+  assert.equal(
+    computeTelereadaptation({ hasZ753: true, nbActesRr: 2, nbProfTypes: 2, htpGmtTarif: 200, factor: 1 }).eligible,
+    false,
+  );
+  assert.equal(
+    computeTelereadaptation({ hasZ753: true, nbActesRr: 6, nbProfTypes: 1, htpGmtTarif: 200, factor: 1 }).eligible,
+    false,
+  );
+  const ok = computeTelereadaptation({ hasZ753: true, nbActesRr: 10, nbProfTypes: 2, htpGmtTarif: 200, factor: 1 });
+  assert.equal(ok.reconstructedDays, 3);
+  assert.equal(ok.baseAmount, 1200);
+  assert.equal(
+    computeTelereadaptation({ hasZ753: true, nbActesRr: 16, nbProfTypes: 3, htpGmtTarif: 200, factor: 1 }).reconstructedDays,
+    5,
+  );
+});
+
+test("defaultSegurIndexForSector and formatSegurShortLabel", () => {
+  const coefs = [
+    { label: "Etablissements mentionnés au a de l article L.162-22", value: 0.0141 },
+    { label: "Etablissements mentionnés au b et c de l article L.162-22", value: -0.0208 },
+    { label: "Etablissements privés à but non lucratif", value: -0.0111 },
+    { label: "Etablissements privés à but lucratif", value: 0.0012 },
+  ];
+  assert.equal(defaultSegurIndexForSector("daf", coefs), 0);
+  assert.equal(defaultSegurIndexForSector("oqn", coefs), 3);
+  assert.equal(formatSegurShortLabel(coefs[0].label), "EPS (public)");
+  assert.equal(formatSegurShortLabel(coefs[1].label), "EBNL ex-DAF");
+  assert.equal(formatSegurShortLabel(coefs[2].label), "EBNL ex-OQN");
+  assert.equal(formatSegurShortLabel(coefs[3].label), "EBL (privé luc.)");
+});
+
+test("CCAM CMA matching handles 7-char and 8-char codes", () => {
+  assert.equal(normCcamCode(" ebla 003 "), "EBLA003");
+  assert.equal(matchCcamEntry("EBLA003", { code: "EBLA0030", code7: "EBLA003" }), true);
+  assert.equal(matchCcamEntry("EBLA0030", { code: "EBLA0030", code7: "EBLA003" }), true);
+  assert.equal(matchCcamEntry("XXXX999", { code: "EBLA0030", code7: "EBLA003" }), false);
+  assert.equal(extractGnCode("0112 Accidents vasculaires cérébraux"), "0112");
+});
+
+test("GL evaluator applies combined age x physical dependency rules (0109S, 0147S)", () => {
+  const rule0109S: GlRuleRow = {
+    gr: "0109S",
+    age: { "0_3": "-", "4_12": "-", "13_17": "-", "18_60": "A", "61_70": "A", "71_75": "A", "76_80": "A", "81_85": "A", "86_plus": "A" },
+    cog: { "2_6": "A", "7_8": "A" },
+    phy: { "4_8": "A", "9_12": "combined", "13_16": "combined" },
+    chir: { sans: "A", avec: "A" },
+    combined: true,
+    nbLevels: 3,
+  };
+  assert.equal(evaluateGlLevel(rule0109S, { age: 15, phyScore: 10, cogScore: 4, postChir: false }).pediatricWarning, true);
+  assert.equal(evaluateGlLevel(rule0109S, { age: 65, phyScore: 10, cogScore: 4, postChir: false }).level, "B");
+  assert.equal(evaluateGlLevel(rule0109S, { age: 75, phyScore: 10, cogScore: 4, postChir: false }).level, "A");
+  assert.equal(evaluateGlLevel(rule0109S, { age: 65, phyScore: 14, cogScore: 4, postChir: false }).level, "C");
+  assert.equal(evaluateGlLevel(rule0109S, { age: 75, phyScore: 14, cogScore: 4, postChir: false }).level, "B");
+
+  const rule0147S: GlRuleRow = {
+    gr: "0147S",
+    age: { "0_3": "C", "4_12": "B", "13_17": "A", "18_60": "A", "61_70": "A", "71_75": "A", "76_80": "A", "81_85": "A", "86_plus": "A" },
+    cog: { "2_6": "A", "7_8": "B" },
+    phy: { "4_8": "A", "9_12": "B", "13_16": "combined" },
+    chir: { sans: "A", avec: "A" },
+    combined: true,
+    nbLevels: 3,
+  };
+  assert.equal(evaluateGlLevel(rule0147S, { age: 78, phyScore: 14, cogScore: 4, postChir: false }).level, "C");
+  assert.equal(evaluateGlLevel(rule0147S, { age: 85, phyScore: 14, cogScore: 4, postChir: false }).level, "B");
+});
+
+test("Coding guards detect dagger, Z96.6, GN 2303, Z75.3, +, and 2027 codes", () => {
+  assert.ok(getCodingGuardsForCode({ code: "A170", displayCode: "A17.0", usage: "dagger" }).some((g) => g.id === "dagger"));
+  assert.ok(getCodingGuardsForCode({ code: "Z966", displayCode: "Z96.6" }).some((g) => g.id === "z966"));
+  assert.ok(getCodingGuardsForCode({ code: "Z515", displayCode: "Z51.5" }).some((g) => g.id === "gn2303"));
+  assert.ok(getCodingGuardsForCode({ code: "Z753", displayCode: "Z75.3" }).some((g) => g.id === "z753"));
+  assert.ok(getCodingGuardsForCode({ code: "B24+0", displayCode: "B24+0" }).some((g) => g.id === "plus"));
+  assert.ok(getCodingGuardsForCode({ code: "Z5102", displayCode: "Z51.02" }).some((g) => g.id === "cim2027"));
+});

@@ -4,9 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000 -H 0.0.0.0",
-    "build": "next build",
-    "start": "next start -p 3000 -H 0.0.0.0",
-    "lint": "next lint",
+    "build": "NODE_ENV=production next build",
+    "start": "NODE_ENV=production next start -p 3000 -H 0.0.0.0",
+    "lint": "tsc --noEmit",
     "data:build": "python scripts/build_cim10_data.py"
   },
   "dependencies": {
