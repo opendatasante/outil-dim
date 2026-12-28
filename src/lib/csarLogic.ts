@@ -181,3 +181,90 @@ export function evaluateActGnSpe(
     matchedLists,
   };
 }
+
+export interface HtpGrThresholdInput {
+  htpTresIntense: boolean;
+  htpIntense: boolean;
+  htpModeree: boolean;
+  htpIndiff: boolean;
+  htpPed: boolean;
+  htpSeuilBas: number | null;
+  htpSeuilHaut: number | null;
+}
+
+export interface HtpGrBand {
+  code: "I" | "J" | "K" | "L";
+  label: string;
+  rangeText: string;
+  tone: "slate" | "sky" | "emerald";
+}
+
+/**
+ * Retourne les paliers HTP officiels (GR I / J / K / L) selon l'arbre ATIH (GR_infos.xlsx).
+ * - Si HTP pédiatrique présent et âge < 18 ans : orientation prioritaire vers GR Pédiatrique (H).
+ * - Sinon, si les paliers Modérée / Intense / Très intense sont présents :
+ *     - score R globale / j >= htpSeuilHaut -> GR Très intense (I)
+ *     - sinon score R globale / j >= htpSeuilBas -> GR Intense (J)
+ *     - sinon (< htpSeuilBas) -> GR Modérée (K)
+ * - Sinon -> GR Indifférenciée (L), sans seuil de points.
+ */
+export function getHtpGrBands(row: HtpGrThresholdInput): HtpGrBand[] {
+  const hasTiers =
+    (row.htpTresIntense || row.htpIntense || row.htpModeree) &&
+    row.htpSeuilBas !== null &&
+    row.htpSeuilHaut !== null;
+
+  if (!hasTiers || row.htpIndiff) {
+    return [
+      {
+        code: "L",
+        label: "Indifférenciée",
+        rangeText: "Sans seuil de points",
+        tone: "slate",
+      },
+    ];
+  }
+
+  return [
+    {
+      code: "K",
+      label: "Modérée",
+      rangeText: `< ${row.htpSeuilBas} pts/j`,
+      tone: "slate",
+    },
+    {
+      code: "J",
+      label: "Intense",
+      rangeText: `≥ ${row.htpSeuilBas} et < ${row.htpSeuilHaut} pts/j`,
+      tone: "sky",
+    },
+    {
+      code: "I",
+      label: "Très intense",
+      rangeText: `≥ ${row.htpSeuilHaut} pts/j`,
+      tone: "emerald",
+    },
+  ];
+}
+
+export function classifyHtpGr(
+  row: HtpGrThresholdInput,
+  ptsPerDay: number,
+): { code: "I" | "J" | "K" | "L"; label: string; tone: "emerald" | "sky" | "slate" } {
+  const hasTiers =
+    (row.htpTresIntense || row.htpIntense || row.htpModeree) &&
+    row.htpSeuilBas !== null &&
+    row.htpSeuilHaut !== null;
+
+  if (!hasTiers || row.htpIndiff) {
+    return { code: "L", label: "Réadaptation indifférenciée", tone: "slate" };
+  }
+  if (row.htpTresIntense && ptsPerDay >= row.htpSeuilHaut!) {
+    return { code: "I", label: "Réadaptation très intense", tone: "emerald" };
+  }
+  if (row.htpIntense && ptsPerDay >= row.htpSeuilBas!) {
+    return { code: "J", label: "Réadaptation intense", tone: "sky" };
+  }
+  return { code: "K", label: "Réadaptation modérée", tone: "slate" };
+}
+

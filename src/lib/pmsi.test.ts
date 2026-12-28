@@ -31,6 +31,8 @@ import {
   getGmtTypeLabel,
   parseGmeBreakdown,
 } from "./smrCompare";
+import { buildSimLineFromAct } from "./csarPresets";
+import { classifyHtpGr, getHtpGrBands } from "./csarLogic";
 
 const HTP_ROW: GmtRow = {
   gmt: "0004",
@@ -393,4 +395,129 @@ test("GN 2303 palliative variants distinguish Base / LISP (+30%) / USP (+50%)", 
   assert.equal(getGmtTypeLabel(weekly2303), "Hebdo (> J90) · tarif unique");
   assert.match(getDailyOnlyReason(lispRow) || "", /LISP/i);
   assert.match(getDailyOnlyReason(weekly2303) || "", /tarif unique/i);
+});
+
+test("buildSimLineFromAct carries over compatible catalog filters and selects right frequency", () => {
+  const actMixS = {
+    code: "07S08",
+    type: "S",
+    coll: "2",
+    intervenants: ["22", "70"],
+    ponderations: [
+      { coll: "0", intervenant: "22", points: 10, modTps: false, modL1: false, modL2: false, modL3: false },
+      { coll: "1", intervenant: "70", points: 4, modTps: false, modL1: false, modL2: false, modL3: false },
+    ],
+  };
+
+  // Defaults without filters
+  assert.deepEqual(buildSimLineFromAct(actMixS, { id: "id-1" }), {
+    id: "id-1",
+    code: "07S08",
+    intervenant: "22",
+    coll: "0",
+    timeMod: "",
+    lieuMod: "",
+    qty: 1,
+    freq: "week",
+  });
+
+  // Carry over compatible intervenant and collFilter = "1"
+  assert.deepEqual(
+    buildSimLineFromAct(actMixS, { id: "id-2", intervenant: "70", collFilter: "1" }),
+    {
+      id: "id-2",
+      code: "07S08",
+      intervenant: "70",
+      coll: "1",
+      timeMod: "",
+      lieuMod: "",
+      qty: 1,
+      freq: "week",
+    },
+  );
+
+  // Fall back when requested intervenant or collFilter is incompatible with the act
+  const actIndE = {
+    code: "01E01",
+    type: "E",
+    coll: "0",
+    intervenants: ["24"],
+    ponderations: [
+      { coll: "0", intervenant: "24", points: 15, modTps: false, modL1: false, modL2: false, modL3: false },
+    ],
+  };
+  assert.deepEqual(
+    buildSimLineFromAct(actIndE, { id: "id-3", intervenant: "99", collFilter: "1" }),
+    {
+      id: "id-3",
+      code: "01E01",
+      intervenant: "24",
+      coll: "0",
+      timeMod: "",
+      lieuMod: "",
+      qty: 1,
+      freq: "total",
+    },
+  );
+
+  // Collective-only M act uses coll="1" and freq="total"
+  const actCollM = {
+    code: "10M01",
+    type: "M",
+    coll: "1",
+    intervenants: [],
+    ponderations: [
+      { coll: "1", intervenant: "27", points: 8, modTps: false, modL1: false, modL2: false, modL3: false },
+    ],
+  };
+  assert.deepEqual(buildSimLineFromAct(actCollM, { id: "id-4", collFilter: "0" }), {
+    id: "id-4",
+    code: "10M01",
+    intervenant: "27",
+    coll: "1",
+    timeMod: "",
+    lieuMod: "",
+    qty: 1,
+    freq: "total",
+  });
+
+  // Intervenant present only in ponderations (not in intervenants list) is still accepted
+  assert.equal(buildSimLineFromAct(actCollM, { id: "id-5", intervenant: "27" }).intervenant, "27");
+});
+
+test("HTP GR bands and classifier follow official ATIH boundaries (K < bas <= J < haut <= I, else L)", () => {
+  const tiered0109 = {
+    htpTresIntense: true,
+    htpIntense: true,
+    htpModeree: true,
+    htpIndiff: false,
+    htpPed: true,
+    htpSeuilBas: 60,
+    htpSeuilHaut: 150,
+  };
+  assert.deepEqual(
+    getHtpGrBands(tiered0109).map((b) => ({ code: b.code, label: b.label, rangeText: b.rangeText })),
+    [
+      { code: "K", label: "Modérée", rangeText: "< 60 pts/j" },
+      { code: "J", label: "Intense", rangeText: "≥ 60 et < 150 pts/j" },
+      { code: "I", label: "Très intense", rangeText: "≥ 150 pts/j" },
+    ],
+  );
+  assert.equal(classifyHtpGr(tiered0109, 59.9).code, "K");
+  assert.equal(classifyHtpGr(tiered0109, 60).code, "J");
+  assert.equal(classifyHtpGr(tiered0109, 149.9).code, "J");
+  assert.equal(classifyHtpGr(tiered0109, 150).code, "I");
+
+  const indiff0106 = {
+    htpTresIntense: false,
+    htpIntense: false,
+    htpModeree: false,
+    htpIndiff: true,
+    htpPed: false,
+    htpSeuilBas: null,
+    htpSeuilHaut: null,
+  };
+  assert.equal(getHtpGrBands(indiff0106).length, 1);
+  assert.equal(getHtpGrBands(indiff0106)[0].code, "L");
+  assert.equal(classifyHtpGr(indiff0106, 200).code, "L");
 });

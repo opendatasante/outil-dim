@@ -16,11 +16,13 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import {
+  classifyHtpGr,
   computeCsarActUnitPoints,
   computeOccurrenceCount,
   evaluateActGnSpe,
+  getHtpGrBands,
   LIEU_MOD_OPTIONS,
   TIME_MOD_OPTIONS,
   type CsarFreq,
@@ -28,10 +30,11 @@ import {
   type CsarTimeMod,
 } from "@/lib/csarLogic";
 import {
+  buildSimLineFromAct,
+  createSimLineId,
   DEFAULT_PRESETS,
   SIM_ACTIVE_PRESET_KEY,
   SIM_GN_KEY,
-  SIM_LINES_KEY,
   SIM_MODE_KEY,
   SIM_PRESETS_KEY,
   SIM_STAY_DAYS_KEY,
@@ -42,10 +45,6 @@ import { normSearch } from "@/lib/normalize";
 import type { CsarAct, CsarIntervenantRef, GrThresholdRow } from "@/lib/pmsiExtras";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 
-function makeId(): string {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
 function fmtNum(v: number, digits = 0): string {
   return new Intl.NumberFormat("fr-FR", {
     minimumFractionDigits: digits,
@@ -53,7 +52,12 @@ function fmtNum(v: number, digits = 0): string {
   }).format(v);
 }
 
-export function CsarPointsSimulator() {
+interface CsarPointsSimulatorProps {
+  lines: SimLine[];
+  setLines: Dispatch<SetStateAction<SimLine[]>>;
+}
+
+export function CsarPointsSimulator({ lines, setLines }: CsarPointsSimulatorProps) {
   const [acts, setActs] = useState<CsarAct[]>([]);
   const [intervenants, setIntervenants] = useState<CsarIntervenantRef[]>([]);
   const [grRows, setGrRows] = useState<GrThresholdRow[]>([]);
@@ -65,9 +69,8 @@ export function CsarPointsSimulator() {
   const [selectedGn, setSelectedGn] = useLocalStorage<string>(SIM_GN_KEY, "0147");
   const [showGuide, setShowGuide] = useState(false);
 
-  // Lignes persistées + presets utilisateur
+  // Presets utilisateur (les lignes sont pilotées par CsarFgTab pour rester synchronisées avec le catalogue)
   const [actSearch, setActSearch] = useState("");
-  const [lines, setLines] = useLocalStorage<SimLine[]>(SIM_LINES_KEY, []);
   const [presets, setPresets] = useLocalStorage<SimPreset[]>(SIM_PRESETS_KEY, DEFAULT_PRESETS);
   const [activePresetId, setActivePresetId] = useLocalStorage<string | null>(
     SIM_ACTIVE_PRESET_KEY,
@@ -136,24 +139,7 @@ export function CsarPointsSimulator() {
   }, [acts, actSearch]);
 
   const addAct = (act: CsarAct) => {
-    const defaultColl: "0" | "1" = act.coll === "1" ? "1" : "0";
-    const defaultInt =
-      act.intervenants.length > 0
-        ? act.intervenants[0]
-        : act.ponderations[0]?.intervenant || "00";
-    setLines((prev) => [
-      ...prev,
-      {
-        id: makeId(),
-        code: act.code,
-        intervenant: defaultInt,
-        coll: defaultColl,
-        timeMod: "",
-        lieuMod: "",
-        qty: 1,
-        freq: act.type === "E" || act.type === "M" ? "total" : "week",
-      },
-    ]);
+    setLines((prev) => [...prev, buildSimLineFromAct(act)]);
     setActSearch("");
   };
 
@@ -169,7 +155,7 @@ export function CsarPointsSimulator() {
     setMode(preset.mode);
     setStayDays(preset.stayDays);
     setSelectedGn(preset.selectedGn);
-    setLines(preset.lines.map((l) => ({ ...l, id: makeId() })));
+    setLines(preset.lines.map((l) => ({ ...l, id: createSimLineId() })));
     setActivePresetId(preset.id);
     showFlash(`Preset « ${preset.name} » chargé`);
   };
@@ -177,7 +163,7 @@ export function CsarPointsSimulator() {
   const saveNewPreset = () => {
     const trimmed = newPresetName.trim();
     if (!trimmed) return;
-    const id = `preset-${makeId()}`;
+    const id = `preset-${createSimLineId()}`;
     const preset: SimPreset = {
       id,
       name: trimmed,
@@ -364,33 +350,17 @@ export function CsarPointsSimulator() {
       };
     }
 
-    // Mode HTP (points / venue)
+    // Mode HTP (score R globale / jour ou venue)
     const ptsPerVenue = totals.perDayGlob;
     const bas = currentGr.htpSeuilBas;
     const haut = currentGr.htpSeuilHaut;
-    let grLabel = "Réadaptation modérée / indifférenciée";
-    let grCode = "A/L";
-    let tone: "emerald" | "sky" | "slate" = "slate";
-
-    if (currentGr.htpTresIntense && haut !== null && ptsPerVenue >= haut) {
-      grLabel = "Réadaptation très intense";
-      grCode = "HTP haut";
-      tone = "emerald";
-    } else if (currentGr.htpIntense && bas !== null && ptsPerVenue >= bas) {
-      grLabel = "Réadaptation intense";
-      grCode = "HTP interm.";
-      tone = "sky";
-    } else if (currentGr.htpModeree) {
-      grLabel = "Réadaptation modérée";
-      grCode = "HTP bas";
-      tone = "slate";
-    }
+    const htpClass = classifyHtpGr(currentGr, ptsPerVenue);
 
     return {
       mode: "htp" as const,
-      grCode,
-      grLabel,
-      tone,
+      grCode: htpClass.code,
+      grLabel: htpClass.label,
+      tone: htpClass.tone,
       missBas: bas !== null ? Math.max(0, bas - ptsPerVenue) : 0,
       missHaut: haut !== null ? Math.max(0, haut - ptsPerVenue) : 0,
     };
@@ -752,23 +722,58 @@ export function CsarPointsSimulator() {
           )}
         </div>
 
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 dark:border-emerald-800/60 dark:bg-emerald-950/30">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+        <div
+          className={`rounded-2xl border p-4 transition-colors ${
+            mode === "htp"
+              ? "border-slate-200/90 bg-slate-100/70 opacity-75 dark:border-slate-700/70 dark:bg-slate-800/40"
+              : "border-emerald-200 bg-emerald-50/60 dark:border-emerald-800/60 dark:bg-emerald-950/30"
+          }`}
+        >
+          <div
+            className={`text-[11px] font-semibold uppercase tracking-wider ${
+              mode === "htp"
+                ? "text-slate-500 dark:text-slate-400"
+                : "text-emerald-800 dark:text-emerald-300"
+            }`}
+          >
             Points spécialisés {selectedGn ? `(GN ${selectedGn})` : ""}
           </div>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-bold text-emerald-900 dark:text-emerald-100">
+            <span
+              className={`font-mono text-2xl font-bold ${
+                mode === "htp"
+                  ? "text-slate-600 dark:text-slate-300"
+                  : "text-emerald-900 dark:text-emerald-100"
+              }`}
+            >
               {fmtNum(totals.totalSpe, totals.totalSpe % 1 ? 1 : 0)}
             </span>
-            <span className="text-xs font-medium text-emerald-800/80 dark:text-emerald-200/80">
+            <span
+              className={`text-xs font-medium ${
+                mode === "htp"
+                  ? "text-slate-500 dark:text-slate-400"
+                  : "text-emerald-800/80 dark:text-emerald-200/80"
+              }`}
+            >
               pts
             </span>
           </div>
-          <div className="mt-1 text-xs text-slate-700 dark:text-slate-300">
+          <div
+            className={`mt-1 text-xs ${
+              mode === "htp"
+                ? "text-slate-500 dark:text-slate-400"
+                : "text-slate-700 dark:text-slate-300"
+            }`}
+          >
             Moyenne :{" "}
             <strong className="font-mono">{fmtNum(totals.perDaySpe, 1)}</strong> pts /{" "}
             {mode === "hc" ? "jour" : "venue"}
           </div>
+          {mode === "htp" && (
+            <div className="mt-2 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+              Indicatif : non utilisé pour le groupage GR/GME en HTP (score global uniquement).
+            </div>
+          )}
           {mode === "hc" && currentGr && currentGr.hcSpe && (
             <div className="mt-2 text-[11px] text-emerald-900 dark:text-emerald-200">
               Seuil spé. (S) :{" "}
@@ -808,17 +813,27 @@ export function CsarPointsSimulator() {
                 )}
                 <span className="font-mono text-xl font-bold text-slate-900 dark:text-white">
                   {selectedGn}
-                  {mode === "hc" ? grEstimate.grCode : ""}
+                  {grEstimate.grCode}
                 </span>
               </div>
               <div className="mt-1 text-xs font-medium text-slate-700 dark:text-slate-200">
                 {grEstimate.grLabel}
               </div>
               {grEstimate.mode === "htp" && currentGr && (
-                <div className="mt-1.5 text-[11px] text-slate-600 dark:text-slate-300">
-                  Seuils HTP : bas{" "}
-                  <strong className="font-mono">{currentGr.htpSeuilBas ?? "—"}</strong> · haut{" "}
-                  <strong className="font-mono">{currentGr.htpSeuilHaut ?? "—"}</strong> pts/venue
+                <div className="mt-1.5 text-[11px] leading-snug text-slate-600 dark:text-slate-300">
+                  {getHtpGrBands(currentGr).length === 1 ? (
+                    <span>Groupe indifférencié (L), sans seuil de points.</span>
+                  ) : (
+                    <>
+                      Modérée (K) <strong className="font-mono">&lt; {currentGr.htpSeuilBas}</strong>{" "}
+                      · Intense (J){" "}
+                      <strong className="font-mono">
+                        ≥ {currentGr.htpSeuilBas} et &lt; {currentGr.htpSeuilHaut}
+                      </strong>{" "}
+                      · Très int. (I){" "}
+                      <strong className="font-mono">≥ {currentGr.htpSeuilHaut}</strong> pts/venue
+                    </>
+                  )}
                 </div>
               )}
             </>

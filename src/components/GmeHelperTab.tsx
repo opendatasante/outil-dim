@@ -20,6 +20,7 @@ import {
   computeCsarActUnitPoints,
   computeOccurrenceCount,
   evaluateActGnSpe,
+  getHtpGrBands,
 } from "@/lib/csarLogic";
 import {
   DEFAULT_PRESETS,
@@ -448,7 +449,7 @@ export function GmeHelperTab() {
                     </strong>
                   </li>
                   <li>
-                    Autre (U) : <strong>{currentGrRow.hcAutres ? "Oui" : "Non"}</strong> · Pédiatrie :{" "}
+                    Autre (U) : <strong>{currentGrRow.hcAutres ? "Oui" : "Non"}</strong> · Pédiatrie (P) :{" "}
                     <strong>{currentGrRow.hcPed ? "Oui" : "Non"}</strong>
                   </li>
                 </ul>
@@ -458,16 +459,62 @@ export function GmeHelperTab() {
                 <div className="font-semibold text-slate-800 dark:text-slate-100">
                   Seuils GR — Hospitalisation à temps partiel (HTP)
                 </div>
-                <ul className="mt-1.5 space-y-1 text-slate-600 dark:text-slate-300">
-                  <li>
-                    {currentGrRow.htpIndiff
-                      ? "Groupe indifférencié (A / L)"
-                      : `Très intense / Intense / Modérée (seuils : ${currentGrRow.htpSeuilBas ?? "—"} / ${currentGrRow.htpSeuilHaut ?? "—"} pts/j)`}
-                  </li>
-                  <li>
-                    Pédiatrie HTP : <strong>{currentGrRow.htpPed ? "Oui" : "Non"}</strong>
-                  </li>
-                </ul>
+                {(() => {
+                  const bands = getHtpGrBands(currentGrRow);
+                  const isIndiff = bands.length === 1 && bands[0].code === "L";
+                  return (
+                    <div className="mt-1.5 space-y-2 text-slate-600 dark:text-slate-300">
+                      {isIndiff ? (
+                        <div>
+                          Groupe indifférencié{" "}
+                          <span className="rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-800 dark:bg-slate-700 dark:text-slate-100">
+                            L
+                          </span>{" "}
+                          — <strong>sans seuil de points</strong>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700" aria-hidden="true">
+                            <div className="h-full w-1/3 bg-slate-400 dark:bg-slate-500" />
+                            <div className="h-full w-1/3 bg-sky-500 dark:bg-sky-400" />
+                            <div className="h-full w-1/3 bg-emerald-500 dark:bg-emerald-400" />
+                          </div>
+                          <ul className="space-y-1">
+                            {bands.map((b) => (
+                              <li key={b.code} className="flex items-center justify-between gap-2">
+                                <span className="inline-flex items-center gap-1.5">
+                                  <span
+                                    className={`inline-flex h-4 w-4 items-center justify-center rounded font-mono text-[10px] font-bold ${
+                                      b.tone === "emerald"
+                                        ? "bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950"
+                                        : b.tone === "sky"
+                                          ? "bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950"
+                                          : "bg-slate-500 text-white dark:bg-slate-600"
+                                    }`}
+                                  >
+                                    {b.code}
+                                  </span>
+                                  <span>{b.label}</span>
+                                </span>
+                                <strong className="font-mono text-[11px] text-slate-800 dark:text-slate-100">
+                                  {b.rangeText}
+                                </strong>
+                              </li>
+                            ))}
+                          </ul>
+                          <p className="text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+                            Score R globale / j = tous les actes CSAR(R) / CCAM de la semaine ÷ nb de
+                            jours (lun–ven), spécialisés ou non.
+                          </p>
+                        </>
+                      )}
+                      <div className="border-t border-slate-200/80 pt-1.5 text-[11px] dark:border-slate-700/80">
+                        Pédiatrie (H, &lt; 18 ans) :{" "}
+                        <strong>{currentGrRow.htpPed ? "Oui (prioritaire)" : "Non"}</strong>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
 
