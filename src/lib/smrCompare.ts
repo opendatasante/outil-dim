@@ -3,10 +3,13 @@ import {
   getDailyOnlyReason,
   getForfaitPeriods,
   getGmtGn,
+  getPalliativeVariant,
   isDailyOnlyGmt,
   isOncEligible,
+  isShortStayGmt,
   isSingleDayForfait,
   isWeeklyGmt,
+  SHORT_STAY_MAX_DAYS,
   type GmtRow,
   type GmtValuation,
 } from "./smrCalc";
@@ -98,10 +101,16 @@ export function compareRowKey(row: Pick<GmtRow, "gmt" | "gme">): string {
 
 export function getGmtTypeLabel(row: GmtRow): string {
   if (isSingleDayForfait(row)) return "HTP · Forfait venue";
-  if (isWeeklyGmt(row)) return "Hebdo (> J90)";
+  if (isWeeklyGmt(row)) {
+    return getGmtGn(row) === "2303"
+      ? "Hebdo (> J90) · tarif unique"
+      : "Hebdo (> J90)";
+  }
+  if (isShortStayGmt(row)) return "Court < 8 j (plafond 7 j)";
+  const pall = getPalliativeVariant(row);
+  if (pall) return `Palliatifs · ${pall.shortLabel}`;
   if (isDailyOnlyGmt(row)) {
     const r = getDailyOnlyReason(row);
-    if (r?.includes("court")) return "Court < 8 j (sans ZF)";
     if (r?.includes("palliatifs")) return "Palliatifs (sans ZF)";
     if (r?.includes("EVC-EPR")) return "EVC-EPR (sans ZF)";
     if (r?.includes("Pédiatrie")) return "Pédiatrie (sans ZF)";
@@ -150,7 +159,11 @@ export function findCrossoverDays(
   options: { oncSupplement?: boolean; maxDay?: number } = {},
 ): CrossoverPoint[] {
   if (compareRowKey(row) === compareRowKey(refRow)) return [];
-  const maxDay = options.maxDay ?? 150;
+  const baseMaxDay = options.maxDay ?? 150;
+  const maxDay =
+    isShortStayGmt(row) || isShortStayGmt(refRow)
+      ? Math.min(baseMaxDay, SHORT_STAY_MAX_DAYS)
+      : baseMaxDay;
   const crosses: CrossoverPoint[] = [];
   let prevDiff: number | null = null;
 
@@ -273,6 +286,7 @@ export function buildCompareSummary(
   const refMilestones = new Map<number, number>();
   for (const md of COMPARISON_MILESTONES) {
     if (md === 0 && isSingleDayForfait(refRow)) continue;
+    if (md > SHORT_STAY_MAX_DAYS && isShortStayGmt(refRow)) continue;
     const mv = computeGmtValuation(refRow, md, factor, {
       weeklyGmt: refRow.weeklyGmt,
       oncSupplement: options.oncSupplement,
@@ -283,6 +297,7 @@ export function buildCompareSummary(
   const entries: ComparedGmtEntry[] = unique.map((row, idx) => {
     const key = compareRowKey(row);
     const single = isSingleDayForfait(row);
+    const shortStay = isShortStayGmt(row);
     const dForRow = single ? Math.max(1, effectiveDays) : effectiveDays;
     const valuation = computeGmtValuation(row, dForRow, factor, {
       weeklyGmt: row.weeklyGmt,
@@ -309,6 +324,17 @@ export function buildCompareSummary(
           deltaVsRef: 0,
           deltaPctVsRef: null,
           zone: "N/A (HTP)",
+        };
+      }
+      if (md > SHORT_STAY_MAX_DAYS && shortStay) {
+        return {
+          day: md,
+          applicable: false,
+          adjustedTotal: 0,
+          perUnit: 0,
+          deltaVsRef: 0,
+          deltaPctVsRef: null,
+          zone: "N/A (> 7 j)",
         };
       }
       const mv = computeGmtValuation(row, md, factor, {
@@ -419,6 +445,8 @@ export function buildCompareCsv(
     ["Secteur", ...summary.items.map(() => sector.toUpperCase())],
     ["Libellé", ...summary.items.map((i) => i.row.label)],
     ["Type de tarification", ...summary.items.map((i) => i.typeLabel)],
+    ["Variante soins palliatifs", ...summary.items.map((i) => i.valuation.palliativeVariant?.label ?? "")],
+    ["Alerte séjour court", ...summary.items.map((i) => (i.valuation.isShortStayOutOfRange ? `Hors plage (> ${SHORT_STAY_MAX_DAYS} j, plafonné à ${SHORT_STAY_MAX_DAYS} j)` : ""))],
     ["GN / GR / GL / GS", ...summary.items.map((i) => `${i.gmeParts.gn} / ${i.gmeParts.gr} / ${i.gmeParts.gl} / ${i.gmeParts.gs}`)],
     ["Facteur appliqué", ...summary.items.map(() => fmtCsvNum(factor, 4))],
     ["Durée simulée (j / venues)", ...summary.items.map(() => days)],

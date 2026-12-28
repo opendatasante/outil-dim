@@ -28,11 +28,24 @@ export interface GmtValuationOptions {
   coefHonoraire?: number;
 }
 
+export type PalliativeVariantCode = "base" | "lisp" | "usp";
+
+export interface PalliativeVariant {
+  code: PalliativeVariantCode;
+  shortLabel: "Base" | "LISP (+30 %)" | "USP (+50 %)";
+  label: string;
+  ratioLabel: "1,00×" | "1,30×" | "1,50×";
+}
+
 export interface GmtValuation {
   isSingleDayHtp: boolean;
   isDailyOnly: boolean;
   dailyOnlyReason: string | null;
   isWeeklyGmt: boolean;
+  isShortStayGmt: boolean;
+  isShortStayOutOfRange: boolean;
+  shortStayWarning: string | null;
+  palliativeVariant: PalliativeVariant | null;
   isCappedAt90: boolean;
   mainDays: number;
   extraDaysAfter90: number;
@@ -42,7 +55,7 @@ export interface GmtValuation {
   oncBase: number;
   oncAdjusted: number;
   zone: string;
-  periodKey: "ZB" | "TZF1" | "TZF2" | "TZF3" | "ZH" | "J90+";
+  periodKey: "ZB" | "TZF1" | "TZF2" | "TZF3" | "ZH" | "J90+" | "J7_CAP";
   baseAmount: number;
   adjustedAmount: number;
   perUnitAmount: number;
@@ -65,8 +78,67 @@ export const ONC_ELIGIBLE_GNS = new Set([
 
 export const ONC_DAILY_AMOUNT = 17;
 
+/** Durée maximale réglementaire des GMT de séjour court 8xxx (< 8 j) */
+export const SHORT_STAY_MAX_DAYS = 7;
+
+/**
+ * Déclinaisons tarifaires des GMT HC de soins palliatifs (GN 2303, annexe SMR 2026).
+ * L'annexe Excel officielle répète le même libellé pour chaque triplet : l'identification
+ * repose sur les codes GMT 1267–1284 et les ratios constants 1,00× / 1,30× / 1,50× (DAF et OQN).
+ */
+const PALLIATIVE_VARIANT_SPECS: Record<PalliativeVariantCode, PalliativeVariant> = {
+  base: {
+    code: "base",
+    shortLabel: "Base",
+    label: "Tarif de base (sans lit identifié ni USP)",
+    ratioLabel: "1,00×",
+  },
+  lisp: {
+    code: "lisp",
+    shortLabel: "LISP (+30 %)",
+    label: "Lit identifié soins palliatifs (LISP, +30 %)",
+    ratioLabel: "1,30×",
+  },
+  usp: {
+    code: "usp",
+    shortLabel: "USP (+50 %)",
+    label: "Unité de soins palliatifs (USP, +50 %)",
+    ratioLabel: "1,50×",
+  },
+};
+
+const PALLIATIVE_VARIANT_BY_GMT: Record<string, PalliativeVariantCode> = {
+  "1267": "base",
+  "1268": "lisp",
+  "1269": "usp",
+  "1270": "base",
+  "1271": "lisp",
+  "1272": "usp",
+  "1273": "base",
+  "1274": "lisp",
+  "1275": "usp",
+  "1276": "base",
+  "1277": "lisp",
+  "1278": "usp",
+  "1279": "base",
+  "1280": "lisp",
+  "1281": "usp",
+  "1282": "base",
+  "1283": "lisp",
+  "1284": "usp",
+};
+
 export function getGmtGn(row: Pick<GmtRow, "gme">): string {
   return (row.gme || "").slice(0, 4);
+}
+
+export function getPalliativeVariant(
+  row: Pick<GmtRow, "gmt" | "gme">,
+): PalliativeVariant | null {
+  if (getGmtGn(row) !== "2303") return null;
+  const gmtPad = (row.gmt || "").trim().padStart(4, "0");
+  const code = PALLIATIVE_VARIANT_BY_GMT[gmtPad];
+  return code ? PALLIATIVE_VARIANT_SPECS[code] : null;
 }
 
 export function isOncEligible(row: Pick<GmtRow, "gme">): boolean {
@@ -83,6 +155,10 @@ export function isWeeklyGmt(row: Pick<GmtRow, "gmt">): boolean {
   return (row.gmt || "").startsWith("7");
 }
 
+export function isShortStayGmt(row: Pick<GmtRow, "gmt">): boolean {
+  return (row.gmt || "").startsWith("8");
+}
+
 export function isDailyOnlyGmt(row: GmtRow): boolean {
   if (isSingleDayForfait(row)) return false;
   return row.dzf !== null && row.fzf !== null && row.dzf === row.fzf;
@@ -91,9 +167,21 @@ export function isDailyOnlyGmt(row: GmtRow): boolean {
 export function getDailyOnlyReason(row: GmtRow): string | null {
   if (!isDailyOnlyGmt(row)) return null;
   const gn = getGmtGn(row);
-  if (row.gmt.startsWith("7")) return "GMT hebdomadaire (> J90) — valorisation journalière";
-  if (row.gmt.startsWith("8")) return "Séjour court < 8 j (transfert, décès ou mutation)";
-  if (gn === "2303") return "Soins palliatifs (GN 2303) — sans zone forfaitaire";
+  if (row.gmt.startsWith("7")) {
+    if (gn === "2303") {
+      return "GMT hebdomadaire (> J90) · tarif unique (sans déclinaison Base / LISP / USP)";
+    }
+    return "GMT hebdomadaire (> J90) — valorisation journalière";
+  }
+  if (row.gmt.startsWith("8")) {
+    return "Séjour court < 8 j (transfert, décès ou mutation) — plafond à 7 j";
+  }
+  if (gn === "2303") {
+    const variant = getPalliativeVariant(row);
+    return variant
+      ? `Soins palliatifs (GN 2303) · ${variant.label} — sans zone forfaitaire`
+      : "Soins palliatifs (GN 2303) — sans zone forfaitaire";
+  }
   if (gn === "0103") return "EVC-EPR / ECA (GN 0103) — sans zone forfaitaire";
   if (row.gme.includes("P")) return "Pédiatrie — sans zone forfaitaire";
   return "Valorisation journalière en zone basse (sans zone forfaitaire)";
@@ -215,6 +303,8 @@ export function computeGmtValuation(
   const dailyOnly = isDailyOnlyGmt(row);
   const dailyOnlyReason = getDailyOnlyReason(row);
   const weekly = isWeeklyGmt(row);
+  const shortStay = isShortStayGmt(row);
+  const palliativeVariant = getPalliativeVariant(row);
   const oncEligible = isOncEligible(row);
   const applyOnc = Boolean(options.oncSupplement && oncEligible);
 
@@ -229,6 +319,10 @@ export function computeGmtValuation(
       isDailyOnly: false,
       dailyOnlyReason: null,
       isWeeklyGmt: false,
+      isShortStayGmt: false,
+      isShortStayOutOfRange: false,
+      shortStayWarning: null,
+      palliativeVariant: null,
       isCappedAt90: false,
       mainDays: count,
       extraDaysAfter90: 0,
@@ -252,8 +346,16 @@ export function computeGmtValuation(
   }
 
   const rawCount = Math.max(0, Math.round(units));
-  const shouldCapAt90 = !weekly && rawCount > 90;
-  const mainDays = shouldCapAt90 ? 90 : rawCount;
+  const isShortStayOutOfRange = shortStay && rawCount > SHORT_STAY_MAX_DAYS;
+  const shortStayWarning = isShortStayOutOfRange
+    ? `GMT ${row.gmt} réservé aux séjours < 8 j (transfert, décès ou mutation) : recette plafonnée à ${SHORT_STAY_MAX_DAYS} j sans bascule 7xxx. Pour ${rawCount} j, sélectionnez le GMT HC standard du GME ${row.gme}.`
+    : null;
+  const shouldCapAt90 = !weekly && !shortStay && rawCount > 90;
+  const mainDays = isShortStayOutOfRange
+    ? SHORT_STAY_MAX_DAYS
+    : shouldCapAt90
+      ? 90
+      : rawCount;
   const extraDaysAfter90 = shouldCapAt90 ? rawCount - 90 : 0;
 
   const principal = computePrincipalBaseAtDay(row, mainDays, periods);
@@ -272,20 +374,24 @@ export function computeGmtValuation(
     }
   }
 
-  const oncDays = Math.max(0, rawCount);
+  const oncDays = isShortStayOutOfRange ? SHORT_STAY_MAX_DAYS : Math.max(0, rawCount);
   const oncBase = applyOnc ? ONC_DAILY_AMOUNT * oncDays : 0;
   const oncAdjusted = oncBase * factor;
 
   const weeklyExtraAdjusted = weeklyExtraBase * factor;
   const baseTotal = principal.base + weeklyExtraBase + oncBase;
   const adjustedTotal = baseTotal * factor;
-  const denom = Math.max(1, rawCount);
+  const denom = Math.max(1, isShortStayOutOfRange ? SHORT_STAY_MAX_DAYS : rawCount);
 
   return {
     isSingleDayHtp: false,
     isDailyOnly: dailyOnly,
     dailyOnlyReason,
     isWeeklyGmt: weekly,
+    isShortStayGmt: shortStay,
+    isShortStayOutOfRange,
+    shortStayWarning,
+    palliativeVariant,
     isCappedAt90: shouldCapAt90,
     mainDays,
     extraDaysAfter90,
@@ -294,13 +400,23 @@ export function computeGmtValuation(
     oncEligible,
     oncBase,
     oncAdjusted,
-    zone: shouldCapAt90 ? "Plafond J90 + GMT 7xxx" : principal.zone,
-    periodKey: shouldCapAt90 ? "J90+" : principal.periodKey,
+    zone: isShortStayOutOfRange
+      ? "Plafond J7 (séjour < 8 j)"
+      : shouldCapAt90
+        ? "Plafond J90 + GMT 7xxx"
+        : principal.zone,
+    periodKey: isShortStayOutOfRange
+      ? "J7_CAP"
+      : shouldCapAt90
+        ? "J90+"
+        : principal.periodKey,
     baseAmount: baseTotal,
     adjustedAmount: adjustedTotal,
     perUnitAmount: adjustedTotal / denom,
     unitLabel: "/ jour",
-    formula: `${principal.formula}${weeklyFormula}`,
+    formula: isShortStayOutOfRange
+      ? `${principal.formula} (plafonné à ${SHORT_STAY_MAX_DAYS} j — durée saisie : ${rawCount} j)`
+      : `${principal.formula}${weeklyFormula}`,
     periods,
   };
 }

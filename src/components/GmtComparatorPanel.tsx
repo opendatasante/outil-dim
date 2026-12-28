@@ -13,8 +13,10 @@ import { useMemo, useState } from "react";
 import {
   computeGmtValuation,
   formatEur as fmtEur,
+  isShortStayGmt,
   isSingleDayForfait,
   ONC_DAILY_AMOUNT,
+  SHORT_STAY_MAX_DAYS,
 } from "@/lib/smrCalc";
 import {
   buildCompareCsv,
@@ -85,18 +87,21 @@ function MultiCurveChart({
     }
 
     return items.map((entry) => {
-      const pts = sampleDays.map((d) => {
-        const v = computeGmtValuation(entry.row, d, factor, {
-          weeklyGmt: entry.row.weeklyGmt,
-          oncSupplement,
+      const shortStay = isShortStayGmt(entry.row);
+      const pts = sampleDays
+        .filter((d) => !shortStay || d <= SHORT_STAY_MAX_DAYS)
+        .map((d) => {
+          const v = computeGmtValuation(entry.row, d, factor, {
+            weeklyGmt: entry.row.weeklyGmt,
+            oncSupplement,
+          });
+          const total = v.adjustedAmount;
+          const perDay = v.isSingleDayHtp ? v.perUnitAmount : total / Math.max(1, d);
+          const delta = total - (refMap.get(d) ?? 0);
+          const val = curveMode === "total" ? total : curveMode === "perDay" ? perDay : delta;
+          return { d, val, total, perDay, delta, zone: v.zone };
         });
-        const total = v.adjustedAmount;
-        const perDay = v.isSingleDayHtp ? v.perUnitAmount : total / Math.max(1, d);
-        const delta = total - (refMap.get(d) ?? 0);
-        const val = curveMode === "total" ? total : curveMode === "perDay" ? perDay : delta;
-        return { d, val, total, perDay, delta, zone: v.zone };
-      });
-      return { entry, pts };
+      return { entry, pts, shortStay };
     });
   }, [items, refItem, sampleDays, factor, oncSupplement, curveMode]);
 
@@ -142,10 +147,14 @@ function MultiCurveChart({
   const inspectRows = useMemo(() => {
     return seriesData
       .map((s) => {
-        const pt = s.pts[inspectDay - startDay] || s.pts[0];
-        return { entry: s.entry, pt };
+        const pt = s.pts.find((p) => p.d === inspectDay) || null;
+        return { entry: s.entry, pt, outOfRange: s.shortStay && inspectDay > SHORT_STAY_MAX_DAYS };
       })
-      .sort((a, b) => b.pt.val - a.pt.val);
+      .sort((a, b) => {
+        if (a.pt && !b.pt) return -1;
+        if (!a.pt && b.pt) return 1;
+        return (b.pt?.val ?? 0) - (a.pt?.val ?? 0);
+      });
   }, [seriesData, inspectDay]);
 
   const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
@@ -218,7 +227,7 @@ function MultiCurveChart({
           J{inspectDay}
           {hoverDay === null && " (actif)"}
         </span>
-        {inspectRows.map(({ entry, pt }) => (
+        {inspectRows.map(({ entry, pt, outOfRange }) => (
           <span
             key={entry.key}
             className="inline-flex items-center gap-1.5 font-mono tabular-nums text-slate-700 dark:text-slate-300"
@@ -226,13 +235,17 @@ function MultiCurveChart({
             <span className={`h-2 w-2 rounded-full ${entry.color.dotClass}`} />
             <span className="font-semibold">{entry.color.tag}</span>
             <span className="text-slate-500 dark:text-slate-400">{entry.row.gmt}</span>
-            <strong>
-              {curveMode === "total"
-                ? fmtEur(pt.total, 0)
-                : curveMode === "perDay"
-                  ? `${fmtEur(pt.perDay, 0)}/j`
-                  : fmtSignedEur(pt.delta, 0)}
-            </strong>
+            {outOfRange || !pt ? (
+              <strong className="text-rose-600 dark:text-rose-400">N/A (&gt; 7 j)</strong>
+            ) : (
+              <strong>
+                {curveMode === "total"
+                  ? fmtEur(pt.total, 0)
+                  : curveMode === "perDay"
+                    ? `${fmtEur(pt.perDay, 0)}/j`
+                    : fmtSignedEur(pt.delta, 0)}
+              </strong>
+            )}
           </span>
         ))}
       </div>
@@ -312,23 +325,34 @@ function MultiCurveChart({
         )}
 
         {/* Curves */}
-        {seriesData.map(({ entry, pts }) => {
+        {seriesData.map(({ entry, pts, shortStay }) => {
           const stroke = isDark ? entry.color.darkStroke : entry.color.lightStroke;
           const d = pts
             .map((p, idx) => `${idx === 0 ? "M" : "L"}${x(p.d).toFixed(1)},${y(p.val).toFixed(1)}`)
             .join(" ");
+          const lastPt = pts[pts.length - 1];
           return (
-            <path
-              key={entry.key}
-              d={d}
-              fill="none"
-              stroke={stroke}
-              strokeWidth={entry.isRef ? 2.8 : 2.1}
-              strokeDasharray={entry.isRef ? undefined : undefined}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-              opacity={entry.isRef ? 1 : 0.9}
-            />
+            <g key={entry.key}>
+              <path
+                d={d}
+                fill="none"
+                stroke={stroke}
+                strokeWidth={entry.isRef ? 2.8 : 2.1}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                opacity={entry.isRef ? 1 : 0.9}
+              />
+              {shortStay && lastPt && effectiveMax > SHORT_STAY_MAX_DAYS && (
+                <circle
+                  cx={x(lastPt.d)}
+                  cy={y(lastPt.val)}
+                  r={3.2}
+                  fill={haloFill}
+                  stroke={stroke}
+                  strokeWidth={1.8}
+                />
+              )}
+            </g>
           );
         })}
 
@@ -346,7 +370,7 @@ function MultiCurveChart({
 
         {/* Points at inspect day */}
         {seriesData.map(({ entry, pts }) => {
-          const pt = pts[inspectDay - startDay];
+          const pt = pts.find((p) => p.d === inspectDay);
           if (!pt) return null;
           const stroke = isDark ? entry.color.darkStroke : entry.color.lightStroke;
           return (
@@ -488,7 +512,7 @@ function StackedBarsChart({
               </div>
 
               <div className="mt-1 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] tabular-nums text-slate-500 dark:text-slate-400">
-                <span>
+                <span className={entry.valuation.isShortStayOutOfRange ? "text-rose-600 dark:text-rose-400" : ""}>
                   {fmtEur(entry.valuation.perUnitAmount)} {entry.valuation.unitLabel} ·{" "}
                   {entry.valuation.zone}
                 </span>
@@ -934,6 +958,12 @@ export function GmtComparatorPanel({
                 </td>
               </tr>
               {renderTextRow("Type de tarification", (e) => e.typeLabel)}
+              {summary.items.some((i) => i.gn === "2303") &&
+                renderTextRow("Déclinaison soins palliatifs", (e) => {
+                  if (e.valuation.palliativeVariant) return e.valuation.palliativeVariant.shortLabel;
+                  if (e.gn === "2303" && e.row.gmt.startsWith("7")) return "Tarif unique (> J90)";
+                  return "—";
+                })}
               {renderTextRow(
                 "Décomposition GME",
                 (e) =>
@@ -1012,7 +1042,11 @@ export function GmtComparatorPanel({
                     "Seuil de croisement vs réf.",
                     (e) => {
                       if (e.isRef) return "Référence";
-                      if (e.crossovers.length === 0) return "Aucun (J1–J150)";
+                      const maxLabel =
+                        isShortStayGmt(e.row) || isShortStayGmt(refItem?.row ?? e.row)
+                          ? `J1–J${SHORT_STAY_MAX_DAYS}`
+                          : "J1–J150";
+                      if (e.crossovers.length === 0) return `Aucun (${maxLabel})`;
                       return e.crossovers
                         .map((c) => `J${c.day} (${c.direction === "above" ? "passe >" : "passe <"})`)
                         .join(", ");
@@ -1120,7 +1154,9 @@ export function GmtComparatorPanel({
                               }`}
                             >
                               {!m || !m.applicable ? (
-                                <span className="text-slate-400">N/A</span>
+                                <span className="text-slate-400">
+                                  {m?.zone.startsWith("N/A") ? m.zone : "N/A"}
+                                </span>
                               ) : (
                                 <>
                                   <div
