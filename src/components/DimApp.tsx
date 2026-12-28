@@ -3,6 +3,7 @@
 import {
   Activity,
   ArrowRightLeft,
+  BarChart3,
   Euro,
   FolderTree,
   GitBranch,
@@ -17,13 +18,14 @@ import { ChapterBrowser } from "./ChapterBrowser";
 import { CmaChecker } from "./CmaChecker";
 import { CodeDetailPanel } from "./CodeDetailPanel";
 import { CsarFgTab } from "./CsarFgTab";
+import { RhsDashboardTab } from "./RhsDashboardTab";
 import { SmrGmeTab } from "./SmrGmeTab";
 import { ThemeToggle } from "./ThemeProvider";
 import { normCode } from "@/lib/normalize";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import type { ChapterNode, CimDetail, CimSearchRow, CimStats } from "@/lib/types";
 
-type TabKey = "cim" | "gme" | "csar" | "search" | "tree" | "cma" | "eco";
+type TabKey = "cim" | "gme" | "csar" | "dashboard" | "search" | "tree" | "cma" | "eco";
 type CimSubTab = "search" | "tree" | "cma";
 
 export function DimApp({
@@ -255,6 +257,7 @@ export function DimApp({
                   ["cim", "CIM-10", Search],
                   ["gme", "GME / GMT", Euro],
                   ["csar", "CSAR(R)", ArrowRightLeft],
+                  ["dashboard", "Dashboard RHS", BarChart3],
                 ] as const
               ).map(([key, label, Icon]) => {
                 const active =
@@ -267,7 +270,7 @@ export function DimApp({
                   <button
                     key={key}
                     onClick={() => setTab(key)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${active
+                    className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${active
                       ? "bg-white text-teal-700 shadow-xs dark:bg-slate-900 dark:text-teal-300"
                       : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
                       }`}
@@ -562,6 +565,8 @@ export function DimApp({
         {(tab === "gme" || tab === "eco") && <SmrGmeTab />}
 
         {tab === "csar" && <CsarFgTab />}
+
+        {tab === "dashboard" && <RhsDashboardTab />}
       </main>
 
       {/* Modal fiche code */}
