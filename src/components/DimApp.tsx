@@ -254,7 +254,7 @@ export function DimApp({
                   ["cma", "Vérificateur CMA", ShieldCheck],
                   ["eco", "GMT/valorisation", Euro],
                   ["gme", "Assistant GME", GitBranch],
-                  ["csar", "CSAR & FG", ArrowRightLeft],
+                  ["csar", "CSAR(R)", ArrowRightLeft],
                 ] as const
               ).map(([key, label, Icon]) => {
                 const active = tab === key;
@@ -524,7 +524,7 @@ export function DimApp({
 
         {tab === "gme" && <GmeHelperTab />}
 
-        {tab === "csar" && <CsarFgTab onSelectCimCode={(c) => void openCodeModal(c)} />}
+        {tab === "csar" && <CsarFgTab />}
       </main>
 
       {/* Modal fiche code */}

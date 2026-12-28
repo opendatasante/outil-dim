@@ -403,7 +403,41 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
   }, [filteredChapters, levels.chapters, levels.blocks]);
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div className="space-y-4">
+      <div className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 shadow-sm dark:border-indigo-800/70 dark:bg-indigo-950/30">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold text-indigo-900 dark:text-indigo-200">
+              Nouveaux codes CIM-10 PMSI 2027 (CMD 29)
+            </h3>
+            <p className="mt-0.5 text-xs text-indigo-900/80 dark:text-indigo-200/80">
+              Déjà intégrés à la base — cliquez pour ouvrir la fiche code :
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {[
+              ["Z493", "Z49.3", "Dialyse forfaitisée"],
+              ["Z494", "Z49.4", "Dialyse de repli"],
+              ["Z495", "Z49.5", "Dialyse de transition"],
+              ["Z5102", "Z51.02", "Radiothérapie forfaitisée"],
+            ].map(([norm, disp, desc]) => (
+              <button
+                key={norm}
+                type="button"
+                onClick={() => onSelectCategory(norm)}
+                className="rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-left transition hover:border-teal-400 hover:bg-teal-50/50 dark:border-indigo-800/70 dark:bg-slate-900 dark:hover:bg-slate-800"
+              >
+                <div className="font-mono text-xs font-bold text-teal-700 dark:text-teal-300">
+                  {disp}
+                </div>
+                <div className="text-[11px] text-slate-600 dark:text-slate-300">{desc}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div className="space-y-3 border-b border-slate-100 px-5 py-3.5 dark:border-slate-800">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -605,6 +639,7 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
           })}
         </div>
       )}
+      </div>
     </div>
   );
 }

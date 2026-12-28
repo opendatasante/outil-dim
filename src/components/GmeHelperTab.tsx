@@ -1,9 +1,18 @@
 "use client";
 
-import { AlertTriangle, Calculator, GitBranch, Loader2, Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  Calculator,
+  ChevronDown,
+  FileWarning,
+  GitBranch,
+  Loader2,
+  Search,
+  X,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { normSearch } from "@/lib/normalize";
-import type { GlRuleRow, GnTestRow, GrThresholdRow } from "@/lib/pmsiExtras";
+import type { FgErrorItem, GlRuleRow, GnTestRow, GrThresholdRow } from "@/lib/pmsiExtras";
 import { evaluateGlLevel } from "@/lib/pmsiLogic";
 
 interface GmePayload {
@@ -32,6 +41,48 @@ export function GmeHelperTab() {
   const [relation, setRelation] = useState(2);
   const [postChir, setPostChir] = useState(false);
   const [hasCma, setHasCma] = useState(false);
+
+  // Erreurs FG (replié par défaut, chargement à la demande)
+  const [showFgErrors, setShowFgErrors] = useState(false);
+  const [fgQ, setFgQ] = useState("");
+  const [fgSev, setFgSev] = useState<"all" | "blocking" | "nonblocking">("all");
+  const [fgRows, setFgRows] = useState<FgErrorItem[]>([]);
+  const [fgCounts, setFgCounts] = useState({ all: 0, blocking: 0, nonBlocking: 0 });
+  const [fgLoading, setFgLoading] = useState(false);
+  const fgAbortRef = useRef<AbortController | null>(null);
+
+  const loadFg = useCallback(async () => {
+    fgAbortRef.current?.abort();
+    const ctrl = new AbortController();
+    fgAbortRef.current = ctrl;
+    setFgLoading(true);
+    try {
+      const sp = new URLSearchParams({ severity: fgSev });
+      if (fgQ.trim()) sp.set("q", fgQ.trim());
+      const res = await fetch(`/api/fg-errors?${sp.toString()}`, { signal: ctrl.signal });
+      if (!res.ok) return;
+      const json = await res.json();
+      setFgRows(json.results || []);
+      setFgCounts({
+        all: json.allCount || 0,
+        blocking: json.blockingCount || 0,
+        nonBlocking: json.nonBlockingCount || 0,
+      });
+    } catch {
+      // aborted
+    } finally {
+      if (!ctrl.signal.aborted) setFgLoading(false);
+    }
+  }, [fgQ, fgSev]);
+
+  useEffect(() => {
+    if (!showFgErrors) return;
+    const t = setTimeout(() => void loadFg(), 150);
+    return () => {
+      clearTimeout(t);
+      fgAbortRef.current?.abort();
+    };
+  }, [showFgErrors, loadFg]);
 
   useEffect(() => {
     let active = true;
@@ -433,6 +484,104 @@ export function GmeHelperTab() {
                   {line}
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+
+        {/* Erreurs FG (replié par défaut) */}
+        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <button
+            type="button"
+            onClick={() => setShowFgErrors((v) => !v)}
+            aria-expanded={showFgErrors}
+            className="flex w-full items-center justify-between gap-2 rounded-2xl px-4 py-3 text-left transition hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+          >
+            <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <FileWarning className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+              Codes erreurs FG {fgCounts.all > 0 ? `(${fgCounts.all})` : ""}
+            </h3>
+            <ChevronDown
+              className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${showFgErrors ? "rotate-180" : ""}`}
+            />
+          </button>
+
+          {showFgErrors && (
+            <div className="space-y-3 border-t border-slate-100 p-4 dark:border-slate-800">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="relative min-w-[200px] flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    value={fgQ}
+                    onChange={(e) => setFgQ(e.target.value)}
+                    placeholder="Rechercher un code erreur FG (ex: 130, 154, 300) ou un motif…"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100"
+                  />
+                  {fgQ && (
+                    <button
+                      aria-label="Effacer la recherche d'erreurs FG"
+                      onClick={() => setFgQ("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-semibold dark:bg-slate-800">
+                  {(
+                    [
+                      ["all", `Toutes (${fgCounts.all})`],
+                      ["blocking", `Bloquantes (${fgCounts.blocking})`],
+                      ["nonblocking", `Non-bloquant (${fgCounts.nonBlocking})`],
+                    ] as const
+                  ).map(([k, lbl]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setFgSev(k)}
+                      className={`rounded-md px-2 py-1 transition ${fgSev === k
+                        ? "bg-white text-teal-700 shadow-xs dark:bg-slate-900 dark:text-teal-300"
+                        : "text-slate-600 dark:text-slate-300"
+                        }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800">
+                <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                  <span>
+                    <strong className="text-slate-800 dark:text-slate-100">{fgRows.length}</strong> code(s)
+                    erreur · source <code>FG_erreurs.TXT</code>
+                  </span>
+                  {fgLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-teal-600" />}
+                </div>
+                <div className="scrollbar-thin max-h-[360px] divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
+                  {fgRows.map((err) => (
+                    <div
+                      key={`${err.code}-${err.label}`}
+                      className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-11 rounded bg-slate-100 px-1.5 py-0.5 text-center font-mono font-bold text-slate-800 dark:bg-slate-800 dark:text-slate-200">
+                          {err.code}
+                        </span>
+                        <span className="text-slate-700 dark:text-slate-200">{err.label}</span>
+                      </div>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${err.blocking
+                          ? "bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300"
+                          : "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
+                          }`}
+                      >
+                        {err.severity}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
         </div>
