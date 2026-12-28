@@ -719,7 +719,7 @@ export function MedicoEcoTab() {
                   value={honorairePct}
                   onChange={(e) => setHonorairePct(Number(e.target.value) || 0)}
                   title="Coefficient honoraires (notifié par l'ARS, LFSS 2026)"
-                  className="w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 font-mono text-xs font-semibold text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 font-mono text-xs font-semibold text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
                 />
               </div>
 
@@ -1173,7 +1173,7 @@ export function MedicoEcoTab() {
                               );
                               setTransportCounts((prev) => ({ ...prev, [k]: v }));
                             }}
-                            className="w-12 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-center font-mono text-xs font-semibold text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                            className="w-12 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-center font-mono text-xs font-semibold text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
                           />
                         </div>
                       </div>

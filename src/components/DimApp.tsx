@@ -17,14 +17,13 @@ import { ChapterBrowser } from "./ChapterBrowser";
 import { CmaChecker } from "./CmaChecker";
 import { CodeDetailPanel } from "./CodeDetailPanel";
 import { CsarFgTab } from "./CsarFgTab";
-import { GmeHelperTab } from "./GmeHelperTab";
-import { MedicoEcoTab } from "./MedicoEcoTab";
+import { SmrGmeTab } from "./SmrGmeTab";
 import { ThemeToggle } from "./ThemeProvider";
 import { normCode } from "@/lib/normalize";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import type { ChapterNode, CimDetail, CimSearchRow, CimStats } from "@/lib/types";
 
-type TabKey = "search" | "tree" | "cma" | "eco" | "gme" | "csar";
+type TabKey = "search" | "tree" | "cma" | "gme" | "csar" | "eco";
 
 export function DimApp({
   initialStats,
@@ -230,7 +229,7 @@ export function DimApp({
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
       {/* Top Navbar */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm">
               <Activity className="h-5 w-5" />
@@ -252,12 +251,11 @@ export function DimApp({
                   ["search", "Recherche", Search],
                   ["tree", "CIM-10", FolderTree],
                   ["cma", "Vérificateur CMA", ShieldCheck],
-                  ["eco", "GMT/valorisation", Euro],
-                  ["gme", "Assistant GME", GitBranch],
+                  ["gme", "GME / GMT", Euro],
                   ["csar", "CSAR(R)", ArrowRightLeft],
                 ] as const
               ).map(([key, label, Icon]) => {
-                const active = tab === key;
+                const active = tab === key || (key === "gme" && tab === "eco");
                 return (
                   <button
                     key={key}
@@ -278,7 +276,7 @@ export function DimApp({
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
+      <main className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6">
         {tab === "search" && (
           <div className="space-y-4">
             {/* Search & Filters Card */}
@@ -520,9 +518,7 @@ export function DimApp({
           />
         )}
 
-        {tab === "eco" && <MedicoEcoTab />}
-
-        {tab === "gme" && <GmeHelperTab />}
+        {(tab === "gme" || tab === "eco") && <SmrGmeTab />}
 
         {tab === "csar" && <CsarFgTab />}
       </main>

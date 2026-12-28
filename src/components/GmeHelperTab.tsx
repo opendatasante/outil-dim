@@ -245,7 +245,7 @@ export function GmeHelperTab() {
             value={gnQuery}
             onChange={(e) => setGnQuery(e.target.value)}
             placeholder="Filtrer GN (ex: 0109, AVC, 2303)…"
-            className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
           />
         </div>
 
@@ -742,7 +742,7 @@ export function GmeHelperTab() {
                     value={fgQ}
                     onChange={(e) => setFgQ(e.target.value)}
                     placeholder="Rechercher un code erreur FG (ex: 130, 154, 300) ou un motif…"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100 dark:focus:bg-slate-800"
                   />
                   {fgQ && (
                     <button

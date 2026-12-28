@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { evaluateActGnSpe } from "@/lib/csarLogic";
+import { useLocalStorage } from "@/lib/useLocalStorage";
 import { CsarPointsSimulator } from "./CsarPointsSimulator";
 import type {
   CsarAct,
@@ -61,7 +62,7 @@ function splitDescription(text: string): string[] {
 }
 
 export function CsarFgTab() {
-  const [sub, setSub] = useState<SubTab>("csar");
+  const [sub, setSub] = useLocalStorage<SubTab>("dim:csar:subtab", "csar");
 
   // Filtres catalogue CSAR
   const [csarQ, setCsarQ] = useState("");
@@ -1012,7 +1013,7 @@ export function CsarFgTab() {
           </div>
 
           {/* Référentiel complet modulateurs, modalités & extensions */}
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {groupedMods.map((group) => (
               <div
                 key={group.title}
