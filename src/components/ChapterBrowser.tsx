@@ -424,7 +424,7 @@ export function ChapterBrowser({ chapters, onSelectCategory }: Props) {
         {showCmd29 && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-indigo-200/70 px-4 py-3 dark:border-indigo-800/60">
             <p className="text-xs text-indigo-900/80 dark:text-indigo-200/80">
-              Déjà intégrés à la base — cliquez pour ouvrir la fiche code :
+              Cliquez pour ouvrir la fiche code :
             </p>
             <div className="flex flex-wrap gap-2">
               {[

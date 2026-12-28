@@ -276,10 +276,7 @@ export function CsarFgTab() {
           {/* Évolutions CSAR 2027 — Accès rapides */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200/80 bg-indigo-50/50 px-4 py-3 shadow-sm dark:border-indigo-800/60 dark:bg-indigo-950/30">
             <div className="text-xs text-indigo-950 dark:text-indigo-100">
-              <span className="font-semibold">Évolutions CSAR 2027 — Accès rapides</span>{" "}
-              <span className="text-indigo-800/80 dark:text-indigo-200/80">
-                (7 actes avec ajouts d’intervenants, Notice ATIH-274-8-2026 Annexe 5 p. 26)
-              </span>
+              <span className="font-semibold">Évolutions CSAR 2027</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {["05E02", "05S02", "10S04", "11E10", "11E12", "11E13", "11S13"].map((code) => (
