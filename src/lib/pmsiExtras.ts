@@ -32,11 +32,61 @@ export interface CsarPonderation {
   modL3: boolean;
 }
 
+export interface CsarModFlags {
+  temps: boolean;
+  L1: boolean;
+  L2: boolean;
+  L3: boolean;
+  coll: boolean;
+  pp: boolean;
+  tech: string[];
+  nivTech: boolean;
+}
+
+export interface CsarChapter {
+  code: string;
+  label: string;
+}
+
+export interface CsarIntervenantRef {
+  code: string;
+  label: string;
+  actsCount: number;
+}
+
+export interface CsarModTranscode {
+  type: string;
+  csarrCode: string;
+  csarrLabel: string;
+  csarCode: string;
+  csarLabel: string;
+}
+
+export interface CsarModulateurRef {
+  type: string;
+  variable: string;
+  modalite: string;
+  niveau: string;
+  label: string;
+  pond: number | null;
+  majInd: number | null;
+  majColl: number | null;
+}
+
 export interface CsarAct {
   code: string;
+  chapter: string;
+  type: string;
   label: string;
   coll: string;
   comment: string;
+  definition: string;
+  cif: string;
+  description: string;
+  related: string[];
+  exclusions: string[];
+  mods: CsarModFlags;
+  intervenants: string[];
   csarr: CsarCsarrMap[];
   ponderations: CsarPonderation[];
   gnSpe: string[];
@@ -47,18 +97,12 @@ export interface CsarBundle {
   source: string;
   deadlineCsarr: string;
   actsCount: number;
+  chapters: CsarChapter[];
+  intervenantsList: CsarIntervenantRef[];
   acts: CsarAct[];
   intervenants: { csar: string; csarr: string }[];
-  modulateurs: {
-    type: string;
-    variable: string;
-    modalite: string;
-    niveau: string;
-    label: string;
-    pond: number | null;
-    majInd: number | null;
-    majColl: number | null;
-  }[];
+  modulateurs: CsarModulateurRef[];
+  modulateursTranscodage: CsarModTranscode[];
 }
 
 export interface GnTestRow {

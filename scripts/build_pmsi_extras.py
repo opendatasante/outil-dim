@@ -34,6 +34,21 @@ CSAR_2027_UPDATES: dict[str, str] = {
     "11E13": "2027 : ajout de l'intervenant neuropsychologue.",
 }
 
+# Titres officiels des 11 chapitres CSAR (Guide CSAR 2027 V1, p. 6-7)
+CSAR_CHAPTERS: list[dict[str, str]] = [
+    {"code": "01", "label": "Fonctions cérébrales"},
+    {"code": "02", "label": "Fonctions sensorielles et douleur"},
+    {"code": "03", "label": "Fonctions de la voix et de la parole"},
+    {"code": "04", "label": "Fonctions cardiaques, vasculaires et respiratoires"},
+    {"code": "05", "label": "Fonctions digestives et nutrition"},
+    {"code": "06", "label": "Fonctions génito-urinaires et reproductives"},
+    {"code": "07", "label": "Fonctions de l'appareil locomoteur et liées au mouvement"},
+    {"code": "08", "label": "Fonctions de la peau et des phanères"},
+    {"code": "09", "label": "Appareillage"},
+    {"code": "10", "label": "Éducation et information"},
+    {"code": "11", "label": "Activités et participation"},
+]
+
 
 def read_xlsx_sheet(path: str, sheet_name: str) -> list[list[str]]:
     with zipfile.ZipFile(path, "r") as zf:
@@ -139,12 +154,32 @@ def build_fg_errors() -> dict:
     return {"source": "FG_erreurs.TXT", "count": len(items), "items": items}
 
 
+def _parse_code_list(raw: str) -> list[str]:
+    if not raw:
+        return []
+    cleaned = raw.replace("\xa0", " ")
+    return [tok for tok in re.split(r"[,;\s]+", cleaned) if re.match(r"^\d{2}[A-Z]\d{2}$", tok.upper())]
+
+
 def build_csar_ref() -> dict:
     csar_path = os.path.join(ASSOC_DIR, "CSAR_infos.xlsx")
+    v2027_path = os.path.join(INPUT_DIR, "v2027_fichier_associe_CSAR.xlsx")
+
+    # Données complémentaires 2026 (pondérations / transcodage CSARR détaillé avec intervenants)
     detail_rows = read_xlsx_sheet(csar_path, "transcodage_CSAR_détail")
     resume_rows = read_xlsx_sheet(csar_path, "transcodage_CSAR_résumé")
     interv_rows = read_xlsx_sheet(csar_path, "transcodage_intervenants")
-    mod_rows = read_xlsx_sheet(csar_path, "modulateur_modalite_extension")
+    mod_2026_rows = read_xlsx_sheet(csar_path, "modulateur_modalite_extension")
+
+    # Référentiel officiel CSAR 2027 (v2027_fichier_associe_CSAR.xlsx)
+    actes_2027 = read_xlsx_sheet(v2027_path, "actes")
+    defs_2027 = read_xlsx_sheet(v2027_path, "def_acte_CSAR")
+    mod_listes_2027 = read_xlsx_sheet(v2027_path, "mod_listes")
+    mod_ref_2027 = read_xlsx_sheet(v2027_path, "modulateur_modalite_extension")
+    tc_2027 = read_xlsx_sheet(v2027_path, "transcodage_CSARR_CSAR")
+    inter_actes_2027 = read_xlsx_sheet(v2027_path, "inter_actes")
+    excl_2027 = read_xlsx_sheet(v2027_path, "actes_exclusions")
+    tc_mod_2027 = read_xlsx_sheet(v2027_path, "transcodage_modulateurs")
 
     pond_rows = read_xlsx_sheet(
         os.path.join(INPUT_DIR, "ACTES_ponderations_CSAR_transcodage.xlsx"),
@@ -155,7 +190,7 @@ def build_csar_ref() -> dict:
         "Liste_gn_spe_csar",
     )
 
-    # Agrège les codes CSARR par acte CSAR + liste d'intervenants
+    # Agrège les codes CSARR par acte CSAR + liste d'intervenants (depuis CSAR_infos.xlsx)
     csarr_by_csar: dict[str, dict[str, dict]] = defaultdict(dict)
     for r in detail_rows[1:]:
         if len(r) < 6 or not r[0]:
@@ -173,6 +208,95 @@ def build_csar_ref() -> dict:
         )
         if interv:
             rec["intervenants"].add(interv)
+
+    # Complète avec transcodage_CSARR_CSAR 2027
+    for r in tc_2027[1:]:
+        if len(r) < 4 or not r[0] or not r[2]:
+            continue
+        csarr_code = r[0].strip().upper()
+        csarr_lib = r[1].strip()
+        csar_code = r[2].strip().upper()
+        if not re.match(r"^\d{2}[A-Z]\d{2}$", csar_code):
+            continue
+        csarr_by_csar[csar_code].setdefault(
+            csarr_code,
+            {"code": csarr_code, "label": csarr_lib, "intervenants": set(), "comment": ""},
+        )
+
+    # Métadonnées héritées du résumé (coll, commentaire)
+    resume_meta: dict[str, dict[str, str]] = {}
+    for r in resume_rows[1:]:
+        if not r or not r[0]:
+            continue
+        code = r[0].strip().upper()
+        resume_meta[code] = {
+            "label": r[1].strip() if len(r) > 1 else "",
+            "coll": r[2].strip() if len(r) > 2 else "",
+            "comment": r[13].strip() if len(r) > 13 else "",
+        }
+
+    # Définitions, fonctions CIF, descriptions, actes apparentés 2027
+    defs_by_code: dict[str, dict] = {}
+    for r in defs_2027[1:]:
+        if not r or not r[0]:
+            continue
+        code = r[0].strip().upper()
+        defs_by_code[code] = {
+            "label": r[1].strip() if len(r) > 1 else "",
+            "definition": r[2].strip().replace("\xa0", " ") if len(r) > 2 else "",
+            "cif": r[3].strip().replace("\xa0", " ") if len(r) > 3 else "",
+            "related": _parse_code_list(r[4] if len(r) > 4 else ""),
+            "description": r[5].strip().replace("\xa0", " ") if len(r) > 5 else "",
+        }
+
+    # Exclusions 2027
+    excl_by_code: dict[str, list[str]] = {}
+    for r in excl_2027[1:]:
+        if len(r) >= 4 and r[0] and r[3]:
+            code = r[0].strip().upper()
+            excl_by_code[code] = _parse_code_list(r[3])
+
+    # Modulateurs / modalités autorisés par acte (mod_listes 2027)
+    mods_by_code: dict[str, dict] = {}
+    tech_cols = [(8, "QM"), (9, "QI"), (10, "QF"), (11, "QS"), (12, "QQ"), (13, "QC")]
+    for r in mod_listes_2027[1:]:
+        if not r or not r[0]:
+            continue
+        code = r[0].strip().upper()
+        def is_oui(idx: int) -> bool:
+            return len(r) > idx and r[idx].strip().lower() == "oui"
+        tech = [tag for idx, tag in tech_cols if is_oui(idx)]
+        mods_by_code[code] = {
+            "temps": is_oui(2),
+            "L1": is_oui(3),
+            "L2": is_oui(4),
+            "L3": is_oui(5),
+            "coll": is_oui(6),
+            "pp": is_oui(7),
+            "tech": tech,
+            "nivTech": is_oui(15),
+        }
+
+    # Intervenants attendus par acte (inter_actes 2027)
+    inter_labels: dict[str, str] = {}
+    inter_by_code: dict[str, list[str]] = defaultdict(list)
+    acts_count_by_inter: dict[str, int] = defaultdict(int)
+    for r in inter_actes_2027[1:]:
+        if len(r) < 5 or not r[0] or not r[2]:
+            continue
+        code = r[0].strip().upper()
+        icode = r[2].strip()
+        ilab = r[3].strip()
+        if icode and ilab:
+            inter_labels[icode] = ilab
+        if r[4].strip() == "1":
+            inter_by_code[code].append(icode)
+            acts_count_by_inter[icode] += 1
+
+    intervenants_list = [
+        {"code": c, "label": inter_labels[c], "actsCount": acts_count_by_inter.get(c, 0)}
+        for c in sorted(inter_labels.keys(), key=lambda x: (int(x) if x.isdigit() else 999, x))
+    ]
 
     # Pondérations par acte CSAR
     pond_by_csar: dict[str, list[dict]] = defaultdict(list)
@@ -200,19 +324,19 @@ def build_csar_ref() -> dict:
             if re.match(r"^\d{4}$", gn):
                 gn_by_csar[code].add(gn)
 
-    # Construit la fiche complète par acte CSAR à partir de l'onglet résumé
+    # Construit la fiche complète pour les 146 actes officiels CSAR 2027
     acts = []
-    seen = set()
-    for r in resume_rows[1:]:
+    for r in actes_2027[1:]:
         if not r or not r[0]:
             continue
         code = r[0].strip().upper()
-        if code in seen:
-            continue
-        seen.add(code)
         label = r[1].strip() if len(r) > 1 else ""
-        coll = r[2].strip() if len(r) > 2 else ""
-        comment = r[13].strip() if len(r) > 13 else ""
+        related = _parse_code_list(r[2] if len(r) > 2 else "")
+        d = defs_by_code.get(code, {})
+        meta = resume_meta.get(code, {})
+        if not related and d.get("related"):
+            related = d["related"]
+
         mappings = []
         for m in csarr_by_csar.get(code, {}).values():
             mappings.append({
@@ -222,39 +346,55 @@ def build_csar_ref() -> dict:
                 "comment": m["comment"],
             })
         mappings.sort(key=lambda x: x["code"])
+
+        act_type = code[2] if len(code) >= 3 else ""
+        chapter = code[:2] if len(code) >= 2 else ""
+        mod_flags = mods_by_code.get(code, {
+            "temps": False,
+            "L1": False,
+            "L2": False,
+            "L3": False,
+            "coll": False,
+            "pp": False,
+            "tech": [],
+            "nivTech": False,
+        })
+
         acts.append({
             "code": code,
-            "label": label,
-            "coll": coll,
-            "comment": comment,
+            "chapter": chapter,
+            "type": act_type,
+            "label": label or d.get("label") or meta.get("label", ""),
+            "coll": meta.get("coll", "1" if mod_flags["coll"] else "0"),
+            "comment": meta.get("comment", ""),
+            "definition": d.get("definition", ""),
+            "cif": d.get("cif", ""),
+            "description": d.get("description", ""),
+            "related": related,
+            "exclusions": excl_by_code.get(code, []),
+            "mods": mod_flags,
+            "intervenants": sorted(set(inter_by_code.get(code, [])), key=lambda x: (int(x) if x.isdigit() else 999, x)),
             "csarr": mappings,
             "ponderations": pond_by_csar.get(code, []),
             "gnSpe": sorted(gn_by_csar.get(code, set())),
             "note2027": CSAR_2027_UPDATES.get(code, ""),
         })
 
-    # Ajoute les actes présents uniquement dans détail (s'il y en a)
-    for code, map_dict in sorted(csarr_by_csar.items()):
-        if code in seen:
+    # Index de pondération modulateurs 2026 pour enrichir la table 2027
+    def _norm_niv(v: str) -> str:
+        s = v.strip().lower()
+        return "" if s in ("", "non applicable", "non accepté", "non accepte") else s
+
+    mod_pond_map: dict[tuple[str, str, str], tuple[int | None, int | None, int | None]] = {}
+    for r in mod_2026_rows[1:]:
+        if len(r) < 5 or not r[0]:
             continue
-        acts.append({
-            "code": code,
-            "label": "",
-            "coll": "",
-            "comment": "",
-            "csarr": [
-                {
-                    "code": m["code"],
-                    "label": m["label"],
-                    "intervenants": sorted(m["intervenants"]),
-                    "comment": m["comment"],
-                }
-                for m in sorted(map_dict.values(), key=lambda x: x["code"])
-            ],
-            "ponderations": pond_by_csar.get(code, []),
-            "gnSpe": sorted(gn_by_csar.get(code, set())),
-            "note2027": CSAR_2027_UPDATES.get(code, ""),
-        })
+        key = (r[1].strip().lower(), r[2].strip().upper(), _norm_niv(r[3]))
+        mod_pond_map[key] = (
+            to_int(r[5]) if len(r) > 5 else None,
+            to_int(r[6]) if len(r) > 6 else None,
+            to_int(r[7]) if len(r) > 7 else None,
+        )
 
     intervenants = []
     for r in interv_rows[1:]:
@@ -266,27 +406,44 @@ def build_csar_ref() -> dict:
         })
 
     modulateurs = []
-    for r in mod_rows[1:]:
+    for r in mod_ref_2027[1:]:
         if len(r) < 5 or not r[0]:
             continue
+        key = (r[1].strip().lower(), r[2].strip().upper(), _norm_niv(r[3]))
+        pond, maj_ind, maj_coll = mod_pond_map.get(key, (None, None, None))
         modulateurs.append({
             "type": r[0].strip(),
             "variable": r[1].strip(),
             "modalite": r[2].strip(),
             "niveau": r[3].strip(),
             "label": r[4].strip(),
-            "pond": to_int(r[5]) if len(r) > 5 else None,
-            "majInd": to_int(r[6]) if len(r) > 6 else None,
-            "majColl": to_int(r[7]) if len(r) > 7 else None,
+            "pond": pond,
+            "majInd": maj_ind,
+            "majColl": maj_coll,
+        })
+
+    modulateurs_transcodage = []
+    for r in tc_mod_2027[1:]:
+        if not r or not r[0]:
+            continue
+        modulateurs_transcodage.append({
+            "type": r[0].strip(),
+            "csarrCode": r[1].strip() if len(r) > 1 else "",
+            "csarrLabel": r[2].strip() if len(r) > 2 else "",
+            "csarCode": r[3].strip() if len(r) > 3 else "",
+            "csarLabel": r[4].strip() if len(r) > 4 else "",
         })
 
     return {
-        "source": "CSAR_infos.xlsx + transcodage 2026",
+        "source": "v2027_fichier_associe_CSAR.xlsx + CSAR_infos.xlsx + transcodage 2026",
         "deadlineCsarr": "2027-06-27",
         "actsCount": len(acts),
+        "chapters": CSAR_CHAPTERS,
+        "intervenantsList": intervenants_list,
         "acts": acts,
         "intervenants": intervenants,
         "modulateurs": modulateurs,
+        "modulateursTranscodage": modulateurs_transcodage,
     }
 
 
