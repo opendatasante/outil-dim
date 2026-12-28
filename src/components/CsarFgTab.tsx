@@ -32,7 +32,7 @@ import type {
 } from "@/lib/pmsiExtras";
 
 type SubTab = "csar" | "simulator" | "modulateurs";
-type ActTypeFilter = "" | "E" | "S" | "M";
+type ActTypeFilter = "" | "E" | "S" | "M" | "P";
 
 const TYPE_META: Record<string, { label: string; badge: string }> = {
   E: {
@@ -441,6 +441,7 @@ export function CsarFgTab() {
                       ["E", "Éval (E)"],
                       ["S", "Séance (S)"],
                       ["M", "Appar. (M)"],
+                      ["P", "Prép. (P)"],
                     ] as const
                   ).map(([val, lbl]) => (
                     <button
@@ -587,8 +588,13 @@ export function CsarFgTab() {
 
                 return (
                   <div key={act.code} className={`space-y-2.5 p-4 transition-colors ${rowTone}`}>
-                    {/* Header row */}
-                    <div className="flex flex-wrap items-start justify-between gap-2">
+                    {/* Header row (entire row clickable to expand/collapse) */}
+                    <button
+                      type="button"
+                      onClick={() => toggleExpand(act.code)}
+                      aria-expanded={isOpen}
+                      className="flex w-full cursor-pointer flex-wrap items-start justify-between gap-2 rounded-lg text-left transition hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
+                    >
                       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                         <span className={`rounded px-2 py-0.5 font-mono text-xs font-bold ${typeStyle.badge}`}>
                           {act.code}
@@ -667,22 +673,18 @@ export function CsarFgTab() {
                         )}
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => toggleExpand(act.code)}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                      >
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                         {isOpen ? (
                           <>
                             Réduire <ChevronUp className="h-3.5 w-3.5" />
                           </>
                         ) : (
                           <>
-                            Fiche complète <ChevronDown className="h-3.5 w-3.5" />
+                            Détail <ChevronDown className="h-3.5 w-3.5" />
                           </>
                         )}
-                      </button>
-                    </div>
+                      </span>
+                    </button>
 
                     {/* Subtitle meta: chapter + intervenants count + CSARR count */}
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
@@ -952,6 +954,47 @@ export function CsarFgTab() {
       {/* Sub-tab 3: Modulateurs, Modalités, Extensions & Transcodage CSARR -> CSAR */}
       {sub === "modulateurs" && (
         <div className="space-y-4">
+          {/* Notions supprimées (Addendum 2 du Guide CSAR 2027) — replié par défaut */}
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900/70">
+            <button
+              type="button"
+              onClick={() => setShowRemovedNotions((v) => !v)}
+              aria-expanded={showRemovedNotions}
+              className="flex w-full items-center justify-between gap-2 rounded-2xl px-4 py-3 text-left transition hover:bg-slate-100/70 dark:hover:bg-slate-800/40"
+            >
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                <Info className="h-3.5 w-3.5 shrink-0 text-teal-600" />
+                Notions CSARR supprimées dans le CSAR (Guide CSAR 2027, Addendum 2)
+              </h3>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${showRemovedNotions ? "rotate-180" : ""}`}
+              />
+            </button>
+
+            {showRemovedNotions && (
+              <ul className="grid gap-2 border-t border-slate-200/80 p-4 text-xs text-slate-700 dark:border-slate-800 dark:text-slate-300 sm:grid-cols-2">
+                <li className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+                  <strong>Intervenant dédié / non dédié</strong> — Supprimé, laissé à l’appréciation du professionnel.
+                </li>
+                <li className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+                  <strong>Nombre réel de patients</strong> — Remplacé par la modalité collective (<code className="font-mono">0/1</code>).
+                </li>
+                <li className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+                  <strong>Nombre d’intervenants</strong> — Remplacé par la modalité pluri-professionnelle (<code className="font-mono">0/1</code>).
+                </li>
+                <li className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+                  <strong>Étapes appareillage A / B / C</strong> — Seule la mise à disposition (ex-C) est codée (<code className="font-mono">M</code>), 1 fois par appareillage.
+                </li>
+                <li className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+                  <strong>Temporalité des évaluations</strong> — Initiale / intermédiaire / finale disparaissent du libellé (à tracer au dossier).
+                </li>
+                <li className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+                  <strong>Modulateur patient EZ</strong> — Réalisation fractionnée supprimée.
+                </li>
+              </ul>
+            )}
+          </div>
+
           {/* Transcodage modulateurs CSARR -> CSAR */}
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -1052,47 +1095,6 @@ export function CsarFgTab() {
                 </div>
               </div>
             ))}
-          </div>
-
-          {/* Notions supprimées (Addendum 2 du Guide CSAR 2027) — replié par défaut */}
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900/70">
-            <button
-              type="button"
-              onClick={() => setShowRemovedNotions((v) => !v)}
-              aria-expanded={showRemovedNotions}
-              className="flex w-full items-center justify-between gap-2 rounded-2xl px-4 py-3 text-left transition hover:bg-slate-100/70 dark:hover:bg-slate-800/40"
-            >
-              <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                <Info className="h-3.5 w-3.5 shrink-0 text-teal-600" />
-                Notions CSARR supprimées dans le CSAR (Guide CSAR 2027, Addendum 2)
-              </h3>
-              <ChevronDown
-                className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${showRemovedNotions ? "rotate-180" : ""}`}
-              />
-            </button>
-
-            {showRemovedNotions && (
-              <ul className="grid gap-2 border-t border-slate-200/80 p-4 text-xs text-slate-700 dark:border-slate-800 dark:text-slate-300 sm:grid-cols-2">
-                <li className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
-                  <strong>Intervenant dédié / non dédié</strong> — Supprimé, laissé à l’appréciation du professionnel.
-                </li>
-                <li className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
-                  <strong>Nombre réel de patients</strong> — Remplacé par la modalité collective (<code className="font-mono">0/1</code>).
-                </li>
-                <li className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
-                  <strong>Nombre d’intervenants</strong> — Remplacé par la modalité pluri-professionnelle (<code className="font-mono">0/1</code>).
-                </li>
-                <li className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
-                  <strong>Étapes appareillage A / B / C</strong> — Seule la mise à disposition (ex-C) est codée (<code className="font-mono">M</code>), 1 fois par appareillage.
-                </li>
-                <li className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
-                  <strong>Temporalité des évaluations</strong> — Initiale / intermédiaire / finale disparaissent du libellé (à tracer au dossier).
-                </li>
-                <li className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-800/60">
-                  <strong>Modulateur patient EZ</strong> — Réalisation fractionnée supprimée.
-                </li>
-              </ul>
-            )}
           </div>
         </div>
       )}
