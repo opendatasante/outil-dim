@@ -431,22 +431,26 @@ export function CsarFgTab() {
 
               {/* Type d'acte */}
               <div className="space-y-1">
-                <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <span
+                  title="3e lettre du code CSAR (ex. 01E01, 07S01, 09M01) : E = Évaluation (61), S = Séance (75), M = Mise à disposition d’appareillage (6), P = Préparation / suivi de dossier (4)"
+                  className="inline-flex cursor-help items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 underline decoration-dotted underline-offset-2 dark:text-slate-400"
+                >
                   Type d’acte
                 </span>
                 <div className="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
                   {(
                     [
-                      ["", "Tous"],
-                      ["E", "Éval (E)"],
-                      ["S", "Séance (S)"],
-                      ["M", "Appar. (M)"],
-                      ["P", "Prép. (P)"],
+                      ["", "Tous", "Afficher tous les types d’actes CSAR (146 actes)"],
+                      ["E", "Éval (E)", "E — Évaluation : bilans et évaluations (61 actes)"],
+                      ["S", "Séance (S)", "S — Séance : séances de réadaptation (75 actes)"],
+                      ["M", "Appar. (M)", "M — Mise à disposition / adaptation initiale d’appareillage (6 actes, chap. 09)"],
+                      ["P", "Prép. (P)", "P — Préparation / suivi de dossier (4 actes)"],
                     ] as const
-                  ).map(([val, lbl]) => (
+                  ).map(([val, lbl, tip]) => (
                     <button
                       key={val || "all"}
                       type="button"
+                      title={tip}
                       onClick={() => setActType(val)}
                       className={`flex-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition ${
                         actType === val
@@ -658,11 +662,6 @@ export function CsarFgTab() {
                             className="rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-800 dark:bg-purple-950/60 dark:text-purple-300"
                           >
                             2 · Ind. et/ou coll.
-                          </span>
-                        )}
-                        {mods?.pp && (
-                          <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                            Pluri-pro
                           </span>
                         )}
                         {act.exclusions && act.exclusions.length > 0 && (
@@ -1072,7 +1071,18 @@ export function CsarFgTab() {
                       className="rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800/50"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {m.type === "Modalité" && m.variable && (
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                m.variable.toLowerCase().includes("collective")
+                                  ? "bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300"
+                                  : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                              }`}
+                            >
+                              {m.variable}
+                            </span>
+                          )}
                           <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-bold text-teal-700 dark:bg-slate-900 dark:text-teal-300">
                             {m.modalite || "Vide"}
                           </code>
