@@ -157,6 +157,7 @@ export interface GlEvaluationResult {
   reasons: string[];
   isCombined: boolean;
   pediatricWarning: boolean;
+  notApplicable: boolean;
 }
 
 /**
@@ -185,12 +186,18 @@ export function evaluateGlLevel(
   const candidates: string[] = [];
 
   if (aVal === "-" || (rule.combined && (rule.gr === "0109S" || rule.gr === "0109T") && params.age < 18)) {
+    const isUnder18 = params.age < 18;
     return {
       gr: rule.gr,
       level: "A",
-      reasons: ["Âge < 18 ans : oriente vers le groupe pédiatrique (non applicable en règle adulte)."],
+      reasons: [
+        isUnder18
+          ? `Âge < 18 ans (${params.age} ans) : non applicable à ce groupe adulte (oriente vers le groupe pédiatrique P).`
+          : `Âge ≥ 18 ans (${params.age} ans) : non applicable au groupe pédiatrique ${rule.gr} (oriente vers un groupe adulte).`,
+      ],
       isCombined: rule.combined,
-      pediatricWarning: true,
+      pediatricWarning: isUnder18,
+      notApplicable: true,
     };
   }
 
@@ -242,5 +249,6 @@ export function evaluateGlLevel(
     reasons,
     isCombined: rule.combined,
     pediatricWarning: false,
+    notApplicable: false,
   };
 }

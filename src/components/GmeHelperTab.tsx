@@ -347,10 +347,22 @@ export function GmeHelperTab() {
           </div>
 
           {glResult && (
-            <div className="mt-4 rounded-xl border border-teal-200 bg-teal-50/70 p-4 dark:border-teal-800/70 dark:bg-teal-950/40">
+            <div
+              className={`mt-4 rounded-xl border p-4 ${
+                glResult.notApplicable
+                  ? "border-slate-300 bg-slate-100/80 dark:border-slate-700 dark:bg-slate-800/60"
+                  : "border-teal-200 bg-teal-50/70 dark:border-teal-800/70 dark:bg-teal-950/40"
+              }`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="text-xs text-teal-800 dark:text-teal-300">
+                  <div
+                    className={`text-xs ${
+                      glResult.notApplicable
+                        ? "text-slate-600 dark:text-slate-400"
+                        : "text-teal-800 dark:text-teal-300"
+                    }`}
+                  >
                     Dépendance physique : <strong className="font-mono">{phyScore}/16</strong> · Cognitive :{" "}
                     <strong className="font-mono">{cogScore}/8</strong>
                     {glResult.isCombined && (
@@ -358,8 +370,20 @@ export function GmeHelperTab() {
                         Règle combinée âge × phy
                       </span>
                     )}
+                    {glResult.notApplicable && (
+                      <span className="ml-2 inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
+                        <AlertTriangle className="h-3 w-3" />
+                        Non applicable
+                      </span>
+                    )}
                   </div>
-                  <ul className="mt-1.5 space-y-0.5 text-xs text-slate-700 dark:text-slate-200">
+                  <ul
+                    className={`mt-1.5 space-y-0.5 text-xs ${
+                      glResult.notApplicable
+                        ? "text-slate-600 dark:text-slate-300"
+                        : "text-slate-700 dark:text-slate-200"
+                    }`}
+                  >
                     {glResult.reasons.map((r, i) => (
                       <li key={i}>• {r}</li>
                     ))}
@@ -367,10 +391,22 @@ export function GmeHelperTab() {
                 </div>
 
                 <div className="text-right">
-                  <div className="text-[10px] font-semibold uppercase text-teal-700 dark:text-teal-300">
-                    GME estimé (HC)
+                  <div
+                    className={`text-[10px] font-semibold uppercase ${
+                      glResult.notApplicable
+                        ? "text-slate-500 dark:text-slate-400"
+                        : "text-teal-700 dark:text-teal-300"
+                    }`}
+                  >
+                    {glResult.notApplicable ? "GME non applicable" : "GME estimé (HC)"}
                   </div>
-                  <div className="font-mono text-2xl font-bold text-teal-900 dark:text-teal-100">
+                  <div
+                    className={`font-mono text-2xl font-bold ${
+                      glResult.notApplicable
+                        ? "text-slate-400 line-through dark:text-slate-500"
+                        : "text-teal-900 dark:text-teal-100"
+                    }`}
+                  >
                     {previewGme}
                   </div>
                 </div>
