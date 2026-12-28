@@ -20,6 +20,7 @@ import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from
 import {
   classifyHtpGr,
   computeCsarActUnitPoints,
+  computeHcWeekdayDenominator,
   computeOccurrenceCount,
   evaluateActGnSpe,
   getHtpGrBands,
@@ -279,16 +280,18 @@ export function CsarPointsSimulator({ lines, setLines }: CsarPointsSimulatorProp
       if (c.isSpe) totalSpe += c.totalPoints;
       totalOcc += c.occurrences;
     }
-    const safeDays = Math.max(1, stayDays);
+    const denomDays =
+      mode === "hc" ? computeHcWeekdayDenominator(stayDays).days : Math.max(1, stayDays);
     return {
       totalGlob,
       totalSpe,
       totalNonSpe: totalGlob - totalSpe,
-      perDayGlob: totalGlob / safeDays,
-      perDaySpe: totalSpe / safeDays,
+      perDayGlob: totalGlob / denomDays,
+      perDaySpe: totalSpe / denomDays,
+      denomDays,
       totalOcc,
     };
-  }, [computedLines, stayDays]);
+  }, [computedLines, stayDays, mode]);
 
   // Évaluation du GR estimé selon les seuils officiels
   const grEstimate = useMemo(() => {
@@ -703,7 +706,7 @@ export function CsarPointsSimulator({ lines, setLines }: CsarPointsSimulatorProp
           <div className="mt-1 text-xs text-slate-700 dark:text-slate-300">
             Moyenne :{" "}
             <strong className="font-mono">{fmtNum(totals.perDayGlob, 1)}</strong> pts /{" "}
-            {mode === "hc" ? "jour" : "venue"} · {fmtNum(totals.totalOcc, 1)} acte(s)
+            {mode === "hc" ? `j (5j/7 · ${totals.denomDays} j)` : "venue"} · {fmtNum(totals.totalOcc, 1)} acte(s)
           </div>
           {mode === "hc" && currentGr && (currentGr.hcSeuilSejourGlob || currentGr.hcSeuilJourGlob) && (
             <div className="mt-2 text-[11px] text-sky-900 dark:text-sky-200">
@@ -767,7 +770,7 @@ export function CsarPointsSimulator({ lines, setLines }: CsarPointsSimulatorProp
           >
             Moyenne :{" "}
             <strong className="font-mono">{fmtNum(totals.perDaySpe, 1)}</strong> pts /{" "}
-            {mode === "hc" ? "jour" : "venue"}
+            {mode === "hc" ? `j (5j/7 · ${totals.denomDays} j)` : "venue"}
           </div>
           {mode === "htp" && (
             <div className="mt-2 text-[11px] leading-snug text-slate-500 dark:text-slate-400">

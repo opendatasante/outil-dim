@@ -18,9 +18,13 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   computeCsarActUnitPoints,
+  computeHcWeekdayDenominator,
   computeOccurrenceCount,
   evaluateActGnSpe,
   getHtpGrBands,
+  parseIsoDateWeekday,
+  WEEKDAY_OPTIONS,
+  type WeekdayIndex,
 } from "@/lib/csarLogic";
 import {
   DEFAULT_PRESETS,
@@ -82,6 +86,9 @@ export function GmeHelperTab() {
   const [simLines] = useLocalStorage<SimLine[]>(SIM_LINES_KEY, []);
   const [presetStayDays, setPresetStayDays] = useLocalStorage<number>(SIM_STAY_DAYS_KEY, 21);
   const [selectedPresetId, setSelectedPresetId] = useLocalStorage<string>("dim:gme:presetId", "");
+  const [showRefineWeekdays, setShowRefineWeekdays] = useState(false);
+  const [entryDate, setEntryDate] = useState("");
+  const [entryWeekday, setEntryWeekday] = useState<WeekdayIndex | null>(null);
 
   // Erreurs FG (replié par défaut, chargement à la demande)
   const [showFgErrors, setShowFgErrors] = useState(false);
@@ -270,9 +277,9 @@ export function GmeHelperTab() {
       const ev = evaluateActGnSpe(act, selectedGn, l.intervenant, l.coll);
       if (ev.specialized) totalSpe += pts;
     }
-    const safeDays = Math.max(1, presetStayDays);
-    const perDayGlob = totalGlob / safeDays;
-    const perDaySpe = totalSpe / safeDays;
+    const weekdayDenom = computeHcWeekdayDenominator(presetStayDays, entryWeekday);
+    const perDayGlob = totalGlob / weekdayDenom.days;
+    const perDaySpe = totalSpe / weekdayDenom.days;
 
     const speSejourOk =
       currentGrRow.hcSeuilSejourSpe === null || totalSpe >= currentGrRow.hcSeuilSejourSpe;
@@ -302,6 +309,7 @@ export function GmeHelperTab() {
       totalSpe,
       perDayGlob,
       perDaySpe,
+      weekdayDenom,
       grLetter: grLetterEst,
       grLabel: grLabelEst,
       ruleAvailable: Boolean(matchedRule),
@@ -312,6 +320,7 @@ export function GmeHelperTab() {
     allCsarActs.length,
     csarActMap,
     presetStayDays,
+    entryWeekday,
     selectedGn,
     availableGlRules,
   ]);
@@ -453,6 +462,9 @@ export function GmeHelperTab() {
                     <strong>{currentGrRow.hcPed ? "Oui" : "Non"}</strong>
                   </li>
                 </ul>
+                <p className="mt-1.5 border-t border-slate-200/80 pt-1.5 text-[11px] leading-snug text-slate-500 dark:border-slate-700/80 dark:text-slate-400">
+                  Score R / j = actes ÷ jours de présence lun–ven (déf. 5j/7 ; actes du week-end inclus au numérateur).
+                </p>
               </div>
 
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs dark:border-slate-700 dark:bg-slate-800/40">
@@ -669,32 +681,120 @@ export function GmeHelperTab() {
               </label>
 
               {selectedPresetId && (
-                <label className="text-slate-700 dark:text-slate-300">
-                  <span className="font-semibold">Durée séjour (j)</span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={365}
-                    value={presetStayDays}
-                    onChange={(e) => setPresetStayDays(Math.max(1, Number(e.target.value) || 1))}
-                    className="mt-1 block w-20 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  />
-                </label>
+                <>
+                  <label className="text-slate-700 dark:text-slate-300">
+                    <span className="font-semibold">Durée séjour (j)</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={365}
+                      value={presetStayDays}
+                      onChange={(e) => setPresetStayDays(Math.max(1, Number(e.target.value) || 1))}
+                      className="mt-1 block w-20 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    aria-expanded={showRefineWeekdays}
+                    onClick={() => setShowRefineWeekdays((v) => !v)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                      entryWeekday !== null || showRefineWeekdays
+                        ? "border-teal-300 bg-teal-50 text-teal-800 dark:border-teal-700 dark:bg-teal-950/60 dark:text-teal-200"
+                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                    }`}
+                  >
+                    <CalendarClock className="h-3.5 w-3.5" />
+                    {entryWeekday !== null
+                      ? `Entrée : ${WEEKDAY_OPTIONS.find((w) => w.value === entryWeekday)?.short}`
+                      : "Affiner lun–ven"}
+                  </button>
+                </>
               )}
             </div>
 
+            {selectedPresetId && showRefineWeekdays && (
+              <div className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200/80 bg-white p-2.5 text-[11px] dark:border-slate-700/80 dark:bg-slate-900/70">
+                <label className="text-slate-700 dark:text-slate-300">
+                  <span className="block font-semibold">Date d’entrée (optionnel)</span>
+                  <input
+                    type="date"
+                    aria-label="Date d’entrée"
+                    value={entryDate}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setEntryDate(val);
+                      setEntryWeekday(val ? parseIsoDateWeekday(val) : null);
+                    }}
+                    className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[11px] text-slate-900 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </label>
+                <div className="space-y-1">
+                  <span className="block font-semibold text-slate-700 dark:text-slate-300">
+                    ou jour d’entrée
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {WEEKDAY_OPTIONS.map((w) => {
+                      const active = entryWeekday === w.value;
+                      return (
+                        <button
+                          key={w.value}
+                          type="button"
+                          onClick={() => {
+                            setEntryDate("");
+                            setEntryWeekday(w.value);
+                          }}
+                          className={`rounded-md border px-2 py-1 font-semibold transition ${
+                            active
+                              ? "border-teal-500 bg-teal-600 text-white dark:bg-teal-500 dark:text-slate-950"
+                              : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                          }`}
+                        >
+                          {w.short}
+                        </button>
+                      );
+                    })}
+                    {entryWeekday !== null && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEntryDate("");
+                          setEntryWeekday(null);
+                        }}
+                        className="rounded-md border border-slate-200 bg-white px-2 py-1 text-slate-500 hover:text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+                      >
+                        Déf. 5j/7
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {presetEstimate && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-2 text-[11px] dark:border-slate-700/80">
-                <div className="text-slate-700 dark:text-slate-300">
-                  Global :{" "}
-                  <strong className="font-mono text-sky-700 dark:text-sky-300">
-                    {Math.round(presetEstimate.totalGlob)} pts
-                  </strong>{" "}
-                  ({presetEstimate.perDayGlob.toFixed(1)}/j) · Spé. GN {selectedGn} :{" "}
-                  <strong className="font-mono text-emerald-700 dark:text-emerald-300">
-                    {Math.round(presetEstimate.totalSpe)} pts
-                  </strong>{" "}
-                  ({presetEstimate.perDaySpe.toFixed(1)}/j)
+                <div className="space-y-0.5 text-slate-700 dark:text-slate-300">
+                  <div>
+                    Global :{" "}
+                    <strong className="font-mono text-sky-700 dark:text-sky-300">
+                      {Math.round(presetEstimate.totalGlob)} pts
+                    </strong>{" "}
+                    ({presetEstimate.perDayGlob.toFixed(1)}/j) · Spé. GN {selectedGn} :{" "}
+                    <strong className="font-mono text-emerald-700 dark:text-emerald-300">
+                      {Math.round(presetEstimate.totalSpe)} pts
+                    </strong>{" "}
+                    ({presetEstimate.perDaySpe.toFixed(1)}/j)
+                  </div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                    {presetEstimate.weekdayDenom.usedWeekendFallback
+                      ? `Base : ${presetEstimate.weekdayDenom.days} j week-end (repli ATIH — 0 j lun–ven)`
+                      : presetEstimate.weekdayDenom.isExact
+                        ? `Base exacte : ${presetEstimate.weekdayDenom.days} j lun–ven (${
+                            entryDate
+                              ? `entrée ${entryDate.split("-").reverse().join("/")}`
+                              : `entrée ${WEEKDAY_OPTIONS.find((w) => w.value === entryWeekday)?.label.toLowerCase()}`
+                          })`
+                        : `Base estimée : ${presetEstimate.weekdayDenom.days} j lun–ven (5j/7)`}
+                  </div>
                 </div>
                 <span
                   className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-bold ${

@@ -129,6 +129,74 @@ export function computeOccurrenceCount(
   return q;
 }
 
+export type WeekdayIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+export const WEEKDAY_OPTIONS: Array<{ value: WeekdayIndex; short: string; label: string }> = [
+  { value: 1, short: "Lun", label: "Lundi" },
+  { value: 2, short: "Mar", label: "Mardi" },
+  { value: 3, short: "Mer", label: "Mercredi" },
+  { value: 4, short: "Jeu", label: "Jeudi" },
+  { value: 5, short: "Ven", label: "Vendredi" },
+  { value: 6, short: "Sam", label: "Samedi" },
+  { value: 0, short: "Dim", label: "Dimanche" },
+];
+
+export function parseIsoDateWeekday(isoDate: string): WeekdayIndex | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const dt = new Date(year, month - 1, day);
+  if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) {
+    return null;
+  }
+  return dt.getDay() as WeekdayIndex;
+}
+
+export interface HcWeekdayDenominatorResult {
+  days: number;
+  isExact: boolean;
+  usedWeekendFallback: boolean;
+}
+
+/**
+ * Calcule le dénominateur officiel ATIH en HC (nb de jours de présence du lundi au vendredi).
+ * - Sans jour d'entrée : estimation par défaut 5/7 arrondie (exacte pour tout multiple de 7 j).
+ * - Avec jour d'entrée (0=dim .. 6=sam) : compte exact des jours lun–ven.
+ *   Si 0 jour lun–ven (séjour strictement samedi/dimanche), repli ATIH sur les jours de week-end.
+ */
+export function computeHcWeekdayDenominator(
+  stayDays: number,
+  entryWeekday: WeekdayIndex | null = null,
+): HcWeekdayDenominatorResult {
+  const safeDays = Math.max(1, Math.round(Number.isFinite(stayDays) ? stayDays : 1));
+  if (entryWeekday === null) {
+    return {
+      days: Math.max(1, Math.round((safeDays * 5) / 7)),
+      isExact: false,
+      usedWeekendFallback: false,
+    };
+  }
+  let weekdays = 0;
+  for (let i = 0; i < safeDays; i++) {
+    const dow = (entryWeekday + i) % 7;
+    if (dow >= 1 && dow <= 5) weekdays++;
+  }
+  if (weekdays === 0) {
+    return {
+      days: safeDays,
+      isExact: true,
+      usedWeekendFallback: true,
+    };
+  }
+  return {
+    days: weekdays,
+    isExact: true,
+    usedWeekendFallback: false,
+  };
+}
+
 export function evaluateActGnSpe(
   act: { gnSpe: string[]; gnSpeRules?: CsarGnSpeRule[] },
   gn: string,

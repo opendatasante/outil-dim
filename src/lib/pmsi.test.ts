@@ -32,7 +32,12 @@ import {
   parseGmeBreakdown,
 } from "./smrCompare";
 import { buildSimLineFromAct } from "./csarPresets";
-import { classifyHtpGr, getHtpGrBands } from "./csarLogic";
+import {
+  classifyHtpGr,
+  computeHcWeekdayDenominator,
+  getHtpGrBands,
+  parseIsoDateWeekday,
+} from "./csarLogic";
 
 const HTP_ROW: GmtRow = {
   gmt: "0004",
@@ -520,4 +525,35 @@ test("HTP GR bands and classifier follow official ATIH boundaries (K < bas <= J 
   assert.equal(getHtpGrBands(indiff0106).length, 1);
   assert.equal(getHtpGrBands(indiff0106)[0].code, "L");
   assert.equal(classifyHtpGr(indiff0106, 200).code, "L");
+});
+
+test("HC Monday-Friday denominator handles default 5/7, exact entry weekdays, and weekend-only fallback", () => {
+  // Default 5/7 estimate (exact for multiples of 7)
+  assert.deepEqual(computeHcWeekdayDenominator(1), { days: 1, isExact: false, usedWeekendFallback: false });
+  assert.deepEqual(computeHcWeekdayDenominator(7), { days: 5, isExact: false, usedWeekendFallback: false });
+  assert.deepEqual(computeHcWeekdayDenominator(10), { days: 7, isExact: false, usedWeekendFallback: false });
+  assert.deepEqual(computeHcWeekdayDenominator(21), { days: 15, isExact: false, usedWeekendFallback: false });
+  assert.deepEqual(computeHcWeekdayDenominator(28), { days: 20, isExact: false, usedWeekendFallback: false });
+  assert.deepEqual(computeHcWeekdayDenominator(60), { days: 43, isExact: false, usedWeekendFallback: false });
+
+  // Exact count by entry weekday
+  assert.deepEqual(computeHcWeekdayDenominator(10, 1), { days: 8, isExact: true, usedWeekendFallback: false }); // Mon entry
+  assert.deepEqual(computeHcWeekdayDenominator(10, 6), { days: 6, isExact: true, usedWeekendFallback: false }); // Sat entry
+  assert.deepEqual(computeHcWeekdayDenominator(10, 3), { days: 8, isExact: true, usedWeekendFallback: false }); // Wed entry
+
+  // Multiples of 7 are invariant across all entry weekdays
+  for (let dow = 0; dow <= 6; dow++) {
+    assert.equal(computeHcWeekdayDenominator(21, dow as 0 | 1 | 2 | 3 | 4 | 5 | 6).days, 15);
+  }
+
+  // Weekend-only stay falls back to weekend presence days (ATIH rule)
+  assert.deepEqual(computeHcWeekdayDenominator(1, 6), { days: 1, isExact: true, usedWeekendFallback: true });
+  assert.deepEqual(computeHcWeekdayDenominator(2, 6), { days: 2, isExact: true, usedWeekendFallback: true });
+  assert.deepEqual(computeHcWeekdayDenominator(1, 0), { days: 1, isExact: true, usedWeekendFallback: true });
+
+  // ISO date parsing without timezone drift
+  assert.equal(parseIsoDateWeekday("2026-01-05"), 1); // Monday
+  assert.equal(parseIsoDateWeekday("2026-01-10"), 6); // Saturday
+  assert.equal(parseIsoDateWeekday("2026-02-30"), null); // Invalid date
+  assert.equal(parseIsoDateWeekday("not-a-date"), null);
 });
