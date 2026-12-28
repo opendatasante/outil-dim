@@ -4,7 +4,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Outil DIM · Référentiels & PMSI SMR 2026",
+  title: "Outil DIM",
   description:
     "Outil d'aide au codage pour médecins DIM : référentiels, arborescence ClaML, règles MCO/HAD, SMR, PSY et vérificateur d'exclusions CMA.",
 };
