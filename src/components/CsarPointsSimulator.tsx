@@ -27,73 +27,20 @@ import {
   type CsarLieuMod,
   type CsarTimeMod,
 } from "@/lib/csarLogic";
+import {
+  DEFAULT_PRESETS,
+  SIM_ACTIVE_PRESET_KEY,
+  SIM_GN_KEY,
+  SIM_LINES_KEY,
+  SIM_MODE_KEY,
+  SIM_PRESETS_KEY,
+  SIM_STAY_DAYS_KEY,
+  type SimLine,
+  type SimPreset,
+} from "@/lib/csarPresets";
 import { normSearch } from "@/lib/normalize";
 import type { CsarAct, CsarIntervenantRef, GrThresholdRow } from "@/lib/pmsiExtras";
 import { useLocalStorage } from "@/lib/useLocalStorage";
-
-interface SimLine {
-  id: string;
-  code: string;
-  intervenant: string;
-  coll: "0" | "1";
-  timeMod: CsarTimeMod;
-  lieuMod: CsarLieuMod;
-  qty: number;
-  freq: CsarFreq;
-}
-
-interface SimPreset {
-  id: string;
-  name: string;
-  mode: "hc" | "htp";
-  stayDays: number;
-  selectedGn: string;
-  lines: Omit<SimLine, "id">[];
-}
-
-const DEFAULT_PRESETS: SimPreset[] = [
-  {
-    id: "preset-avc",
-    name: "AVC · 21 j",
-    mode: "hc",
-    stayDays: 21,
-    selectedGn: "0147",
-    lines: [
-      { code: "07E04", intervenant: "22", coll: "0", timeMod: "", lieuMod: "", qty: 1, freq: "total" },
-      { code: "07S06", intervenant: "22", coll: "0", timeMod: "T1", lieuMod: "", qty: 5, freq: "week" },
-      { code: "01E01", intervenant: "24", coll: "0", timeMod: "", lieuMod: "", qty: 1, freq: "total" },
-      { code: "11S01", intervenant: "27", coll: "0", timeMod: "", lieuMod: "", qty: 3, freq: "week" },
-      { code: "07S08", intervenant: "70", coll: "1", timeMod: "", lieuMod: "", qty: 2, freq: "week" },
-    ],
-  },
-  {
-    id: "preset-ortho",
-    name: "Ortho hanche · 21 j",
-    mode: "hc",
-    stayDays: 21,
-    selectedGn: "0840",
-    lines: [
-      { code: "07E03", intervenant: "22", coll: "0", timeMod: "", lieuMod: "", qty: 1, freq: "total" },
-      { code: "07S03", intervenant: "22", coll: "0", timeMod: "T0", lieuMod: "", qty: 5, freq: "week" },
-      { code: "07S07", intervenant: "22", coll: "0", timeMod: "", lieuMod: "", qty: 5, freq: "week" },
-      { code: "11S01", intervenant: "27", coll: "0", timeMod: "", lieuMod: "", qty: 2, freq: "week" },
-    ],
-  },
-  {
-    id: "preset-neuro",
-    name: "Neuro · 28 j",
-    mode: "hc",
-    stayDays: 28,
-    selectedGn: "0109",
-    lines: [
-      { code: "07E04", intervenant: "22", coll: "0", timeMod: "", lieuMod: "", qty: 1, freq: "total" },
-      { code: "07S06", intervenant: "22", coll: "0", timeMod: "T1", lieuMod: "", qty: 5, freq: "week" },
-      { code: "01E01", intervenant: "33", coll: "0", timeMod: "", lieuMod: "", qty: 1, freq: "total" },
-      { code: "01S01", intervenant: "24", coll: "0", timeMod: "", lieuMod: "", qty: 3, freq: "week" },
-      { code: "11S01", intervenant: "27", coll: "0", timeMod: "", lieuMod: "", qty: 3, freq: "week" },
-    ],
-  },
-];
 
 function makeId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -113,20 +60,17 @@ export function CsarPointsSimulator() {
   const [loading, setLoading] = useState(true);
 
   // Paramètres globaux du séjour (persistés dans localStorage)
-  const [mode, setMode] = useLocalStorage<"hc" | "htp">("dim:csar:sim:mode", "hc");
-  const [stayDays, setStayDays] = useLocalStorage<number>("dim:csar:sim:stayDays", 21);
-  const [selectedGn, setSelectedGn] = useLocalStorage<string>("dim:csar:sim:gn", "0147");
+  const [mode, setMode] = useLocalStorage<"hc" | "htp">(SIM_MODE_KEY, "hc");
+  const [stayDays, setStayDays] = useLocalStorage<number>(SIM_STAY_DAYS_KEY, 21);
+  const [selectedGn, setSelectedGn] = useLocalStorage<string>(SIM_GN_KEY, "0147");
   const [showGuide, setShowGuide] = useState(false);
 
   // Lignes persistées + presets utilisateur
   const [actSearch, setActSearch] = useState("");
-  const [lines, setLines] = useLocalStorage<SimLine[]>("dim:csar:sim:lines", []);
-  const [presets, setPresets] = useLocalStorage<SimPreset[]>(
-    "dim:csar:sim:presets",
-    DEFAULT_PRESETS,
-  );
+  const [lines, setLines] = useLocalStorage<SimLine[]>(SIM_LINES_KEY, []);
+  const [presets, setPresets] = useLocalStorage<SimPreset[]>(SIM_PRESETS_KEY, DEFAULT_PRESETS);
   const [activePresetId, setActivePresetId] = useLocalStorage<string | null>(
-    "dim:csar:sim:activePreset",
+    SIM_ACTIVE_PRESET_KEY,
     null,
   );
   const [newPresetName, setNewPresetName] = useState("");

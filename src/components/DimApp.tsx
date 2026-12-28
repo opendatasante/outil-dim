@@ -23,7 +23,8 @@ import { normCode } from "@/lib/normalize";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import type { ChapterNode, CimDetail, CimSearchRow, CimStats } from "@/lib/types";
 
-type TabKey = "search" | "tree" | "cma" | "gme" | "csar" | "eco";
+type TabKey = "cim" | "gme" | "csar" | "search" | "tree" | "cma" | "eco";
+type CimSubTab = "search" | "tree" | "cma";
 
 export function DimApp({
   initialStats,
@@ -32,7 +33,8 @@ export function DimApp({
   initialStats: CimStats;
   initialChapters: ChapterNode[];
 }) {
-  const [tab, setTab] = useLocalStorage<TabKey>("dim:tab", "search");
+  const [tab, setTab] = useLocalStorage<TabKey>("dim:tab", "cim");
+  const [cimSub, setCimSub] = useLocalStorage<CimSubTab>("dim:cim:subtab", "search");
   const [q, setQ] = useState("");
   const [ssrFilter, setSsrFilter] = useLocalStorage("dim:search:ssr", "");
   const [mcoFilter, setMcoFilter] = useLocalStorage("dim:search:mco", "");
@@ -123,7 +125,8 @@ export function DimApp({
 
       const clean = normCode(rawCode);
       setSelectedCode(clean);
-      setTab("search");
+      setTab("cim");
+      setCimSub("search");
       setLoadingDetail(true);
       try {
         const res = await fetch(`/api/codes/${encodeURIComponent(clean)}`, {
@@ -144,7 +147,7 @@ export function DimApp({
         }
       }
     },
-    [setTab],
+    [setTab, setCimSub],
   );
 
   const openCodeModal = useCallback(async (rawCode: string) => {
@@ -199,7 +202,8 @@ export function DimApp({
       });
     }
     setModalOpen(false);
-    setTab("cma");
+    setTab("cim");
+    setCimSub("cma");
   };
 
   const resetFilters = () => {
@@ -248,14 +252,17 @@ export function DimApp({
             <nav className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
               {(
                 [
-                  ["search", "Recherche", Search],
-                  ["tree", "CIM-10", FolderTree],
-                  ["cma", "Vérificateur CMA", ShieldCheck],
+                  ["cim", "CIM-10", Search],
                   ["gme", "GME / GMT", Euro],
                   ["csar", "CSAR(R)", ArrowRightLeft],
                 ] as const
               ).map(([key, label, Icon]) => {
-                const active = tab === key || (key === "gme" && tab === "eco");
+                const active =
+                  key === "cim"
+                    ? tab === "cim" || tab === "search" || tab === "tree" || tab === "cma"
+                    : key === "gme"
+                      ? tab === "gme" || tab === "eco"
+                      : tab === key;
                 return (
                   <button
                     key={key}
@@ -277,7 +284,39 @@ export function DimApp({
       </header>
 
       <main className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6">
-        {tab === "search" && (
+        {(tab === "cim" || tab === "search" || tab === "tree" || tab === "cma") && (
+          <div className="space-y-4">
+            {/* Sub-navigation CIM-10 */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+                {(
+                  [
+                    ["search", "Recherche", Search],
+                    ["tree", "Arborescence", FolderTree],
+                    ["cma", "Vérificateur CMA", ShieldCheck],
+                  ] as const
+                ).map(([key, label, Icon]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      setTab("cim");
+                      setCimSub(key);
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      cimSub === key
+                        ? "bg-white text-teal-700 shadow-xs dark:bg-slate-900 dark:text-teal-300"
+                        : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+        {cimSub === "search" && (
           <div className="space-y-4">
             {/* Search & Filters Card */}
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -499,14 +538,14 @@ export function DimApp({
           </div>
         )}
 
-        {tab === "tree" && (
+        {cimSub === "tree" && (
           <ChapterBrowser
             chapters={initialChapters}
             onSelectCategory={(norm) => void openCodeModal(norm)}
           />
         )}
 
-        {tab === "cma" && (
+        {cimSub === "cma" && (
           <CmaChecker
             mmp={cmaMmp}
             ae={cmaAe}
@@ -516,6 +555,8 @@ export function DimApp({
             onChangeDasText={setCmaDasText}
             onSelectCode={(c) => void openCodeModal(c)}
           />
+        )}
+          </div>
         )}
 
         {(tab === "gme" || tab === "eco") && <SmrGmeTab />}

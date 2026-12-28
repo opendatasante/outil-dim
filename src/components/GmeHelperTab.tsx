@@ -16,7 +16,19 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { evaluateActGnSpe } from "@/lib/csarLogic";
+import {
+  computeCsarActUnitPoints,
+  computeOccurrenceCount,
+  evaluateActGnSpe,
+} from "@/lib/csarLogic";
+import {
+  DEFAULT_PRESETS,
+  SIM_LINES_KEY,
+  SIM_PRESETS_KEY,
+  SIM_STAY_DAYS_KEY,
+  type SimLine,
+  type SimPreset,
+} from "@/lib/csarPresets";
 import { normSearch } from "@/lib/normalize";
 import type {
   CsarAct,
@@ -27,6 +39,7 @@ import type {
   GrThresholdRow,
 } from "@/lib/pmsiExtras";
 import { evaluateGlLevel } from "@/lib/pmsiLogic";
+import { useLocalStorage } from "@/lib/useLocalStorage";
 
 interface GmePayload {
   gnTests: GnTestRow[];
@@ -61,6 +74,13 @@ export function GmeHelperTab() {
   const [relation, setRelation] = useState(2);
   const [postChir, setPostChir] = useState(false);
   const [hasCma, setHasCma] = useState(false);
+
+  // Estimation automatique du GR via presets CSAR du Simulateur
+  const [allCsarActs, setAllCsarActs] = useState<CsarAct[]>([]);
+  const [presets] = useLocalStorage<SimPreset[]>(SIM_PRESETS_KEY, DEFAULT_PRESETS);
+  const [simLines] = useLocalStorage<SimLine[]>(SIM_LINES_KEY, []);
+  const [presetStayDays, setPresetStayDays] = useLocalStorage<number>(SIM_STAY_DAYS_KEY, 21);
+  const [selectedPresetId, setSelectedPresetId] = useLocalStorage<string>("dim:gme:presetId", "");
 
   // Erreurs FG (replié par défaut, chargement à la demande)
   const [showFgErrors, setShowFgErrors] = useState(false);
@@ -113,6 +133,19 @@ export function GmeHelperTab() {
       })
       .finally(() => {
         if (active) setLoading(false);
+      });
+    fetch("/api/csar?refs=1")
+      .then((r) => r.json())
+      .then((json: { results?: CsarAct[]; intervenantsList?: CsarIntervenantRef[] }) => {
+        if (!active) return;
+        setAllCsarActs(json.results || []);
+        if (json.intervenantsList) {
+          speRefsLoadedRef.current = true;
+          setIntervenantsList(json.intervenantsList);
+        }
+      })
+      .catch(() => {
+        // ignore
       });
     return () => {
       active = false;
@@ -200,13 +233,98 @@ export function GmeHelperTab() {
     [data, selectedGn],
   );
 
+  const csarActMap = useMemo(() => {
+    const m: Record<string, CsarAct> = {};
+    for (const a of allCsarActs) m[a.code] = a;
+    return m;
+  }, [allCsarActs]);
+
+  const activePresetLines = useMemo(() => {
+    if (!selectedPresetId) return null;
+    if (selectedPresetId === "__current__") {
+      return simLines.length > 0 ? simLines : null;
+    }
+    const found = presets.find((p) => p.id === selectedPresetId);
+    return found ? found.lines : null;
+  }, [selectedPresetId, simLines, presets]);
+
+  const presetEstimate = useMemo(() => {
+    if (!activePresetLines || !currentGrRow || allCsarActs.length === 0) return null;
+    let totalGlob = 0;
+    let totalSpe = 0;
+    for (const l of activePresetLines) {
+      const act = csarActMap[l.code];
+      if (!act) continue;
+      const calc = computeCsarActUnitPoints({
+        ponderations: act.ponderations,
+        coll: l.coll,
+        intervenant: l.intervenant,
+        timeMod: l.timeMod,
+        lieuMod: l.lieuMod,
+        modsFlags: act.mods,
+      });
+      const occ = computeOccurrenceCount(l.freq, l.qty, presetStayDays);
+      const pts = calc.totalUnit * occ;
+      totalGlob += pts;
+      const ev = evaluateActGnSpe(act, selectedGn, l.intervenant, l.coll);
+      if (ev.specialized) totalSpe += pts;
+    }
+    const safeDays = Math.max(1, presetStayDays);
+    const perDayGlob = totalGlob / safeDays;
+    const perDaySpe = totalSpe / safeDays;
+
+    const speSejourOk =
+      currentGrRow.hcSeuilSejourSpe === null || totalSpe >= currentGrRow.hcSeuilSejourSpe;
+    const speJourOk =
+      currentGrRow.hcSeuilJourSpe === null || perDaySpe >= currentGrRow.hcSeuilJourSpe;
+    const globSejourOk =
+      currentGrRow.hcSeuilSejourGlob === null || totalGlob >= currentGrRow.hcSeuilSejourGlob;
+    const globJourOk =
+      currentGrRow.hcSeuilJourGlob === null || perDayGlob >= currentGrRow.hcSeuilJourGlob;
+
+    const qualifiesSpe = currentGrRow.hcSpe && speSejourOk && speJourOk;
+    const qualifiesGlob = currentGrRow.hcGlob && globSejourOk && globJourOk;
+
+    let grLetterEst = "U";
+    let grLabelEst = "Autres (U)";
+    if (qualifiesSpe) {
+      grLetterEst = "S";
+      grLabelEst = "Spécialisé (S)";
+    } else if (qualifiesGlob) {
+      grLetterEst = "T";
+      grLabelEst = "Global (T)";
+    }
+
+    const matchedRule = availableGlRules.find((r) => r.gr === `${selectedGn}${grLetterEst}`);
+    return {
+      totalGlob,
+      totalSpe,
+      perDayGlob,
+      perDaySpe,
+      grLetter: grLetterEst,
+      grLabel: grLabelEst,
+      ruleAvailable: Boolean(matchedRule),
+    };
+  }, [
+    activePresetLines,
+    currentGrRow,
+    allCsarActs.length,
+    csarActMap,
+    presetStayDays,
+    selectedGn,
+    availableGlRules,
+  ]);
+
+  const effectiveGrLetter =
+    presetEstimate && presetEstimate.ruleAvailable ? presetEstimate.grLetter : grLetter;
+
   const activeGlRule = useMemo(() => {
     if (!availableGlRules.length) return null;
     return (
-      availableGlRules.find((r) => r.gr === `${selectedGn}${grLetter}`) ||
+      availableGlRules.find((r) => r.gr === `${selectedGn}${effectiveGrLetter}`) ||
       availableGlRules[0]
     );
-  }, [availableGlRules, selectedGn, grLetter]);
+  }, [availableGlRules, selectedGn, effectiveGrLetter]);
 
   const phyScore = habillage + deplacement + alimentation + continence;
   const cogScore = comportement + relation;
@@ -387,7 +505,10 @@ export function GmeHelperTab() {
                     <button
                       key={r.gr}
                       type="button"
-                      onClick={() => setGrLetter(letter)}
+                      onClick={() => {
+                        setSelectedPresetId("");
+                        setGrLetter(letter);
+                      }}
                       className={`rounded-md px-2.5 py-1 font-mono transition ${active
                         ? "bg-white text-teal-700 shadow-xs dark:bg-slate-900 dark:text-teal-300"
                         : "text-slate-600 dark:text-slate-300"
@@ -457,6 +578,91 @@ export function GmeHelperTab() {
                 CMA active (niv. 2)
               </label>
             </div>
+          </div>
+
+          {/* Estimation automatique du GR via preset CSAR */}
+          <div className="mt-4 space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs dark:border-slate-700/80 dark:bg-slate-800/40">
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="min-w-[220px] flex-1 text-slate-700 dark:text-slate-300">
+                <span className="inline-flex items-center gap-1 font-semibold">
+                  <Sparkles className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+                  Estimer le GR avec un preset CSAR (optionnel)
+                </span>
+                <select
+                  value={selectedPresetId}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSelectedPresetId(val);
+                    const found = presets.find((p) => p.id === val);
+                    if (found) setPresetStayDays(found.stayDays);
+                  }}
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                >
+                  <option value="" className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+                    Aucun (choix manuel {availableGlRules.map((r) => r.gr.slice(4)).join(" / ") || "S / T / U"})
+                  </option>
+                  {simLines.length > 0 && (
+                    <option
+                      value="__current__"
+                      className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                    >
+                      Simulation en cours ({simLines.length} acte(s))
+                    </option>
+                  )}
+                  {presets.map((p) => (
+                    <option
+                      key={p.id}
+                      value={p.id}
+                      className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                    >
+                      {p.name} ({p.lines.length} acte(s) · déf. {p.stayDays} j)
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {selectedPresetId && (
+                <label className="text-slate-700 dark:text-slate-300">
+                  <span className="font-semibold">Durée séjour (j)</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={365}
+                    value={presetStayDays}
+                    onChange={(e) => setPresetStayDays(Math.max(1, Number(e.target.value) || 1))}
+                    className="mt-1 block w-20 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </label>
+              )}
+            </div>
+
+            {presetEstimate && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-2 text-[11px] dark:border-slate-700/80">
+                <div className="text-slate-700 dark:text-slate-300">
+                  Global :{" "}
+                  <strong className="font-mono text-sky-700 dark:text-sky-300">
+                    {Math.round(presetEstimate.totalGlob)} pts
+                  </strong>{" "}
+                  ({presetEstimate.perDayGlob.toFixed(1)}/j) · Spé. GN {selectedGn} :{" "}
+                  <strong className="font-mono text-emerald-700 dark:text-emerald-300">
+                    {Math.round(presetEstimate.totalSpe)} pts
+                  </strong>{" "}
+                  ({presetEstimate.perDaySpe.toFixed(1)}/j)
+                </div>
+                <span
+                  className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-bold ${
+                    presetEstimate.grLetter === "S"
+                      ? "bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950"
+                      : presetEstimate.grLetter === "T"
+                        ? "bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950"
+                        : "bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-100"
+                  }`}
+                >
+                  GR estimé : {selectedGn}
+                  {presetEstimate.grLetter} · {presetEstimate.grLabel}
+                </span>
+              </div>
+            )}
           </div>
 
           {glResult && (
