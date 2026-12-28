@@ -14,6 +14,7 @@ import {
   RotateCcw,
   Search,
   SlidersHorizontal,
+  Sparkles,
   Users,
   X,
 } from "lucide-react";
@@ -21,6 +22,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   CsarAct,
   CsarChapter,
+  CsarGnRef,
   CsarIntervenantRef,
   CsarModTranscode,
   CsarModulateurRef,
@@ -64,13 +66,16 @@ export function CsarFgTab() {
   const [chapter, setChapter] = useState("");
   const [actType, setActType] = useState<ActTypeFilter>("");
   const [intervenant, setIntervenant] = useState("");
-  const [onlyColl, setOnlyColl] = useState(false);
+  const [collFilter, setCollFilter] = useState<"" | "0" | "1" | "2">("");
+  const [gnFilter, setGnFilter] = useState("");
+  const [onlySpe, setOnlySpe] = useState(false);
   const [onlyExcl, setOnlyExcl] = useState(false);
   const [only2027, setOnly2027] = useState(false);
 
   // Données
   const [csarRows, setCsarRows] = useState<CsarAct[]>([]);
   const [csarTotal, setCsarTotal] = useState(0);
+  const [speMatchCount, setSpeMatchCount] = useState(0);
   const [actsCount, setActsCount] = useState(146);
   const [updates2027Count, setUpdates2027Count] = useState(7);
   const [exclusionsCount, setExclusionsCount] = useState(10);
@@ -80,6 +85,7 @@ export function CsarFgTab() {
   // Référentiels chargés une fois
   const [chapters, setChapters] = useState<CsarChapter[]>([]);
   const [intervenantsList, setIntervenantsList] = useState<CsarIntervenantRef[]>([]);
+  const [gnList, setGnList] = useState<CsarGnRef[]>([]);
   const [modulateurs, setModulateurs] = useState<CsarModulateurRef[]>([]);
   const [modulateursTranscodage, setModulateursTranscodage] = useState<CsarModTranscode[]>([]);
   const csarAbortRef = useRef<AbortController | null>(null);
@@ -98,7 +104,9 @@ export function CsarFgTab() {
       if (chapter) sp.set("chapter", chapter);
       if (actType) sp.set("type", actType);
       if (intervenant) sp.set("intervenant", intervenant);
-      if (onlyColl) sp.set("coll", "1");
+      if (collFilter) sp.set("coll", collFilter);
+      if (gnFilter) sp.set("gn", gnFilter);
+      if (gnFilter && onlySpe) sp.set("onlySpe", "1");
       if (onlyExcl) sp.set("exclusions", "1");
       if (only2027) sp.set("only2027", "1");
       if (withRefs) sp.set("refs", "1");
@@ -107,11 +115,13 @@ export function CsarFgTab() {
       const data = await res.json();
       setCsarRows(data.results || []);
       setCsarTotal(data.total || 0);
+      setSpeMatchCount(typeof data.speMatchCount === "number" ? data.speMatchCount : 0);
       if (typeof data.actsCount === "number") setActsCount(data.actsCount);
       if (typeof data.updates2027Count === "number") setUpdates2027Count(data.updates2027Count);
       if (typeof data.exclusionsCount === "number") setExclusionsCount(data.exclusionsCount);
       if (data.chapters) setChapters(data.chapters);
       if (data.intervenantsList) setIntervenantsList(data.intervenantsList);
+      if (data.gnList) setGnList(data.gnList);
       if (data.modulateurs) setModulateurs(data.modulateurs);
       if (data.modulateursTranscodage) setModulateursTranscodage(data.modulateursTranscodage);
     } catch {
@@ -119,7 +129,7 @@ export function CsarFgTab() {
     } finally {
       if (!ctrl.signal.aborted) setCsarLoading(false);
     }
-  }, [csarQ, chapter, actType, intervenant, onlyColl, onlyExcl, only2027]);
+  }, [csarQ, chapter, actType, intervenant, collFilter, gnFilter, onlySpe, onlyExcl, only2027]);
 
   useEffect(() => {
     const t = setTimeout(() => void loadCsar(), 150);
@@ -141,8 +151,14 @@ export function CsarFgTab() {
     return m;
   }, [chapters]);
 
+  const gnLabelMap = useMemo(() => {
+    const m: Record<string, string> = {};
+    for (const g of gnList) m[g.code] = g.label;
+    return m;
+  }, [gnList]);
+
   const hasActiveFilters = Boolean(
-    csarQ.trim() || chapter || actType || intervenant || onlyColl || onlyExcl || only2027,
+    csarQ.trim() || chapter || actType || intervenant || collFilter || gnFilter || onlyExcl || only2027,
   );
 
   const resetFilters = () => {
@@ -150,7 +166,9 @@ export function CsarFgTab() {
     setChapter("");
     setActType("");
     setIntervenant("");
-    setOnlyColl(false);
+    setCollFilter("");
+    setGnFilter("");
+    setOnlySpe(false);
     setOnlyExcl(false);
     setOnly2027(false);
   };
@@ -160,7 +178,9 @@ export function CsarFgTab() {
     setChapter("");
     setActType("");
     setIntervenant("");
-    setOnlyColl(false);
+    setCollFilter("");
+    setGnFilter("");
+    setOnlySpe(false);
     setOnlyExcl(false);
     setOnly2027(false);
     setCsarQ(code);
@@ -216,11 +236,6 @@ export function CsarFgTab() {
             </button>
           ))}
         </div>
-
-        <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          CSAR 2027 ({actsCount} actes) · fin CSARR 27/06/2027
-        </span>
       </div>
 
       {/* Sub-tab 1: Catalogue & Transcodeur CSAR <-> CSARR */}
@@ -244,7 +259,7 @@ export function CsarFgTab() {
                   <code className="rounded bg-rose-100/80 px-1 font-mono font-semibold text-rose-800 dark:bg-rose-950 dark:text-rose-200">
                     CM 90 / GMT 9999
                   </code>
-                  .
+                  (acte non valorisé).
                 </p>
               </div>
             </div>
@@ -259,7 +274,7 @@ export function CsarFgTab() {
                   value={csarQ}
                   onChange={(e) => setCsarQ(e.target.value)}
                   placeholder="Code CSAR (01E01, 07S01), CSARR (ALQ+176), libellé, CIF, définition ou GN…"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100 dark:focus:bg-slate-800"
                 />
                 {csarQ && (
                   <button
@@ -285,7 +300,7 @@ export function CsarFgTab() {
               )}
             </div>
 
-            <div className="grid gap-2.5 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-2.5 md:grid-cols-2 lg:grid-cols-4">
               {/* Intervenant / métier */}
               <div className="space-y-1">
                 <label
@@ -293,18 +308,58 @@ export function CsarFgTab() {
                   className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
                 >
                   <Users className="h-3 w-3" />
-                  Intervenant / Métier (inter_actes)
+                  Intervenant / Métier
                 </label>
                 <select
                   id="csar-intervenant"
                   value={intervenant}
                   onChange={(e) => setIntervenant(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
                 >
-                  <option value="">Tous les intervenants ({intervenantsList.length || 34})</option>
+                  <option value="" className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+                    Tous ({intervenantsList.length || 34})
+                  </option>
                   {intervenantsList.map((it) => (
-                    <option key={it.code} value={it.code}>
+                    <option
+                      key={it.code}
+                      value={it.code}
+                      className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100"
+                    >
                       {it.code} · {it.label} ({it.actsCount})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* GN (actes spécialisés) */}
+              <div className="space-y-1">
+                <label
+                  htmlFor="csar-gn"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                >
+                  <Sparkles className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                  GN (actes spécialisés)
+                </label>
+                <select
+                  id="csar-gn"
+                  value={gnFilter}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setGnFilter(val);
+                    if (!val) setOnlySpe(false);
+                  }}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
+                >
+                  <option value="" className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+                    Aucun GN sélectionné ({gnList.length || 40})
+                  </option>
+                  {gnList.map((g) => (
+                    <option
+                      key={g.code}
+                      value={g.code}
+                      className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100"
+                    >
+                      {g.code} · {g.label} ({g.actsCount} spé.)
                     </option>
                   ))}
                 </select>
@@ -323,11 +378,17 @@ export function CsarFgTab() {
                   id="csar-chapter"
                   value={chapter}
                   onChange={(e) => setChapter(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
                 >
-                  <option value="">Tous les chapitres (01–11)</option>
+                  <option value="" className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+                    Tous les chapitres (01–11)
+                  </option>
                   {chapters.map((ch) => (
-                    <option key={ch.code} value={ch.code}>
+                    <option
+                      key={ch.code}
+                      value={ch.code}
+                      className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100"
+                    >
                       {ch.code} · {ch.label}
                     </option>
                   ))}
@@ -366,15 +427,45 @@ export function CsarFgTab() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 pt-0.5">
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50/70 px-2.5 py-1.5 text-xs font-semibold text-sky-800 dark:border-sky-800/70 dark:bg-sky-950/50 dark:text-sky-200">
-                <input
-                  type="checkbox"
-                  checked={onlyColl}
-                  onChange={(e) => setOnlyColl(e.target.checked)}
-                  className="accent-sky-600"
-                />
-                Collectif autorisé
-              </label>
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50/70 px-2.5 py-1 text-xs dark:border-sky-800/70 dark:bg-sky-950/50">
+                <label
+                  htmlFor="csar-acte-coll"
+                  className="font-semibold text-sky-800 dark:text-sky-200"
+                >
+                  acte_coll :
+                </label>
+                <select
+                  id="csar-acte-coll"
+                  value={collFilter}
+                  onChange={(e) => setCollFilter(e.target.value as "" | "0" | "1" | "2")}
+                  className="rounded-md border border-sky-200/80 bg-white px-2 py-0.5 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none dark:border-sky-700/80 dark:bg-slate-800 dark:text-slate-100"
+                >
+                  <option value="" className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+                    Tous (0, 1, 2)
+                  </option>
+                  <option value="0" className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+                    0 = individuel
+                  </option>
+                  <option value="1" className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+                    1 = collectif
+                  </option>
+                  <option value="2" className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+                    2 = individuel et/ou collectif
+                  </option>
+                </select>
+              </div>
+
+              {gnFilter && (
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200">
+                  <input
+                    type="checkbox"
+                    checked={onlySpe}
+                    onChange={(e) => setOnlySpe(e.target.checked)}
+                    className="accent-emerald-600"
+                  />
+                  Spécialisés GN {gnFilter} uniquement ({speMatchCount})
+                </label>
+              )}
 
               <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50/70 px-2.5 py-1.5 text-xs font-semibold text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200">
                 <input
@@ -396,6 +487,14 @@ export function CsarFgTab() {
                 Évolutions intervenants 2027 ({updates2027Count})
               </label>
             </div>
+            {gnFilter && (
+              <p className="rounded-lg border border-emerald-200/80 bg-emerald-50/50 px-3 py-1.5 text-[11px] text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-200">
+                <strong>GN {gnFilter}</strong>
+                {gnLabelMap[gnFilter] ? ` (${gnLabelMap[gnFilter]})` : ""} : les actes{" "}
+                <span className="font-semibold text-emerald-700 dark:text-emerald-300">en vert</span>{" "}
+                sont retenus comme <strong>spécialisés</strong> (ils héritent du caractère spécialisé des actes CSARR de référence lors du transcodage).
+              </p>
+            )}
           </div>
 
           {/* Results list */}
@@ -407,6 +506,15 @@ export function CsarFgTab() {
                   <>
                     {" "}
                     pour <strong className="text-teal-700 dark:text-teal-300">{intervenantLabelMap[intervenant]}</strong>
+                  </>
+                )}
+                {gnFilter && (
+                  <>
+                    {" · "}
+                    <strong className="text-emerald-700 dark:text-emerald-300">{speMatchCount} spécialisé(s)</strong>
+                    {!onlySpe && (
+                      <> · {csarTotal - speMatchCount} non spécialisé(s)</>
+                    )}
                   </>
                 )}
               </span>
@@ -428,9 +536,15 @@ export function CsarFgTab() {
                 const hasMods =
                   mods &&
                   (mods.temps || mods.L1 || mods.L2 || mods.L3 || mods.tech?.length > 0 || mods.nivTech);
+                const isSpeForGn = Boolean(gnFilter && act.gnSpe.includes(gnFilter));
+                const rowTone = gnFilter
+                  ? isSpeForGn
+                    ? "border-l-4 border-l-emerald-500 bg-emerald-50/40 dark:border-l-emerald-400 dark:bg-emerald-950/20"
+                    : "border-l-4 border-l-slate-200 opacity-85 dark:border-l-slate-700"
+                  : "";
 
                 return (
-                  <div key={act.code} className="space-y-2.5 p-4">
+                  <div key={act.code} className={`space-y-2.5 p-4 transition-colors ${rowTone}`}>
                     {/* Header row */}
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
@@ -440,9 +554,39 @@ export function CsarFgTab() {
                         <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                           {act.label}
                         </span>
-                        {mods?.coll && (
-                          <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">
-                            Collectif
+                        {gnFilter &&
+                          (isSpeForGn ? (
+                            <span className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white dark:bg-emerald-500 dark:text-slate-950">
+                              <Sparkles className="h-2.5 w-2.5" />
+                              Spécialisé GN {gnFilter}
+                            </span>
+                          ) : (
+                            <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                              Non spé. GN {gnFilter}
+                            </span>
+                          ))}
+                        {act.coll === "0" && (
+                          <span
+                            title="acte_coll = 0 : acte réalisé en individuel"
+                            className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                          >
+                            0 · Individuel
+                          </span>
+                        )}
+                        {act.coll === "1" && (
+                          <span
+                            title="acte_coll = 1 : acte réalisé en collectif"
+                            className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800 dark:bg-sky-950/60 dark:text-sky-300"
+                          >
+                            1 · Collectif
+                          </span>
+                        )}
+                        {act.coll === "2" && (
+                          <span
+                            title="acte_coll = 2 : acte réalisable en individuel et/ou collectif"
+                            className="rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-800 dark:bg-purple-950/60 dark:text-purple-300"
+                          >
+                            2 · Ind. et/ou coll.
                           </span>
                         )}
                         {mods?.pp && (

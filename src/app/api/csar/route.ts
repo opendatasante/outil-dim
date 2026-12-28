@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { normSearch } from "@/lib/normalize";
-import { getCsarBundle } from "@/lib/pmsiExtras";
+import { getCsarBundle, getGmeRefBundle } from "@/lib/pmsiExtras";
 
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
@@ -9,7 +9,9 @@ export async function GET(req: NextRequest) {
   const chapter = (sp.get("chapter") || "").trim();
   const actType = (sp.get("type") || "").trim().toUpperCase();
   const intervenant = (sp.get("intervenant") || "").trim();
-  const onlyColl = sp.get("coll") === "1";
+  const collFilter = (sp.get("coll") || "").trim();
+  const gnFilter = (sp.get("gn") || "").trim();
+  const onlySpe = sp.get("onlySpe") === "1";
   const onlyExcl = sp.get("exclusions") === "1";
   const only2027 = sp.get("only2027") === "1";
   const includeRefs = sp.get("refs") === "1";
@@ -19,7 +21,10 @@ export async function GET(req: NextRequest) {
     if (chapter && act.chapter !== chapter) return false;
     if (actType && act.type !== actType) return false;
     if (intervenant && !act.intervenants.includes(intervenant)) return false;
-    if (onlyColl && !act.mods?.coll) return false;
+    if (collFilter === "0" || collFilter === "1" || collFilter === "2") {
+      if (act.coll !== collFilter) return false;
+    }
+    if (gnFilter && onlySpe && !act.gnSpe.includes(gnFilter)) return false;
     if (onlyExcl && (!act.exclusions || act.exclusions.length === 0)) return false;
     if (only2027 && !act.note2027) return false;
     if (!tokens.length) return true;
@@ -30,10 +35,24 @@ export async function GET(req: NextRequest) {
     return tokens.every((t) => hay.includes(t));
   });
 
+  if (gnFilter && !onlySpe) {
+    filtered.sort((a, b) => {
+      const aSpe = a.gnSpe.includes(gnFilter) ? 0 : 1;
+      const bSpe = b.gnSpe.includes(gnFilter) ? 0 : 1;
+      if (aSpe !== bSpe) return aSpe - bSpe;
+      return a.code.localeCompare(b.code);
+    });
+  }
+
+  const speMatchCount = gnFilter
+    ? filtered.filter((a) => a.gnSpe.includes(gnFilter)).length
+    : 0;
+
   const payload: Record<string, unknown> = {
     source: bundle.source,
     deadlineCsarr: bundle.deadlineCsarr,
     total: filtered.length,
+    speMatchCount,
     actsCount: bundle.actsCount,
     updates2027Count: bundle.acts.filter((a) => Boolean(a.note2027)).length,
     exclusionsCount: bundle.acts.filter((a) => a.exclusions && a.exclusions.length > 0).length,
@@ -41,9 +60,29 @@ export async function GET(req: NextRequest) {
   };
 
   if (includeRefs) {
+    const gme = getGmeRefBundle();
+    const gnLabels: Record<string, string> = {};
+    for (const gr of gme.grThresholds) {
+      if (gr.gn && gr.label) gnLabels[gr.gn] = gr.label;
+    }
+    const gnCounts: Record<string, number> = {};
+    for (const act of bundle.acts) {
+      for (const gn of act.gnSpe) {
+        gnCounts[gn] = (gnCounts[gn] || 0) + 1;
+      }
+    }
+    const gnList = Object.keys(gnCounts)
+      .sort()
+      .map((code) => ({
+        code,
+        label: gnLabels[code] || "",
+        actsCount: gnCounts[code],
+      }));
+
     payload.chapters = bundle.chapters;
     payload.intervenantsList = bundle.intervenantsList;
     payload.intervenants = bundle.intervenants;
+    payload.gnList = gnList;
     payload.modulateurs = bundle.modulateurs;
     payload.modulateursTranscodage = bundle.modulateursTranscodage;
   }

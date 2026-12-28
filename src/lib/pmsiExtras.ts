@@ -62,6 +62,12 @@ export interface CsarModTranscode {
   csarLabel: string;
 }
 
+export interface CsarGnRef {
+  code: string;
+  label: string;
+  actsCount: number;
+}
+
 export interface CsarModulateurRef {
   type: string;
   variable: string;
