@@ -2,17 +2,30 @@
 
 import {
   AlertTriangle,
+  Ban,
   Calculator,
+  CalendarClock,
   ChevronDown,
   FileWarning,
   GitBranch,
   Loader2,
+  RotateCcw,
   Search,
+  Sparkles,
+  Users,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { evaluateActGnSpe } from "@/lib/csarLogic";
 import { normSearch } from "@/lib/normalize";
-import type { FgErrorItem, GlRuleRow, GnTestRow, GrThresholdRow } from "@/lib/pmsiExtras";
+import type {
+  CsarAct,
+  CsarIntervenantRef,
+  FgErrorItem,
+  GlRuleRow,
+  GnTestRow,
+  GrThresholdRow,
+} from "@/lib/pmsiExtras";
 import { evaluateGlLevel } from "@/lib/pmsiLogic";
 
 interface GmePayload {
@@ -27,8 +40,15 @@ export function GmeHelperTab() {
   const [loading, setLoading] = useState(true);
   const [gnQuery, setGnQuery] = useState("");
   const [selectedGn, setSelectedGn] = useState("0109");
-  const [speActs, setSpeActs] = useState<string[]>([]);
+  const [speRows, setSpeRows] = useState<CsarAct[]>([]);
   const [speLoading, setSpeLoading] = useState(false);
+  const [intervenantsList, setIntervenantsList] = useState<CsarIntervenantRef[]>([]);
+  const [speIntervenant, setSpeIntervenant] = useState("");
+  const [speOnlyExpected, setSpeOnlyExpected] = useState(false);
+  const [speOnlySpe, setSpeOnlySpe] = useState(true);
+  const [speCollFilter, setSpeCollFilter] = useState<"" | "0" | "1" | "2">("");
+  const speRefsLoadedRef = useRef(false);
+  const speAbortRef = useRef<AbortController | null>(null);
 
   // AVQ / GL inputs
   const [grLetter, setGrLetter] = useState("S");
@@ -101,20 +121,62 @@ export function GmeHelperTab() {
 
   useEffect(() => {
     if (!selectedGn) return;
-    let active = true;
+    speAbortRef.current?.abort();
+    const ctrl = new AbortController();
+    speAbortRef.current = ctrl;
+    const withRefs = !speRefsLoadedRef.current;
     setSpeLoading(true);
-    fetch(`/api/gme-ref?gn=${encodeURIComponent(selectedGn)}`)
+    const sp = new URLSearchParams({ gn: selectedGn });
+    if (speIntervenant) sp.set("intervenant", speIntervenant);
+    if (speIntervenant && speOnlyExpected) sp.set("onlyExpected", "1");
+    if (speCollFilter) sp.set("coll", speCollFilter);
+    if (withRefs) sp.set("refs", "1");
+    fetch(`/api/csar?${sp.toString()}`, { signal: ctrl.signal })
       .then((r) => r.json())
-      .then((json: { speActs?: string[] }) => {
-        if (active) setSpeActs(json.speActs || []);
+      .then((json: { results?: CsarAct[]; intervenantsList?: CsarIntervenantRef[] }) => {
+        if (ctrl.signal.aborted) return;
+        const all = json.results || [];
+        setSpeRows(all);
+        if (json.intervenantsList) {
+          speRefsLoadedRef.current = true;
+          setIntervenantsList(json.intervenantsList);
+        }
+      })
+      .catch(() => {
+        // aborted
       })
       .finally(() => {
-        if (active) setSpeLoading(false);
+        if (!ctrl.signal.aborted) setSpeLoading(false);
       });
     return () => {
-      active = false;
+      ctrl.abort();
     };
-  }, [selectedGn]);
+  }, [selectedGn, speIntervenant, speOnlyExpected, speCollFilter]);
+
+  const speSpecializedCount = useMemo(
+    () =>
+      speRows.filter(
+        (act) => evaluateActGnSpe(act, selectedGn, speIntervenant, speCollFilter).specialized,
+      ).length,
+    [speRows, selectedGn, speIntervenant, speCollFilter],
+  );
+
+  const speExcludedCount = useMemo(
+    () =>
+      speRows.filter(
+        (act) =>
+          evaluateActGnSpe(act, selectedGn, speIntervenant, speCollFilter).excludedByIntervenant,
+      ).length,
+    [speRows, selectedGn, speIntervenant, speCollFilter],
+  );
+
+  const displayedSpeRows = useMemo(() => {
+    if (!speOnlySpe) return speRows;
+    return speRows.filter((act) => {
+      const ev = evaluateActGnSpe(act, selectedGn, speIntervenant, speCollFilter);
+      return ev.specialized || ev.excludedByIntervenant;
+    });
+  }, [speRows, speOnlySpe, selectedGn, speIntervenant, speCollFilter]);
 
   const filteredGns = useMemo(() => {
     if (!data) return [];
@@ -466,24 +528,190 @@ export function GmeHelperTab() {
           )}
         </div>
 
-        {/* Actes spéciaux CSAR du GN */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-            Actes spécialisés CSAR du GN {selectedGn} ({speActs.length})
-          </h3>
+        {/* Actes CSAR du GN */}
+        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              Actes CSAR du GN {selectedGn}{" "}
+              <span className="text-slate-800 dark:text-slate-100">({displayedSpeRows.length})</span>
+              {speSpecializedCount > 0 && (
+                <span className="ml-1.5 text-[11px] font-medium normal-case text-emerald-700 dark:text-emerald-300">
+                  · {speSpecializedCount} spé.
+                </span>
+              )}
+              {speExcludedCount > 0 && (
+                <span className="ml-1.5 text-[11px] font-medium normal-case text-amber-700 dark:text-amber-300">
+                  · {speExcludedCount} exclu(s) int. {speIntervenant}
+                </span>
+              )}
+            </h3>
+            {(speIntervenant || speCollFilter || speOnlyExpected || !speOnlySpe) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSpeIntervenant("");
+                  setSpeOnlyExpected(false);
+                  setSpeOnlySpe(true);
+                  setSpeCollFilter("");
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Réinitialiser
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex min-w-[220px] flex-1 items-center gap-1.5">
+              <Users className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <select
+                aria-label="Filtrer les actes spécialisés par intervenant"
+                value={speIntervenant}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSpeIntervenant(val);
+                  if (!val) setSpeOnlyExpected(false);
+                }}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
+              >
+                <option value="" className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+                  Tous les intervenants ({intervenantsList.length || 34})
+                </option>
+                {intervenantsList.map((it) => (
+                  <option
+                    key={it.code}
+                    value={it.code}
+                    className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100"
+                  >
+                    {it.code} · {it.label} ({it.actsCount})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50/70 px-2 py-1 text-xs dark:border-sky-800/70 dark:bg-sky-950/50">
+              <label
+                htmlFor="gme-spe-coll"
+                className="font-semibold text-sky-800 dark:text-sky-200"
+              >
+                acte_coll :
+              </label>
+              <select
+                id="gme-spe-coll"
+                value={speCollFilter}
+                onChange={(e) => setSpeCollFilter(e.target.value as "" | "0" | "1" | "2")}
+                className="rounded-md border border-sky-200/80 bg-white px-1.5 py-0.5 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none dark:border-sky-700/80 dark:bg-slate-800 dark:text-slate-100"
+              >
+                <option value="" className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+                  Tous (0, 1, 2)
+                </option>
+                <option value="0" className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+                  0 = individuel
+                </option>
+                <option value="1" className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+                  1 = collectif
+                </option>
+                <option value="2" className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+                  2 = individuel et/ou collectif
+                </option>
+              </select>
+            </div>
+
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200">
+              <input
+                type="checkbox"
+                checked={speOnlySpe}
+                onChange={(e) => setSpeOnlySpe(e.target.checked)}
+                className="accent-emerald-600"
+              />
+              Spécialisés uniquement
+            </label>
+
+            {speIntervenant && (
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50/70 px-2.5 py-1.5 text-xs font-semibold text-teal-800 dark:border-teal-800/70 dark:bg-teal-950/50 dark:text-teal-200">
+                <input
+                  type="checkbox"
+                  checked={speOnlyExpected}
+                  onChange={(e) => setSpeOnlyExpected(e.target.checked)}
+                  className="accent-teal-600"
+                />
+                Attendus (inter_actes) uniquement
+              </label>
+            )}
+          </div>
+
           {speLoading ? (
             <Loader2 className="h-4 w-4 animate-spin text-teal-600" />
-          ) : speActs.length === 0 ? (
+          ) : displayedSpeRows.length === 0 ? (
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Aucune liste spécialisée distincte pour ce GN (groupe spécialisé unique ou hors liste).
+              {speIntervenant || speCollFilter
+                ? "Aucun acte CSAR ne correspond à ces filtres pour ce GN."
+                : "Aucune liste spécialisée distincte pour ce GN (groupe spécialisé unique ou hors liste). Décochez « Spécialisés uniquement » pour afficher tous les actes CSAR."}
             </p>
           ) : (
-            <div className="scrollbar-thin max-h-48 space-y-1 overflow-y-auto text-xs text-slate-700 dark:text-slate-300">
-              {speActs.map((line) => (
-                <div key={line} className="truncate rounded bg-slate-50 px-2.5 py-1 dark:bg-slate-800/50">
-                  {line}
-                </div>
-              ))}
+            <div className="scrollbar-thin max-h-64 space-y-1.5 overflow-y-auto text-xs">
+              {displayedSpeRows.map((act) => {
+                const ev = evaluateActGnSpe(act, selectedGn, speIntervenant, speCollFilter);
+                const isExcluded = ev.excludedByIntervenant;
+                const isSpecialized = ev.specialized;
+                const isOutOfExpected =
+                  Boolean(speIntervenant) && !act.intervenants.includes(speIntervenant);
+                return (
+                  <div
+                    key={act.code}
+                    className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 ${
+                      isExcluded
+                        ? "border-amber-200 bg-amber-50/60 dark:border-amber-800/60 dark:bg-amber-950/30"
+                        : isSpecialized
+                          ? "border-emerald-200/70 bg-emerald-50/40 dark:border-emerald-800/50 dark:bg-emerald-950/20"
+                          : "border-slate-200/80 bg-slate-50/60 opacity-85 dark:border-slate-800 dark:bg-slate-800/40"
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <span className="mr-1.5 font-mono font-bold text-slate-900 dark:text-slate-100">
+                        {act.code}
+                      </span>
+                      <span className="text-slate-700 dark:text-slate-200">{act.label}</span>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-1 text-[10px]">
+                      {isExcluded ? (
+                        <span
+                          title={`Exception sans_objet pour l'intervenant ${speIntervenant} sur le GN ${selectedGn}`}
+                          className="inline-flex items-center gap-1 rounded bg-amber-500 px-1.5 py-0.5 font-bold text-slate-950 dark:bg-amber-400"
+                        >
+                          <Ban className="h-2.5 w-2.5" />
+                          Exclu int. {speIntervenant}
+                        </span>
+                      ) : isSpecialized ? (
+                        <span
+                          title={
+                            ev.matchedLists.length
+                              ? `Liste(s) : ${ev.matchedLists.join(", ")}`
+                              : undefined
+                          }
+                          className="inline-flex items-center gap-0.5 rounded bg-emerald-600 px-1.5 py-0.5 font-bold text-white dark:bg-emerald-500 dark:text-slate-950"
+                        >
+                          <Sparkles className="h-2.5 w-2.5" />
+                          Spé.
+                        </span>
+                      ) : (
+                        <span className="rounded bg-slate-200/80 px-1.5 py-0.5 font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                          Non spé.
+                        </span>
+                      )}
+                      {isOutOfExpected && (
+                        <span className="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                          Hors inter_actes
+                        </span>
+                      )}
+                      <span className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                        {act.coll === "1" ? "1 · Coll." : act.coll === "2" ? "2 · Ind./Coll." : "0 · Ind."}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -584,6 +812,32 @@ export function GmeHelperTab() {
               </div>
             </div>
           )}
+        </div>
+        {/* Semaine à cheval 2026-2027 */}
+        <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 shadow-sm dark:border-amber-800/70 dark:bg-amber-950/30">
+          <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-900 dark:text-amber-200">
+            <CalendarClock className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
+            Semaine à cheval 2026–2027 (28 déc. 2026 → 3 janv. 2027)
+          </h3>
+          <p className="mt-1.5 text-xs leading-relaxed text-amber-900/90 dark:text-amber-100/90">
+            Double transmission obligatoire au <strong>M12 2026</strong> et au{" "}
+            <strong>M1 2027</strong> pour tout séjour actif sur cette semaine (Notice
+            ATIH-274-8-2026 p. 17) :
+          </p>
+          <ul className="mt-2 space-y-1.5 text-xs text-slate-800 dark:text-slate-200">
+            <li>
+              <code className="rounded bg-white px-1.5 py-0.5 font-mono font-bold text-rose-700 dark:bg-slate-900 dark:text-rose-300">
+                R810 / R811
+              </code>{" "}
+              — HC absent en M12 2026 / M1 2027 (groupage en <strong>CM 90</strong>).
+            </li>
+            <li>
+              <code className="rounded bg-white px-1.5 py-0.5 font-mono font-bold text-rose-700 dark:bg-slate-900 dark:text-rose-300">
+                R808 / R809
+              </code>{" "}
+              — HTP absent en M12 2026 / M1 2027 (journées non transmises non valorisées).
+            </li>
+          </ul>
         </div>
       </div>
     </div>

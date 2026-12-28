@@ -6,7 +6,6 @@ import {
   ArrowRightLeft,
   Ban,
   BookOpen,
-  CalendarClock,
   ChevronDown,
   ChevronUp,
   Info,
@@ -29,7 +28,7 @@ import type {
   CsarModulateurRef,
 } from "@/lib/pmsiExtras";
 
-type SubTab = "csar" | "modulateurs" | "pmsi2027";
+type SubTab = "csar" | "modulateurs";
 type ActTypeFilter = "" | "E" | "S" | "M";
 
 const TYPE_META: Record<string, { label: string; badge: string }> = {
@@ -72,7 +71,6 @@ export function CsarFgTab() {
   const [gnFilter, setGnFilter] = useState("");
   const [onlySpe, setOnlySpe] = useState(false);
   const [onlyExcl, setOnlyExcl] = useState(false);
-  const [only2027, setOnly2027] = useState(false);
 
   // Données
   const [csarRows, setCsarRows] = useState<CsarAct[]>([]);
@@ -80,7 +78,6 @@ export function CsarFgTab() {
   const [speMatchCount, setSpeMatchCount] = useState(0);
   const [expectedMatchCount, setExpectedMatchCount] = useState(0);
   const [actsCount, setActsCount] = useState(146);
-  const [updates2027Count, setUpdates2027Count] = useState(7);
   const [exclusionsCount, setExclusionsCount] = useState(10);
   const [csarLoading, setCsarLoading] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -99,7 +96,6 @@ export function CsarFgTab() {
     const ctrl = new AbortController();
     csarAbortRef.current = ctrl;
     const withRefs = !csarRefsLoadedRef.current;
-    if (withRefs) csarRefsLoadedRef.current = true;
     setCsarLoading(true);
     try {
       const sp = new URLSearchParams();
@@ -112,7 +108,6 @@ export function CsarFgTab() {
       if (gnFilter) sp.set("gn", gnFilter);
       if (gnFilter && onlySpe) sp.set("onlySpe", "1");
       if (onlyExcl) sp.set("exclusions", "1");
-      if (only2027) sp.set("only2027", "1");
       if (withRefs) sp.set("refs", "1");
       const res = await fetch(`/api/csar?${sp.toString()}`, { signal: ctrl.signal });
       if (!res.ok) return;
@@ -124,9 +119,11 @@ export function CsarFgTab() {
         typeof data.expectedMatchCount === "number" ? data.expectedMatchCount : 0,
       );
       if (typeof data.actsCount === "number") setActsCount(data.actsCount);
-      if (typeof data.updates2027Count === "number") setUpdates2027Count(data.updates2027Count);
       if (typeof data.exclusionsCount === "number") setExclusionsCount(data.exclusionsCount);
-      if (data.chapters) setChapters(data.chapters);
+      if (data.chapters) {
+        csarRefsLoadedRef.current = true;
+        setChapters(data.chapters);
+      }
       if (data.intervenantsList) setIntervenantsList(data.intervenantsList);
       if (data.gnList) setGnList(data.gnList);
       if (data.modulateurs) setModulateurs(data.modulateurs);
@@ -136,7 +133,7 @@ export function CsarFgTab() {
     } finally {
       if (!ctrl.signal.aborted) setCsarLoading(false);
     }
-  }, [csarQ, chapter, actType, intervenant, onlyExpected, collFilter, gnFilter, onlySpe, onlyExcl, only2027]);
+  }, [csarQ, chapter, actType, intervenant, onlyExpected, collFilter, gnFilter, onlySpe, onlyExcl]);
 
   useEffect(() => {
     const t = setTimeout(() => void loadCsar(), 150);
@@ -165,7 +162,7 @@ export function CsarFgTab() {
   }, [gnList]);
 
   const hasActiveFilters = Boolean(
-    csarQ.trim() || chapter || actType || intervenant || collFilter || gnFilter || onlyExcl || only2027,
+    csarQ.trim() || chapter || actType || intervenant || collFilter || gnFilter || onlyExcl,
   );
 
   const resetFilters = () => {
@@ -178,7 +175,6 @@ export function CsarFgTab() {
     setGnFilter("");
     setOnlySpe(false);
     setOnlyExcl(false);
-    setOnly2027(false);
   };
 
   const jumpToCode = (code: string) => {
@@ -191,7 +187,6 @@ export function CsarFgTab() {
     setGnFilter("");
     setOnlySpe(false);
     setOnlyExcl(false);
-    setOnly2027(false);
     setCsarQ(code);
     setExpanded((prev) => ({ ...prev, [code]: true }));
   };
@@ -227,7 +222,6 @@ export function CsarFgTab() {
             [
               ["csar", "Catalogue & Transcodeur CSAR", ArrowRightLeft],
               ["modulateurs", "Modulateurs & Transcodage", SlidersHorizontal],
-              ["pmsi2027", "Repères PMSI 2027", CalendarClock],
             ] as const
           ).map(([key, label, Icon]) => (
             <button
@@ -271,6 +265,28 @@ export function CsarFgTab() {
                   (acte non valorisé).
                 </p>
               </div>
+            </div>
+          </div>
+
+          {/* Évolutions CSAR 2027 — Accès rapides */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200/80 bg-indigo-50/50 px-4 py-3 shadow-sm dark:border-indigo-800/60 dark:bg-indigo-950/30">
+            <div className="text-xs text-indigo-950 dark:text-indigo-100">
+              <span className="font-semibold">Évolutions CSAR 2027 — Accès rapides</span>{" "}
+              <span className="text-indigo-800/80 dark:text-indigo-200/80">
+                (7 actes avec ajouts d’intervenants, Notice ATIH-274-8-2026 Annexe 5 p. 26)
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {["05E02", "05S02", "10S04", "11E10", "11E12", "11E13", "11S13"].map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => jumpToCode(code)}
+                  className="rounded-lg border border-indigo-200 bg-white px-2.5 py-1 font-mono text-[11px] font-bold text-indigo-800 hover:bg-indigo-100 dark:border-indigo-700 dark:bg-slate-900 dark:text-indigo-200 dark:hover:bg-indigo-900/60"
+                >
+                  {code}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -501,16 +517,6 @@ export function CsarFgTab() {
                 />
                 Avec exclusions ({exclusionsCount})
               </label>
-
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-1.5 text-xs font-semibold text-indigo-800 dark:border-indigo-800/70 dark:bg-indigo-950/50 dark:text-indigo-200">
-                <input
-                  type="checkbox"
-                  checked={only2027}
-                  onChange={(e) => setOnly2027(e.target.checked)}
-                  className="accent-indigo-600"
-                />
-                Évolutions intervenants 2027 ({updates2027Count})
-              </label>
             </div>
             {gnFilter && (
               <p className="rounded-lg border border-emerald-200/80 bg-emerald-50/50 px-3 py-1.5 text-[11px] text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-200">
@@ -533,19 +539,7 @@ export function CsarFgTab() {
                     pour <strong className="text-teal-700 dark:text-teal-300">{intervenantLabelMap[intervenant]}</strong>
                   </>
                 )}
-                {intervenant && (
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50/70 px-2.5 py-1.5 text-xs font-semibold text-teal-800 dark:border-teal-800/70 dark:bg-teal-950/50 dark:text-teal-200">
-                  <input
-                    type="checkbox"
-                    checked={onlyExpected}
-                    onChange={(e) => setOnlyExpected(e.target.checked)}
-                    className="accent-teal-600"
-                  />
-                  Attendus (inter_actes) uniquement ({expectedMatchCount})
-                </label>
-              )}
-
-              {gnFilter && (
+                {gnFilter && (
                   <>
                     {" · "}
                     <strong className="text-emerald-700 dark:text-emerald-300">{speMatchCount} spécialisé(s)</strong>
@@ -1078,58 +1072,6 @@ export function CsarFgTab() {
                 <strong>Modulateur patient EZ</strong> — Réalisation fractionnée supprimée.
               </li>
             </ul>
-          </div>
-        </div>
-      )}
-
-      {/* Sub-tab 3: Repères PMSI 2027 */}
-      {sub === "pmsi2027" && (
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-5 shadow-sm dark:border-amber-800/70 dark:bg-amber-950/30">
-            <h3 className="text-sm font-semibold text-amber-900 dark:text-amber-200">
-              Semaine à cheval 2026–2027 (28 déc. 2026 → 3 janv. 2027)
-            </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-amber-900/90 dark:text-amber-100/90">
-              Double transmission obligatoire au <strong>M12 2026</strong> et au{" "}
-              <strong>M1 2027</strong> pour tout séjour actif sur cette semaine (Notice
-              ATIH-274-8-2026 p. 17) :
-            </p>
-            <ul className="mt-2.5 space-y-1.5 text-xs text-slate-800 dark:text-slate-200">
-              <li>
-                <code className="rounded bg-white px-1.5 py-0.5 font-mono font-bold text-rose-700 dark:bg-slate-900 dark:text-rose-300">
-                  R810 / R811
-                </code>{" "}
-                — HC absent en M12 2026 / M1 2027 (groupage en <strong>CM 90</strong>).
-              </li>
-              <li>
-                <code className="rounded bg-white px-1.5 py-0.5 font-mono font-bold text-rose-700 dark:bg-slate-900 dark:text-rose-300">
-                  R808 / R809
-                </code>{" "}
-                — HTP absent en M12 2026 / M1 2027 (journées non transmises non valorisées).
-              </li>
-            </ul>
-          </div>
-
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              Évolutions CSAR 2027 — Accès rapides
-            </h3>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              7 actes bénéficient d’ajouts d’intervenants en 2027 (Notice technique ATIH-274-8-2026,
-              Annexe 5, p. 26). Cliquez sur un code pour ouvrir sa fiche complète :
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {["05E02", "05S02", "10S04", "11E10", "11E12", "11E13", "11S13"].map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => jumpToCode(code)}
-                  className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 font-mono text-xs font-bold text-indigo-800 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200 dark:hover:bg-indigo-900"
-                >
-                  {code}
-                </button>
-              ))}
-            </div>
           </div>
         </div>
       )}
