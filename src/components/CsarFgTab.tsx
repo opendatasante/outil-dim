@@ -7,10 +7,12 @@ import {
   Ban,
   BookOpen,
   Calculator,
+  Check,
   ChevronDown,
   ChevronUp,
   Info,
   Loader2,
+  Plus,
   RotateCcw,
   Search,
   SlidersHorizontal,
@@ -20,6 +22,12 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { evaluateActGnSpe } from "@/lib/csarLogic";
+import {
+  buildSimLineFromAct,
+  createSimLineId,
+  SIM_LINES_KEY,
+  type SimLine,
+} from "@/lib/csarPresets";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import { CsarPointsSimulator } from "./CsarPointsSimulator";
 import type {
@@ -63,6 +71,15 @@ function splitDescription(text: string): string[] {
 
 export function CsarFgTab() {
   const [sub, setSub] = useLocalStorage<SubTab>("dim:csar:subtab", "csar");
+  const [simLines, setSimLines] = useLocalStorage<SimLine[]>(SIM_LINES_KEY, []);
+  const [lastAdded, setLastAdded] = useState<{ code: string; label: string; count: number } | null>(null);
+  const addedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
+    };
+  }, []);
 
   // Filtres catalogue CSAR
   const [csarQ, setCsarQ] = useState("");
@@ -199,6 +216,27 @@ export function CsarFgTab() {
     setExpanded((prev) => ({ ...prev, [code]: !prev[code] }));
   };
 
+  const simCountByCode = useMemo(() => {
+    const m: Record<string, number> = {};
+    for (const l of simLines) m[l.code] = (m[l.code] || 0) + 1;
+    return m;
+  }, [simLines]);
+
+  const handleAddToSimulator = (act: CsarAct) => {
+    const nextLine = buildSimLineFromAct(act, {
+      id: createSimLineId(),
+      intervenant,
+      collFilter,
+    });
+    const nextCount = (simCountByCode[act.code] || 0) + 1;
+    setSimLines((prev) => [...prev, nextLine]);
+    setLastAdded({ code: act.code, label: act.label, count: nextCount });
+    if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
+    addedTimerRef.current = setTimeout(() => {
+      setLastAdded((curr) => (curr?.code === act.code && curr.count === nextCount ? null : curr));
+    }, 3200);
+  };
+
   const groupedMods = useMemo(() => {
     const groups: { title: string; items: CsarModulateurRef[] }[] = [
       { title: "Modulateurs de Temps", items: [] },
@@ -241,9 +279,38 @@ export function CsarFgTab() {
             >
               <Icon className="h-3.5 w-3.5" />
               {label}
+              {key === "simulator" && simLines.length > 0 && (
+                <span
+                  aria-label={`${simLines.length} acte(s) dans le simulateur`}
+                  className="ml-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-teal-600 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white dark:bg-teal-500 dark:text-slate-950"
+                >
+                  {simLines.length}
+                </span>
+              )}
             </button>
           ))}
         </div>
+
+        {lastAdded && sub === "csar" && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200"
+          >
+            <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <span>
+              <strong className="font-mono">{lastAdded.code}</strong> ajouté au simulateur
+            </span>
+            <button
+              type="button"
+              onClick={() => setSub("simulator")}
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+            >
+              Ouvrir
+              <ArrowRight className="h-3 w-3" />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Sub-tab 1: Catalogue & Transcodeur CSAR <-> CSARR */}
@@ -579,6 +646,8 @@ export function CsarFgTab() {
                   : null;
                 const isSpeForGn = Boolean(gnEval?.specialized);
                 const isExcludedForGn = Boolean(gnEval?.excludedByIntervenant);
+                const inSimCount = simCountByCode[act.code] || 0;
+                const justAdded = lastAdded?.code === act.code;
                 const rowTone = gnFilter
                   ? isSpeForGn
                     ? "border-l-4 border-l-emerald-500 bg-emerald-50/40 dark:border-l-emerald-400 dark:bg-emerald-950/20"
@@ -589,14 +658,14 @@ export function CsarFgTab() {
 
                 return (
                   <div key={act.code} className={`space-y-2.5 p-4 transition-colors ${rowTone}`}>
-                    {/* Header row (entire row clickable to expand/collapse) */}
-                    <button
-                      type="button"
-                      onClick={() => toggleExpand(act.code)}
-                      aria-expanded={isOpen}
-                      className="flex w-full cursor-pointer flex-wrap items-start justify-between gap-2 rounded-lg text-left transition hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
-                    >
-                      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                    {/* Header row: clickable title to expand/collapse + sibling action buttons */}
+                    <div className="flex w-full flex-wrap items-start justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleExpand(act.code)}
+                        aria-expanded={isOpen}
+                        className="flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-2 rounded-lg text-left transition hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
+                      >
                         <span className={`rounded px-2 py-0.5 font-mono text-xs font-bold ${typeStyle.badge}`}>
                           {act.code}
                         </span>
@@ -667,20 +736,62 @@ export function CsarFgTab() {
                             Excl. {act.exclusions.join(", ")}
                           </span>
                         )}
-                      </div>
+                      </button>
 
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                        {isOpen ? (
-                          <>
-                            Réduire <ChevronUp className="h-3.5 w-3.5" />
-                          </>
-                        ) : (
-                          <>
-                            Détail <ChevronDown className="h-3.5 w-3.5" />
-                          </>
-                        )}
-                      </span>
-                    </button>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleAddToSimulator(act)}
+                          title={
+                            intervenant &&
+                            (act.intervenants.includes(intervenant) ||
+                              act.ponderations.some((p) => p.intervenant === intervenant))
+                              ? `Ajouter ${act.code} au simulateur de points (intervenant ${intervenant})`
+                              : `Ajouter ${act.code} au simulateur de points`
+                          }
+                          aria-label={`Ajouter ${act.code} au simulateur de points`}
+                          className={`inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                            justAdded
+                              ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                              : "border-teal-200 bg-teal-50/80 text-teal-800 hover:bg-teal-100 dark:border-teal-800/80 dark:bg-teal-950/50 dark:text-teal-200 dark:hover:bg-teal-900/60"
+                          }`}
+                        >
+                          {justAdded ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" />
+                              Ajouté
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="h-3.5 w-3.5" />
+                              Simu
+                              {inSimCount > 0 && (
+                                <span className="ml-0.5 font-mono text-[10px] opacity-80">
+                                  ({inSimCount})
+                                </span>
+                              )}
+                            </>
+                          )}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => toggleExpand(act.code)}
+                          aria-expanded={isOpen}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                        >
+                          {isOpen ? (
+                            <>
+                              Réduire <ChevronUp className="h-3.5 w-3.5" />
+                            </>
+                          ) : (
+                            <>
+                              Détail <ChevronDown className="h-3.5 w-3.5" />
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
 
                     {/* Subtitle meta: chapter + intervenants count + CSARR count */}
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
@@ -945,7 +1056,9 @@ export function CsarFgTab() {
       )}
 
       {/* Sub-tab 2: Simulateur de points CSAR */}
-      {sub === "simulator" && <CsarPointsSimulator />}
+      {sub === "simulator" && (
+        <CsarPointsSimulator lines={simLines} setLines={setSimLines} />
+      )}
 
       {/* Sub-tab 3: Modulateurs, Modalités, Extensions & Transcodage CSARR -> CSAR */}
       {sub === "modulateurs" && (

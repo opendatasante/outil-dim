@@ -8,9 +8,12 @@ import {
   defaultSegurIndexForSector,
   formatSegurShortLabel,
   getDailyOnlyReason,
+  getPalliativeVariant,
   isDailyOnlyGmt,
   isOncEligible,
+  isShortStayGmt,
   isSingleDayForfait,
+  SHORT_STAY_MAX_DAYS,
   type GmtRow,
 } from "./smrCalc";
 import {
@@ -28,6 +31,13 @@ import {
   getGmtTypeLabel,
   parseGmeBreakdown,
 } from "./smrCompare";
+import { buildSimLineFromAct } from "./csarPresets";
+import {
+  classifyHtpGr,
+  computeHcWeekdayDenominator,
+  getHtpGrBands,
+  parseIsoDateWeekday,
+} from "./csarLogic";
 
 const HTP_ROW: GmtRow = {
   gmt: "0004",
@@ -293,5 +303,257 @@ test("Multi-GMT comparator computes ranks, deltas vs baseline, milestones, and c
   assert.match(csv, /^Indicateur;GMT 0004/);
   assert.match(csv, /\[REF\]/);
   assert.match(csv, /Jalon J90 ajusté/);
+  assert.match(csv, /Variante soins palliatifs/);
 });
 
+test("Short-stay 8xxx GMT caps at 7 days with alert and never switches to 7xxx", () => {
+  const short8001: GmtRow = {
+    gmt: "8001",
+    gme: "0106SA1",
+    label: "Tumeurs malignes du système nerveux / séjours <8j avec transfert, décès",
+    dzf: 7,
+    fzf: 7,
+    tzb: 1982.36,
+    szb: 283.19,
+    tzf1: 1982.36,
+    tzf2: null,
+    tzf3: null,
+    szh: 283.19,
+  };
+  const weekly7000: GmtRow = {
+    gmt: "7000",
+    gme: "0106SA1",
+    label: "Tumeurs malignes du système nerveux / HC hebdo",
+    dzf: 7,
+    fzf: 7,
+    tzb: 2303.91,
+    szb: 329.13,
+    tzf1: 2303.91,
+    tzf2: null,
+    tzf3: null,
+    szh: 329.13,
+  };
+
+  assert.equal(isShortStayGmt(short8001), true);
+  assert.equal(isShortStayGmt(weekly7000), false);
+  assert.equal(isDailyOnlyGmt(short8001), true);
+
+  const d5 = computeGmtValuation(short8001, 5, 1, { weeklyGmt: weekly7000 });
+  assert.equal(d5.isShortStayOutOfRange, false);
+  assert.equal(d5.shortStayWarning, null);
+  assert.ok(Math.abs(d5.baseAmount - 5 * 283.19) < 1e-6);
+
+  const d7 = computeGmtValuation(short8001, 7, 1, { weeklyGmt: weekly7000 });
+  assert.equal(d7.isShortStayOutOfRange, false);
+  assert.ok(Math.abs(d7.baseAmount - 7 * 283.19) < 1e-6);
+
+  const d8 = computeGmtValuation(short8001, 8, 1, { weeklyGmt: weekly7000, oncSupplement: true });
+  assert.equal(d8.isShortStayOutOfRange, true);
+  assert.equal(d8.periodKey, "J7_CAP");
+  assert.equal(d8.mainDays, SHORT_STAY_MAX_DAYS);
+  assert.equal(d8.isCappedAt90, false);
+  assert.equal(d8.weeklyExtraBase, 0);
+  assert.equal(d8.oncBase, 7 * 17);
+  assert.ok(Math.abs(d8.baseAmount - (7 * 283.19 + 7 * 17)) < 1e-6);
+  assert.ok(Math.abs(d8.perUnitAmount - (283.19 + 17)) < 1e-6);
+  assert.match(d8.shortStayWarning || "", /sans bascule 7xxx/i);
+
+  const d100 = computeGmtValuation(short8001, 100, 1, { weeklyGmt: weekly7000 });
+  assert.equal(d100.isShortStayOutOfRange, true);
+  assert.equal(d100.isCappedAt90, false);
+  assert.equal(d100.extraDaysAfter90, 0);
+  assert.equal(d100.weeklyExtraBase, 0);
+  assert.ok(Math.abs(d100.baseAmount - 7 * 283.19) < 1e-6);
+
+  // Comparator marks milestones > 7 j as non-applicable for 8xxx
+  const cmp = buildCompareSummary(
+    [short8001, { ...HC_21_ROW, weeklyGmt: WEEKLY_7002 }],
+    `${HC_21_ROW.gmt}-${HC_21_ROW.gme}`,
+    30,
+    1,
+  );
+  const sEntry = cmp.items.find((i) => i.row.gmt === "8001")!;
+  assert.equal(sEntry.typeLabel, "Court < 8 j (plafond 7 j)");
+  assert.equal(sEntry.milestones.find((m) => m.day === 7)?.applicable, true);
+  assert.equal(sEntry.milestones.find((m) => m.day === 14)?.applicable, false);
+  assert.equal(sEntry.milestones.find((m) => m.day === 14)?.zone, "N/A (> 7 j)");
+  assert.equal(sEntry.milestones.find((m) => m.day === 90)?.applicable, false);
+});
+
+test("GN 2303 palliative variants distinguish Base / LISP (+30%) / USP (+50%)", () => {
+  const baseRow: GmtRow = { ...PALLIATIF_2303, gmt: "1267" };
+  const lispRow: GmtRow = { ...PALLIATIF_2303, gmt: "1268", szb: 320.95, tzb: 28885.86, tzf1: 28885.86, szh: 320.95 };
+  const uspRow: GmtRow = { ...PALLIATIF_2303, gmt: "1269", szb: 370.33, tzb: 33329.84, tzf1: 33329.84, szh: 370.33 };
+  const htp2303: GmtRow = { ...HTP_ROW, gmt: "1266", gme: "2303LA0", label: "Soins palliatifs / HTP" };
+  const weekly2303: GmtRow = { ...WEEKLY_7002, gmt: "7212", gme: "2303TA1", label: "Soins palliatifs / HC Réadaptation globale / GMT2" };
+
+  assert.equal(getPalliativeVariant(baseRow)?.code, "base");
+  assert.equal(getPalliativeVariant(lispRow)?.code, "lisp");
+  assert.equal(getPalliativeVariant(uspRow)?.code, "usp");
+  assert.equal(getPalliativeVariant(htp2303), null);
+  assert.equal(getPalliativeVariant(weekly2303), null);
+  assert.equal(getPalliativeVariant(HC_21_ROW), null);
+
+  assert.equal(getGmtTypeLabel(baseRow), "Palliatifs · Base");
+  assert.equal(getGmtTypeLabel(lispRow), "Palliatifs · LISP (+30 %)");
+  assert.equal(getGmtTypeLabel(uspRow), "Palliatifs · USP (+50 %)");
+  assert.equal(getGmtTypeLabel(weekly2303), "Hebdo (> J90) · tarif unique");
+  assert.match(getDailyOnlyReason(lispRow) || "", /LISP/i);
+  assert.match(getDailyOnlyReason(weekly2303) || "", /tarif unique/i);
+});
+
+test("buildSimLineFromAct carries over compatible catalog filters and selects right frequency", () => {
+  const actMixS = {
+    code: "07S08",
+    type: "S",
+    coll: "2",
+    intervenants: ["22", "70"],
+    ponderations: [
+      { coll: "0", intervenant: "22", points: 10, modTps: false, modL1: false, modL2: false, modL3: false },
+      { coll: "1", intervenant: "70", points: 4, modTps: false, modL1: false, modL2: false, modL3: false },
+    ],
+  };
+
+  // Defaults without filters
+  assert.deepEqual(buildSimLineFromAct(actMixS, { id: "id-1" }), {
+    id: "id-1",
+    code: "07S08",
+    intervenant: "22",
+    coll: "0",
+    timeMod: "",
+    lieuMod: "",
+    qty: 1,
+    freq: "week",
+  });
+
+  // Carry over compatible intervenant and collFilter = "1"
+  assert.deepEqual(
+    buildSimLineFromAct(actMixS, { id: "id-2", intervenant: "70", collFilter: "1" }),
+    {
+      id: "id-2",
+      code: "07S08",
+      intervenant: "70",
+      coll: "1",
+      timeMod: "",
+      lieuMod: "",
+      qty: 1,
+      freq: "week",
+    },
+  );
+
+  // Fall back when requested intervenant or collFilter is incompatible with the act
+  const actIndE = {
+    code: "01E01",
+    type: "E",
+    coll: "0",
+    intervenants: ["24"],
+    ponderations: [
+      { coll: "0", intervenant: "24", points: 15, modTps: false, modL1: false, modL2: false, modL3: false },
+    ],
+  };
+  assert.deepEqual(
+    buildSimLineFromAct(actIndE, { id: "id-3", intervenant: "99", collFilter: "1" }),
+    {
+      id: "id-3",
+      code: "01E01",
+      intervenant: "24",
+      coll: "0",
+      timeMod: "",
+      lieuMod: "",
+      qty: 1,
+      freq: "total",
+    },
+  );
+
+  // Collective-only M act uses coll="1" and freq="total"
+  const actCollM = {
+    code: "10M01",
+    type: "M",
+    coll: "1",
+    intervenants: [],
+    ponderations: [
+      { coll: "1", intervenant: "27", points: 8, modTps: false, modL1: false, modL2: false, modL3: false },
+    ],
+  };
+  assert.deepEqual(buildSimLineFromAct(actCollM, { id: "id-4", collFilter: "0" }), {
+    id: "id-4",
+    code: "10M01",
+    intervenant: "27",
+    coll: "1",
+    timeMod: "",
+    lieuMod: "",
+    qty: 1,
+    freq: "total",
+  });
+
+  // Intervenant present only in ponderations (not in intervenants list) is still accepted
+  assert.equal(buildSimLineFromAct(actCollM, { id: "id-5", intervenant: "27" }).intervenant, "27");
+});
+
+test("HTP GR bands and classifier follow official ATIH boundaries (K < bas <= J < haut <= I, else L)", () => {
+  const tiered0109 = {
+    htpTresIntense: true,
+    htpIntense: true,
+    htpModeree: true,
+    htpIndiff: false,
+    htpPed: true,
+    htpSeuilBas: 60,
+    htpSeuilHaut: 150,
+  };
+  assert.deepEqual(
+    getHtpGrBands(tiered0109).map((b) => ({ code: b.code, label: b.label, rangeText: b.rangeText })),
+    [
+      { code: "K", label: "Modérée", rangeText: "< 60 pts/j" },
+      { code: "J", label: "Intense", rangeText: "≥ 60 et < 150 pts/j" },
+      { code: "I", label: "Très intense", rangeText: "≥ 150 pts/j" },
+    ],
+  );
+  assert.equal(classifyHtpGr(tiered0109, 59.9).code, "K");
+  assert.equal(classifyHtpGr(tiered0109, 60).code, "J");
+  assert.equal(classifyHtpGr(tiered0109, 149.9).code, "J");
+  assert.equal(classifyHtpGr(tiered0109, 150).code, "I");
+
+  const indiff0106 = {
+    htpTresIntense: false,
+    htpIntense: false,
+    htpModeree: false,
+    htpIndiff: true,
+    htpPed: false,
+    htpSeuilBas: null,
+    htpSeuilHaut: null,
+  };
+  assert.equal(getHtpGrBands(indiff0106).length, 1);
+  assert.equal(getHtpGrBands(indiff0106)[0].code, "L");
+  assert.equal(classifyHtpGr(indiff0106, 200).code, "L");
+});
+
+test("HC Monday-Friday denominator handles default 5/7, exact entry weekdays, and weekend-only fallback", () => {
+  // Default 5/7 estimate (exact for multiples of 7)
+  assert.deepEqual(computeHcWeekdayDenominator(1), { days: 1, isExact: false, usedWeekendFallback: false });
+  assert.deepEqual(computeHcWeekdayDenominator(7), { days: 5, isExact: false, usedWeekendFallback: false });
+  assert.deepEqual(computeHcWeekdayDenominator(10), { days: 7, isExact: false, usedWeekendFallback: false });
+  assert.deepEqual(computeHcWeekdayDenominator(21), { days: 15, isExact: false, usedWeekendFallback: false });
+  assert.deepEqual(computeHcWeekdayDenominator(28), { days: 20, isExact: false, usedWeekendFallback: false });
+  assert.deepEqual(computeHcWeekdayDenominator(60), { days: 43, isExact: false, usedWeekendFallback: false });
+
+  // Exact count by entry weekday
+  assert.deepEqual(computeHcWeekdayDenominator(10, 1), { days: 8, isExact: true, usedWeekendFallback: false }); // Mon entry
+  assert.deepEqual(computeHcWeekdayDenominator(10, 6), { days: 6, isExact: true, usedWeekendFallback: false }); // Sat entry
+  assert.deepEqual(computeHcWeekdayDenominator(10, 3), { days: 8, isExact: true, usedWeekendFallback: false }); // Wed entry
+
+  // Multiples of 7 are invariant across all entry weekdays
+  for (let dow = 0; dow <= 6; dow++) {
+    assert.equal(computeHcWeekdayDenominator(21, dow as 0 | 1 | 2 | 3 | 4 | 5 | 6).days, 15);
+  }
+
+  // Weekend-only stay falls back to weekend presence days (ATIH rule)
+  assert.deepEqual(computeHcWeekdayDenominator(1, 6), { days: 1, isExact: true, usedWeekendFallback: true });
+  assert.deepEqual(computeHcWeekdayDenominator(2, 6), { days: 2, isExact: true, usedWeekendFallback: true });
+  assert.deepEqual(computeHcWeekdayDenominator(1, 0), { days: 1, isExact: true, usedWeekendFallback: true });
+
+  // ISO date parsing without timezone drift
+  assert.equal(parseIsoDateWeekday("2026-01-05"), 1); // Monday
+  assert.equal(parseIsoDateWeekday("2026-01-10"), 6); // Saturday
+  assert.equal(parseIsoDateWeekday("2026-02-30"), null); // Invalid date
+  assert.equal(parseIsoDateWeekday("not-a-date"), null);
+});

@@ -102,8 +102,9 @@ export function searchGmtTarifs(params: {
   const weeklyMap = getWeeklyGmtByGr(params.sector);
   const results = filtered.slice(0, limit).map((row) => {
     const isHtp = row.gme.includes("L") || row.label.includes("/ HTP");
+    const isShortStay = row.gmt.startsWith("8");
     const weekly =
-      !isHtp && !row.gmt.startsWith("7")
+      !isHtp && !row.gmt.startsWith("7") && !isShortStay
         ? weeklyMap[row.gme] || weeklyMap[row.gme.slice(0, 5)] || null
         : null;
     return weekly ? { ...row, weeklyGmt: weekly } : row;

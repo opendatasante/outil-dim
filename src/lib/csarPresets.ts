@@ -1,4 +1,5 @@
 import type { CsarFreq, CsarLieuMod, CsarTimeMod } from "./csarLogic";
+import type { CsarAct } from "./pmsiExtras";
 
 export interface SimLine {
   id: string;
@@ -18,6 +19,59 @@ export interface SimPreset {
   stayDays: number;
   selectedGn: string;
   lines: Omit<SimLine, "id">[];
+}
+
+export interface BuildSimLineOptions {
+  id?: string;
+  intervenant?: string;
+  collFilter?: "" | "0" | "1" | "2";
+}
+
+export function createSimLineId(): string {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/**
+ * Construit une ligne de simulateur à partir d'un acte CSAR, en réutilisant
+ * les filtres actifs du catalogue (intervenant, modalité ind./coll.) lorsqu'ils
+ * sont compatibles avec l'acte.
+ */
+export function buildSimLineFromAct(
+  act: Pick<CsarAct, "code" | "type" | "coll" | "intervenants" | "ponderations">,
+  options: BuildSimLineOptions = {},
+): SimLine {
+  let defaultColl: "0" | "1";
+  if (options.collFilter === "1" && (act.coll === "1" || act.coll === "2")) {
+    defaultColl = "1";
+  } else if (options.collFilter === "0" && (act.coll === "0" || act.coll === "2")) {
+    defaultColl = "0";
+  } else {
+    defaultColl = act.coll === "1" ? "1" : "0";
+  }
+
+  const requestedInt = options.intervenant?.trim() || "";
+  const isRequestedCompatible = Boolean(
+    requestedInt &&
+      (act.intervenants.includes(requestedInt) ||
+        act.ponderations.some((p) => p.intervenant === requestedInt)),
+  );
+
+  const defaultInt = isRequestedCompatible
+    ? requestedInt
+    : act.intervenants.length > 0
+      ? act.intervenants[0]
+      : act.ponderations[0]?.intervenant || "00";
+
+  return {
+    id: options.id ?? createSimLineId(),
+    code: act.code,
+    intervenant: defaultInt,
+    coll: defaultColl,
+    timeMod: "",
+    lieuMod: "",
+    qty: 1,
+    freq: act.type === "E" || act.type === "M" ? "total" : "week",
+  };
 }
 
 export const SIM_PRESETS_KEY = "dim:csar:sim:presets";

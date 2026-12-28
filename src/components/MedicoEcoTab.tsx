@@ -23,9 +23,12 @@ import {
   formatSegurShortLabel,
   getForfaitPeriods,
   getGmtGn,
+  getPalliativeVariant,
   isDailyOnlyGmt,
+  isShortStayGmt,
   isSingleDayForfait,
   ONC_DAILY_AMOUNT,
+  SHORT_STAY_MAX_DAYS,
 } from "@/lib/smrCalc";
 import {
   MAX_COMPARE_ITEMS,
@@ -74,6 +77,7 @@ function ForfaitCurveChart({
   const fzf = row.fzf ?? dzf;
   const isSingleDay = isSingleDayForfait(row);
   const dailyOnly = isDailyOnlyGmt(row);
+  const isShortStay = isShortStayGmt(row);
 
   if (isSingleDay) {
     const val = computeGmtValuation(row, 1, factor, { oncSupplement });
@@ -89,11 +93,13 @@ function ForfaitCurveChart({
   }
 
   const periods = getForfaitPeriods(row);
-  const maxDay = Math.max(
-    days + 5,
-    fzf + Math.max(10, Math.round(fzf * 0.4)),
-    dailyOnly ? 14 : 30,
-  );
+  const maxDay = isShortStay
+    ? SHORT_STAY_MAX_DAYS
+    : Math.max(
+        days + 5,
+        fzf + Math.max(10, Math.round(fzf * 0.4)),
+        dailyOnly ? 14 : 30,
+      );
 
   // Échantillonnage jour par jour (y compris J0 si sélectionné)
   const startDay = days === 0 ? 0 : 1;
@@ -126,7 +132,9 @@ function ForfaitCurveChart({
   const lowPts = allPoints.filter((p) => p.d < dzf);
   const midPts = allPoints.filter((p) => p.d >= dzf && p.d <= fzf && p.d <= 90);
   const highPts = allPoints.filter((p) => p.d > fzf && p.d <= 90);
-  const cap90Pts = allPoints.filter((p) => p.d >= 90 && !row.gmt.startsWith("7"));
+  const cap90Pts = allPoints.filter(
+    (p) => p.d >= 90 && !row.gmt.startsWith("7") && !isShortStay,
+  );
 
   const curDay = Math.min(Math.max(startDay, hoverDay ?? days), maxDay);
   const curPt = allPoints.find((p) => p.d === curDay) || allPoints[0];
@@ -200,7 +208,12 @@ function ForfaitCurveChart({
               </span>
             </>
           )}
-          {maxDay > 90 && !row.gmt.startsWith("7") && (
+          {isShortStay && (
+            <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-400">
+              Plafond J7
+            </span>
+          )}
+          {maxDay > 90 && !row.gmt.startsWith("7") && !isShortStay && (
             <span className="inline-flex items-center gap-1 text-purple-700 dark:text-purple-400">
               <span className="h-2 w-2 rounded-full bg-purple-600 dark:bg-purple-400" />
               &gt; J90 (7xxx)
@@ -297,7 +310,7 @@ function ForfaitCurveChart({
           </g>
         ))}
 
-        {maxDay > 90 && !row.gmt.startsWith("7") && (
+        {maxDay > 90 && !row.gmt.startsWith("7") && !isShortStay && (
           <>
             <line
               x1={x(90)}
@@ -483,6 +496,7 @@ export function MedicoEcoTab() {
 
   const isSelectedSingleDay = selected ? isSingleDayForfait(selected) : false;
   const isSelectedDailyOnly = selected ? isDailyOnlyGmt(selected) : false;
+  const isSelectedShortStay = selected ? isShortStayGmt(selected) : false;
 
   const effectiveDays = isSelectedSingleDay ? Math.max(1, days) : Math.max(0, days);
 
@@ -790,6 +804,9 @@ export function MedicoEcoTab() {
               const compareFull = !isPinned && compareList.length >= MAX_COMPARE_ITEMS;
               const singleDay = isSingleDayForfait(r);
               const dailyOnly = isDailyOnlyGmt(r);
+              const shortStay = isShortStayGmt(r);
+              const pall = getPalliativeVariant(r);
+              const isWeeklyPall = r.gmt.startsWith("7") && getGmtGn(r) === "2303";
               const zfLabel = singleDay
                 ? "HTP · / venue"
                 : dailyOnly
@@ -819,6 +836,29 @@ export function MedicoEcoTab() {
                         {dailyOnly && (
                           <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
                             Sans ZF
+                          </span>
+                        )}
+                        {shortStay && (
+                          <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-800 dark:bg-rose-950/70 dark:text-rose-300">
+                            ≤ 7 j
+                          </span>
+                        )}
+                        {pall && (
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                              pall.code === "usp"
+                                ? "bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-950/70 dark:text-fuchsia-300"
+                                : pall.code === "lisp"
+                                  ? "bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300"
+                                  : "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                            }`}
+                          >
+                            {pall.shortLabel}
+                          </span>
+                        )}
+                        {isWeeklyPall && (
+                          <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-800 dark:bg-purple-950/70 dark:text-purple-300">
+                            Tarif unique
                           </span>
                         )}
                       </div>
@@ -881,6 +921,11 @@ export function MedicoEcoTab() {
               {isSelectedSingleDay
                 ? `venue${effectiveDays > 1 ? "s" : ""}`
                 : `jour${effectiveDays > 1 ? "s" : ""}`}
+              {valuation?.isShortStayOutOfRange && (
+                <span className="text-xs font-semibold text-rose-700 dark:text-rose-400">
+                  (plaf. {SHORT_STAY_MAX_DAYS} j)
+                </span>
+              )}
             </h3>
             <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               Facteur × {totalFactor.toFixed(4)}
@@ -900,17 +945,33 @@ export function MedicoEcoTab() {
                       GMT {selected.gmt} · GME {selected.gme}
                     </span>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${valuation.periodKey === "ZB"
-                        ? "bg-amber-600 text-white"
-                        : valuation.periodKey === "ZH"
-                          ? "bg-sky-700 text-white"
-                          : valuation.periodKey === "J90+"
-                            ? "bg-purple-700 text-white"
-                            : "bg-teal-700 text-white"
-                        }`}
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        valuation.periodKey === "J7_CAP"
+                          ? "bg-rose-600 text-white"
+                          : valuation.periodKey === "ZB"
+                            ? "bg-amber-600 text-white"
+                            : valuation.periodKey === "ZH"
+                              ? "bg-sky-700 text-white"
+                              : valuation.periodKey === "J90+"
+                                ? "bg-purple-700 text-white"
+                                : "bg-teal-700 text-white"
+                      }`}
                     >
                       {valuation.zone}
                     </span>
+                    {valuation.palliativeVariant && (
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          valuation.palliativeVariant.code === "usp"
+                            ? "bg-fuchsia-700 text-white"
+                            : valuation.palliativeVariant.code === "lisp"
+                              ? "bg-indigo-700 text-white"
+                              : "bg-slate-600 text-white"
+                        }`}
+                      >
+                        {valuation.palliativeVariant.shortLabel}
+                      </span>
+                    )}
                   </div>
                   <div className="text-right">
                     <p className="font-mono text-2xl font-bold text-teal-900 dark:text-teal-100">
@@ -936,10 +997,46 @@ export function MedicoEcoTab() {
                   </p>
                 )}
 
+                {valuation.shortStayWarning && (
+                  <div
+                    role="alert"
+                    className="mt-2.5 rounded-lg border border-rose-300 bg-rose-50/90 p-2.5 text-[11px] text-rose-900 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200"
+                  >
+                    <div className="flex items-start gap-1.5">
+                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-400" />
+                      <div className="space-y-1.5">
+                        <p className="font-medium leading-snug">{valuation.shortStayWarning}</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setDays(SHORT_STAY_MAX_DAYS)}
+                            className="rounded-md border border-rose-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-rose-800 transition hover:bg-rose-100 dark:border-rose-700 dark:bg-rose-900/50 dark:text-rose-100 dark:hover:bg-rose-900"
+                          >
+                            Borner à {SHORT_STAY_MAX_DAYS} j
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setQ(selected.gme)}
+                            className="rounded-md border border-rose-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-rose-800 transition hover:bg-rose-100 dark:border-rose-700 dark:bg-rose-900/50 dark:text-rose-100 dark:hover:bg-rose-900"
+                          >
+                            Voir GME {selected.gme}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {valuation.dailyOnlyReason && (
                   <p className="mt-1.5 flex items-center gap-1 text-[11px] text-amber-800 dark:text-amber-300">
                     <Info className="h-3.5 w-3.5 shrink-0" />
                     {valuation.dailyOnlyReason}
+                  </p>
+                )}
+
+                {valuation.palliativeVariant && (
+                  <p className="mt-1 text-[10px] text-slate-600 dark:text-slate-400">
+                    Distinction Base / LISP / USP déduite du triplet tarifaire SMR 2026 (ratios constants 1,00× / 1,30× / 1,50× — libellés identiques dans l&apos;annexe Excel).
                   </p>
                 )}
 
@@ -989,8 +1086,10 @@ export function MedicoEcoTab() {
                         Tarification journalière pure (sans zone forfaitaire)
                       </div>
                       <div className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
-                        Ajusté : {fmtEur((selected.szb ?? 0) * totalFactor)} / jour · Référence table :{" "}
-                        {selected.dzf} j = {fmtEur(selected.tzb)}
+                        Ajusté : {fmtEur((selected.szb ?? 0) * totalFactor)} / jour ·{" "}
+                        {isSelectedShortStay
+                          ? `Plafond réglementaire : ${SHORT_STAY_MAX_DAYS} j = ${fmtEur((selected.szb ?? 0) * SHORT_STAY_MAX_DAYS)} brut`
+                          : `Référence table : ${selected.dzf} j = ${fmtEur(selected.tzb)}`}
                       </div>
                     </div>
                     <div className="font-mono text-sm font-bold text-amber-900 dark:text-amber-100">

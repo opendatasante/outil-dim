@@ -8,6 +8,7 @@ import {
   ChevronDown,
   FileWarning,
   GitBranch,
+  Info,
   Loader2,
   RotateCcw,
   Search,
@@ -17,13 +18,20 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  classifyHtpGr,
   computeCsarActUnitPoints,
+  computeHcWeekdayDenominator,
   computeOccurrenceCount,
   evaluateActGnSpe,
+  getHtpGrBands,
+  parseIsoDateWeekday,
+  WEEKDAY_OPTIONS,
+  type WeekdayIndex,
 } from "@/lib/csarLogic";
 import {
   DEFAULT_PRESETS,
   SIM_LINES_KEY,
+  SIM_MODE_KEY,
   SIM_PRESETS_KEY,
   SIM_STAY_DAYS_KEY,
   type SimLine,
@@ -74,13 +82,18 @@ export function GmeHelperTab() {
   const [relation, setRelation] = useState(2);
   const [postChir, setPostChir] = useState(false);
   const [hasCma, setHasCma] = useState(false);
+  const [showCmaInfo, setShowCmaInfo] = useState(false);
 
   // Estimation automatique du GR via presets CSAR du Simulateur
   const [allCsarActs, setAllCsarActs] = useState<CsarAct[]>([]);
   const [presets] = useLocalStorage<SimPreset[]>(SIM_PRESETS_KEY, DEFAULT_PRESETS);
   const [simLines] = useLocalStorage<SimLine[]>(SIM_LINES_KEY, []);
+  const [simMode] = useLocalStorage<"hc" | "htp">(SIM_MODE_KEY, "hc");
   const [presetStayDays, setPresetStayDays] = useLocalStorage<number>(SIM_STAY_DAYS_KEY, 21);
   const [selectedPresetId, setSelectedPresetId] = useLocalStorage<string>("dim:gme:presetId", "");
+  const [showRefineWeekdays, setShowRefineWeekdays] = useState(false);
+  const [entryDate, setEntryDate] = useState("");
+  const [entryWeekday, setEntryWeekday] = useState<WeekdayIndex | null>(null);
 
   // Erreurs FG (replié par défaut, chargement à la demande)
   const [showFgErrors, setShowFgErrors] = useState(false);
@@ -239,20 +252,22 @@ export function GmeHelperTab() {
     return m;
   }, [allCsarActs]);
 
-  const activePresetLines = useMemo(() => {
+  const activePresetInfo = useMemo<{ lines: SimLine[]; mode: "hc" | "htp" } | null>(() => {
     if (!selectedPresetId) return null;
     if (selectedPresetId === "__current__") {
-      return simLines.length > 0 ? simLines : null;
+      return simLines.length > 0 ? { lines: simLines, mode: simMode } : null;
     }
     const found = presets.find((p) => p.id === selectedPresetId);
-    return found ? found.lines : null;
-  }, [selectedPresetId, simLines, presets]);
+    return found ? { lines: found.lines as SimLine[], mode: found.mode } : null;
+  }, [selectedPresetId, simLines, simMode, presets]);
+
+  const activePresetMode = activePresetInfo?.mode ?? null;
 
   const presetEstimate = useMemo(() => {
-    if (!activePresetLines || !currentGrRow || allCsarActs.length === 0) return null;
+    if (!activePresetInfo || !currentGrRow || allCsarActs.length === 0) return null;
     let totalGlob = 0;
     let totalSpe = 0;
-    for (const l of activePresetLines) {
+    for (const l of activePresetInfo.lines) {
       const act = csarActMap[l.code];
       if (!act) continue;
       const calc = computeCsarActUnitPoints({
@@ -269,9 +284,26 @@ export function GmeHelperTab() {
       const ev = evaluateActGnSpe(act, selectedGn, l.intervenant, l.coll);
       if (ev.specialized) totalSpe += pts;
     }
-    const safeDays = Math.max(1, presetStayDays);
-    const perDayGlob = totalGlob / safeDays;
-    const perDaySpe = totalSpe / safeDays;
+
+    if (activePresetInfo.mode === "htp") {
+      const venues = Math.max(1, presetStayDays);
+      const perVenueGlob = totalGlob / venues;
+      const isPed = currentGrRow.htpPed && age < 18;
+      const htpClass = isPed
+        ? { code: "H" as const, label: "Réadaptation pédiatrique", tone: "sky" as const }
+        : classifyHtpGr(currentGrRow, perVenueGlob);
+      return {
+        mode: "htp" as const,
+        totalGlob,
+        venues,
+        perVenueGlob,
+        htpClass,
+      };
+    }
+
+    const weekdayDenom = computeHcWeekdayDenominator(presetStayDays, entryWeekday);
+    const perDayGlob = totalGlob / weekdayDenom.days;
+    const perDaySpe = totalSpe / weekdayDenom.days;
 
     const speSejourOk =
       currentGrRow.hcSeuilSejourSpe === null || totalSpe >= currentGrRow.hcSeuilSejourSpe;
@@ -297,26 +329,32 @@ export function GmeHelperTab() {
 
     const matchedRule = availableGlRules.find((r) => r.gr === `${selectedGn}${grLetterEst}`);
     return {
+      mode: "hc" as const,
       totalGlob,
       totalSpe,
       perDayGlob,
       perDaySpe,
+      weekdayDenom,
       grLetter: grLetterEst,
       grLabel: grLabelEst,
       ruleAvailable: Boolean(matchedRule),
     };
   }, [
-    activePresetLines,
+    activePresetInfo,
     currentGrRow,
     allCsarActs.length,
     csarActMap,
     presetStayDays,
+    entryWeekday,
     selectedGn,
     availableGlRules,
+    age,
   ]);
 
   const effectiveGrLetter =
-    presetEstimate && presetEstimate.ruleAvailable ? presetEstimate.grLetter : grLetter;
+    presetEstimate?.mode === "hc" && presetEstimate.ruleAvailable
+      ? presetEstimate.grLetter
+      : grLetter;
 
   const activeGlRule = useMemo(() => {
     if (!availableGlRules.length) return null;
@@ -340,6 +378,52 @@ export function GmeHelperTab() {
     const severity = isPalliatif ? "1" : hasCma ? "2" : "1";
     return `${activeGlRule.gr}${glResult.level}${severity}`;
   }, [activeGlRule, glResult, hasCma, selectedGn]);
+
+  const htpGmeEstimate = useMemo(() => {
+    if (!currentGrRow) return null;
+    const bands = getHtpGrBands(currentGrRow);
+    const isIndiff = bands.length === 1 && bands[0].code === "L";
+
+    if (currentGrRow.htpPed && age < 18) {
+      return {
+        gme: `${selectedGn}HA0`,
+        label: "Réadaptation pédiatrique",
+        tone: "sky" as const,
+        note: "Âge < 18 ans (règle prioritaire HTP) · sans AVQ ni CMA",
+        thresholds: null as string | null,
+      };
+    }
+
+    if (presetEstimate?.mode === "htp") {
+      return {
+        gme: `${selectedGn}${presetEstimate.htpClass.code}A0`,
+        label: presetEstimate.htpClass.label,
+        tone: presetEstimate.htpClass.tone,
+        note: `${presetEstimate.perVenueGlob.toFixed(1)} pts/venue`,
+        thresholds: isIndiff
+          ? "Groupe indifférencié (L), sans seuil de points."
+          : `K < ${currentGrRow.htpSeuilBas} · J ≥ ${currentGrRow.htpSeuilBas} et < ${currentGrRow.htpSeuilHaut} · I ≥ ${currentGrRow.htpSeuilHaut} pts/venue`,
+      };
+    }
+
+    if (isIndiff) {
+      return {
+        gme: `${selectedGn}LA0`,
+        label: "Réadaptation indifférenciée",
+        tone: "slate" as const,
+        note: "Sans seuil de points · toujours A0 (sans AVQ ni CMA)",
+        thresholds: null as string | null,
+      };
+    }
+
+    return {
+      gme: `${selectedGn}[I/J/K]A0`,
+      label: "Selon intensité globale / venue",
+      tone: "teal" as const,
+      note: "Choisissez un preset HTP pour trancher · sans AVQ ni CMA",
+      thresholds: `K < ${currentGrRow.htpSeuilBas} · J ≥ ${currentGrRow.htpSeuilBas} et < ${currentGrRow.htpSeuilHaut} · I ≥ ${currentGrRow.htpSeuilHaut} pts/venue`,
+    };
+  }, [currentGrRow, selectedGn, age, presetEstimate]);
 
   if (loading) {
     return (
@@ -448,26 +532,75 @@ export function GmeHelperTab() {
                     </strong>
                   </li>
                   <li>
-                    Autre (U) : <strong>{currentGrRow.hcAutres ? "Oui" : "Non"}</strong> · Pédiatrie :{" "}
+                    Autre (U) : <strong>{currentGrRow.hcAutres ? "Oui" : "Non"}</strong> · Pédiatrie (P) :{" "}
                     <strong>{currentGrRow.hcPed ? "Oui" : "Non"}</strong>
                   </li>
                 </ul>
+                <p className="mt-1.5 border-t border-slate-200/80 pt-1.5 text-[11px] leading-snug text-slate-500 dark:border-slate-700/80 dark:text-slate-400">
+                  Score R / j = actes ÷ jours de présence lun–ven (déf. 5j/7 ; actes du week-end inclus au numérateur).
+                </p>
               </div>
 
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs dark:border-slate-700 dark:bg-slate-800/40">
                 <div className="font-semibold text-slate-800 dark:text-slate-100">
                   Seuils GR — Hospitalisation à temps partiel (HTP)
                 </div>
-                <ul className="mt-1.5 space-y-1 text-slate-600 dark:text-slate-300">
-                  <li>
-                    {currentGrRow.htpIndiff
-                      ? "Groupe indifférencié (A / L)"
-                      : `Très intense / Intense / Modérée (seuils : ${currentGrRow.htpSeuilBas ?? "—"} / ${currentGrRow.htpSeuilHaut ?? "—"} pts/j)`}
-                  </li>
-                  <li>
-                    Pédiatrie HTP : <strong>{currentGrRow.htpPed ? "Oui" : "Non"}</strong>
-                  </li>
-                </ul>
+                {(() => {
+                  const bands = getHtpGrBands(currentGrRow);
+                  const isIndiff = bands.length === 1 && bands[0].code === "L";
+                  return (
+                    <div className="mt-1.5 space-y-2 text-slate-600 dark:text-slate-300">
+                      {isIndiff ? (
+                        <div>
+                          Groupe indifférencié{" "}
+                          <span className="rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-800 dark:bg-slate-700 dark:text-slate-100">
+                            L
+                          </span>{" "}
+                          — <strong>sans seuil de points</strong>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700" aria-hidden="true">
+                            <div className="h-full w-1/3 bg-slate-400 dark:bg-slate-500" />
+                            <div className="h-full w-1/3 bg-sky-500 dark:bg-sky-400" />
+                            <div className="h-full w-1/3 bg-emerald-500 dark:bg-emerald-400" />
+                          </div>
+                          <ul className="space-y-1">
+                            {bands.map((b) => (
+                              <li key={b.code} className="flex items-center justify-between gap-2">
+                                <span className="inline-flex items-center gap-1.5">
+                                  <span
+                                    className={`inline-flex h-4 w-4 items-center justify-center rounded font-mono text-[10px] font-bold ${
+                                      b.tone === "emerald"
+                                        ? "bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950"
+                                        : b.tone === "sky"
+                                          ? "bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950"
+                                          : "bg-slate-500 text-white dark:bg-slate-600"
+                                    }`}
+                                  >
+                                    {b.code}
+                                  </span>
+                                  <span>{b.label}</span>
+                                </span>
+                                <strong className="font-mono text-[11px] text-slate-800 dark:text-slate-100">
+                                  {b.rangeText}
+                                </strong>
+                              </li>
+                            ))}
+                          </ul>
+                          <p className="text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+                            Score R globale / j = tous les actes CSAR(R) / CCAM de la semaine ÷ nb de
+                            jours (lun–ven), spécialisés ou non.
+                          </p>
+                        </>
+                      )}
+                      <div className="border-t border-slate-200/80 pt-1.5 text-[11px] dark:border-slate-700/80">
+                        Pédiatrie (H, &lt; 18 ans) :{" "}
+                        <strong>{currentGrRow.htpPed ? "Oui (prioritaire)" : "Non"}</strong>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
 
@@ -568,17 +701,92 @@ export function GmeHelperTab() {
                 />
                 Post-chir. ≤ 90 j
               </label>
-              <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={hasCma}
-                  onChange={(e) => setHasCma(e.target.checked)}
-                  className="accent-teal-600"
-                />
-                CMA active (niv. 2)
-              </label>
+              <div className="flex items-center gap-1.5">
+                <label
+                  className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                    selectedGn === "2303"
+                      ? "cursor-not-allowed text-slate-400 dark:text-slate-500"
+                      : "cursor-pointer text-slate-700 dark:text-slate-300"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedGn === "2303" ? false : hasCma}
+                    disabled={selectedGn === "2303"}
+                    onChange={(e) => setHasCma(e.target.checked)}
+                    className="accent-teal-600 disabled:opacity-50"
+                  />
+                  <span>
+                    CMA active (niv. 2)
+                    {selectedGn === "2303" ? " — N/A" : ""}
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowCmaInfo((v) => !v)}
+                  aria-expanded={showCmaInfo}
+                  aria-label="Critères de CMA active et sévérité niveau 2"
+                  title="Afficher les critères CMA active (sévérité niveau 2)"
+                  className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition ${
+                    showCmaInfo
+                      ? "bg-teal-100 text-teal-800 dark:bg-teal-900/70 dark:text-teal-200"
+                      : "text-slate-400 hover:bg-slate-100 hover:text-teal-700 dark:hover:bg-slate-800 dark:hover:text-teal-300"
+                  }`}
+                >
+                  <Info className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           </div>
+
+          {showCmaInfo && (
+            <div className="mt-3 rounded-xl border border-teal-200/80 bg-teal-50/50 p-3 text-xs text-slate-700 dark:border-teal-800/60 dark:bg-teal-950/30 dark:text-slate-300">
+              <div className="flex items-start justify-between gap-2">
+                <div className="font-semibold text-teal-900 dark:text-teal-200">
+                  CMA active — Niveau de sévérité 2 (7ᵉ caractère du GME)
+                </div>
+                <button
+                  type="button"
+                  aria-label="Fermer les critères CMA"
+                  onClick={() => setShowCmaInfo(false)}
+                  className="rounded p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <p className="mt-1 text-[11px] leading-snug">
+                En <strong>HC</strong>, le 7ᵉ caractère du GME vaut <strong>1</strong> sans CMA active et{" "}
+                <strong>2</strong> si au moins une CMA active est validée (en <strong>HTP</strong>, il
+                reste toujours à <strong>0</strong>). Pour passer en niveau <strong>2</strong>, ces
+                conditions sont cumulatives :
+              </p>
+              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[11px] leading-snug">
+                <li>
+                  <strong>Hospitalisation complète (HC)</strong> dans un GN ouvert au niveau 2 (91/92 GN ;
+                  seul le <strong>GN 2303 · Soins palliatifs</strong> n’a pas de niveau 2).
+                </li>
+                <li>
+                  <strong>Au moins 1 marqueur de sévérité</strong> : un <strong>DAS CIM-10</strong>{" "}
+                  inscrit dans la liste officielle des <strong>794 CMA SMR</strong>, ou l’un des{" "}
+                  <strong>21 actes CCAM marqueurs</strong> (liste <code>9100</code>, ex.{" "}
+                  <code className="font-mono">EBLA003</code>, <code className="font-mono">EPLF002</code>,{" "}
+                  <code className="font-mono">FELF004</code>).
+                </li>
+                <li>
+                  <strong>Absence d’exclusion</strong> : la CMA ne doit pas figurer dans une liste
+                  d’exclusion liée à la <strong>MMP</strong> (ou à l’<strong>AE</strong>) du séjour.
+                </li>
+                <li>
+                  <strong>Pas d’effet cumulatif</strong> : une seule CMA active suffit pour passer au
+                  niveau 2 (plusieurs CMA ne font pas monter au-delà).
+                </li>
+              </ul>
+              <p className="mt-2 border-t border-teal-200/70 pt-1.5 text-[11px] text-slate-600 dark:border-teal-800/50 dark:text-slate-400">
+                Pour vérifier un séjour réel (MMP, AE, DAS et actes CCAM), utilisez l’onglet{" "}
+                <strong>CIM-10 → Vérificateur CMA</strong>.
+              </p>
+            </div>
+          )}
 
           {/* Estimation automatique du GR via preset CSAR */}
           <div className="mt-4 space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs dark:border-slate-700/80 dark:bg-slate-800/40">
@@ -606,7 +814,7 @@ export function GmeHelperTab() {
                       value="__current__"
                       className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
                     >
-                      Simulation en cours ({simLines.length} acte(s))
+                      Simulation en cours · {simMode.toUpperCase()} ({simLines.length} acte(s))
                     </option>
                   )}
                   {presets.map((p) => (
@@ -615,39 +823,131 @@ export function GmeHelperTab() {
                       value={p.id}
                       className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
                     >
-                      {p.name} ({p.lines.length} acte(s) · déf. {p.stayDays} j)
+                      {p.name} · {p.mode.toUpperCase()} ({p.lines.length} acte(s) · déf. {p.stayDays} j)
                     </option>
                   ))}
                 </select>
               </label>
 
               {selectedPresetId && (
-                <label className="text-slate-700 dark:text-slate-300">
-                  <span className="font-semibold">Durée séjour (j)</span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={365}
-                    value={presetStayDays}
-                    onChange={(e) => setPresetStayDays(Math.max(1, Number(e.target.value) || 1))}
-                    className="mt-1 block w-20 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  />
-                </label>
+                <>
+                  <label className="text-slate-700 dark:text-slate-300">
+                    <span className="font-semibold">
+                      {activePresetMode === "htp" ? "Venues HTP" : "Durée séjour (j)"}
+                    </span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={365}
+                      value={presetStayDays}
+                      onChange={(e) => setPresetStayDays(Math.max(1, Number(e.target.value) || 1))}
+                      className="mt-1 block w-20 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                  </label>
+                  {activePresetMode === "hc" && (
+                    <button
+                      type="button"
+                      aria-expanded={showRefineWeekdays}
+                      onClick={() => setShowRefineWeekdays((v) => !v)}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                        entryWeekday !== null || showRefineWeekdays
+                          ? "border-teal-300 bg-teal-50 text-teal-800 dark:border-teal-700 dark:bg-teal-950/60 dark:text-teal-200"
+                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                      }`}
+                    >
+                      <CalendarClock className="h-3.5 w-3.5" />
+                      {entryWeekday !== null
+                        ? `Entrée : ${WEEKDAY_OPTIONS.find((w) => w.value === entryWeekday)?.short}`
+                        : "Affiner lun–ven"}
+                    </button>
+                  )}
+                </>
               )}
             </div>
 
-            {presetEstimate && (
+            {selectedPresetId && activePresetMode === "hc" && showRefineWeekdays && (
+              <div className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200/80 bg-white p-2.5 text-[11px] dark:border-slate-700/80 dark:bg-slate-900/70">
+                <label className="text-slate-700 dark:text-slate-300">
+                  <span className="block font-semibold">Date d’entrée (optionnel)</span>
+                  <input
+                    type="date"
+                    aria-label="Date d’entrée"
+                    value={entryDate}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setEntryDate(val);
+                      setEntryWeekday(val ? parseIsoDateWeekday(val) : null);
+                    }}
+                    className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[11px] text-slate-900 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </label>
+                <div className="space-y-1">
+                  <span className="block font-semibold text-slate-700 dark:text-slate-300">
+                    ou jour d’entrée
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {WEEKDAY_OPTIONS.map((w) => {
+                      const active = entryWeekday === w.value;
+                      return (
+                        <button
+                          key={w.value}
+                          type="button"
+                          onClick={() => {
+                            setEntryDate("");
+                            setEntryWeekday(w.value);
+                          }}
+                          className={`rounded-md border px-2 py-1 font-semibold transition ${
+                            active
+                              ? "border-teal-500 bg-teal-600 text-white dark:bg-teal-500 dark:text-slate-950"
+                              : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                          }`}
+                        >
+                          {w.short}
+                        </button>
+                      );
+                    })}
+                    {entryWeekday !== null && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEntryDate("");
+                          setEntryWeekday(null);
+                        }}
+                        className="rounded-md border border-slate-200 bg-white px-2 py-1 text-slate-500 hover:text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+                      >
+                        Déf. 5j/7
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {presetEstimate && presetEstimate.mode === "hc" && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-2 text-[11px] dark:border-slate-700/80">
-                <div className="text-slate-700 dark:text-slate-300">
-                  Global :{" "}
-                  <strong className="font-mono text-sky-700 dark:text-sky-300">
-                    {Math.round(presetEstimate.totalGlob)} pts
-                  </strong>{" "}
-                  ({presetEstimate.perDayGlob.toFixed(1)}/j) · Spé. GN {selectedGn} :{" "}
-                  <strong className="font-mono text-emerald-700 dark:text-emerald-300">
-                    {Math.round(presetEstimate.totalSpe)} pts
-                  </strong>{" "}
-                  ({presetEstimate.perDaySpe.toFixed(1)}/j)
+                <div className="space-y-0.5 text-slate-700 dark:text-slate-300">
+                  <div>
+                    Global :{" "}
+                    <strong className="font-mono text-sky-700 dark:text-sky-300">
+                      {Math.round(presetEstimate.totalGlob)} pts
+                    </strong>{" "}
+                    ({presetEstimate.perDayGlob.toFixed(1)}/j) · Spé. GN {selectedGn} :{" "}
+                    <strong className="font-mono text-emerald-700 dark:text-emerald-300">
+                      {Math.round(presetEstimate.totalSpe)} pts
+                    </strong>{" "}
+                    ({presetEstimate.perDaySpe.toFixed(1)}/j)
+                  </div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                    {presetEstimate.weekdayDenom.usedWeekendFallback
+                      ? `Base : ${presetEstimate.weekdayDenom.days} j week-end (repli ATIH — 0 j lun–ven)`
+                      : presetEstimate.weekdayDenom.isExact
+                        ? `Base exacte : ${presetEstimate.weekdayDenom.days} j lun–ven (${
+                            entryDate
+                              ? `entrée ${entryDate.split("-").reverse().join("/")}`
+                              : `entrée ${WEEKDAY_OPTIONS.find((w) => w.value === entryWeekday)?.label.toLowerCase()}`
+                          })`
+                        : `Base estimée : ${presetEstimate.weekdayDenom.days} j lun–ven (5j/7)`}
+                  </div>
                 </div>
                 <span
                   className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-bold ${
@@ -658,78 +958,185 @@ export function GmeHelperTab() {
                         : "bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-100"
                   }`}
                 >
-                  GR estimé : {selectedGn}
+                  GR HC : {selectedGn}
                   {presetEstimate.grLetter} · {presetEstimate.grLabel}
+                </span>
+              </div>
+            )}
+
+            {presetEstimate && presetEstimate.mode === "htp" && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-2 text-[11px] dark:border-slate-700/80">
+                <div className="space-y-0.5 text-slate-700 dark:text-slate-300">
+                  <div>
+                    Global :{" "}
+                    <strong className="font-mono text-sky-700 dark:text-sky-300">
+                      {Math.round(presetEstimate.totalGlob)} pts
+                    </strong>{" "}
+                    ({presetEstimate.perVenueGlob.toFixed(1)} pts/venue)
+                  </div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                    Base : {presetEstimate.venues} venue(s) HTP (score global uniquement, pas de 5j/7)
+                  </div>
+                </div>
+                <span
+                  className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-bold ${
+                    presetEstimate.htpClass.tone === "emerald"
+                      ? "bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950"
+                      : presetEstimate.htpClass.tone === "sky"
+                        ? "bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950"
+                        : "bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-100"
+                  }`}
+                >
+                  GR HTP : {selectedGn}
+                  {presetEstimate.htpClass.code} · {presetEstimate.htpClass.label}
                 </span>
               </div>
             )}
           </div>
 
-          {glResult && (
-            <div
-              className={`mt-4 rounded-xl border p-4 ${
-                glResult.notApplicable
-                  ? "border-slate-300 bg-slate-100/80 dark:border-slate-700 dark:bg-slate-800/60"
-                  : "border-teal-200 bg-teal-50/70 dark:border-teal-800/70 dark:bg-teal-950/40"
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div
-                    className={`text-xs ${
-                      glResult.notApplicable
-                        ? "text-slate-600 dark:text-slate-400"
-                        : "text-teal-800 dark:text-teal-300"
-                    }`}
-                  >
-                    Dépendance physique : <strong className="font-mono">{phyScore}/16</strong> · Cognitive :{" "}
-                    <strong className="font-mono">{cogScore}/8</strong>
-                    {glResult.isCombined && (
-                      <span className="ml-2 rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300">
-                        Règle combinée âge × phy
-                      </span>
-                    )}
-                    {glResult.notApplicable && (
-                      <span className="ml-2 inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
-                        <AlertTriangle className="h-3 w-3" />
-                        Non applicable
-                      </span>
-                    )}
-                  </div>
-                  <ul
-                    className={`mt-1.5 space-y-0.5 text-xs ${
-                      glResult.notApplicable
-                        ? "text-slate-600 dark:text-slate-300"
-                        : "text-slate-700 dark:text-slate-200"
-                    }`}
-                  >
-                    {glResult.reasons.map((r, i) => (
-                      <li key={i}>• {r}</li>
-                    ))}
-                  </ul>
-                </div>
+          {(glResult || htpGmeEstimate) && (
+            <div className="mt-4 grid gap-3 md:grid-cols-12">
+              {glResult && (
+                <div
+                  className={`rounded-xl border p-4 transition-colors md:col-span-7 ${
+                    activePresetMode === "htp"
+                      ? "border-slate-200/90 bg-slate-100/70 opacity-60 dark:border-slate-700/70 dark:bg-slate-800/40"
+                      : glResult.notApplicable
+                        ? "border-slate-300 bg-slate-100/80 dark:border-slate-700 dark:bg-slate-800/60"
+                        : "border-teal-200 bg-teal-50/70 dark:border-teal-800/70 dark:bg-teal-950/40"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div
+                        className={`text-xs ${
+                          activePresetMode === "htp" || glResult.notApplicable
+                            ? "text-slate-500 dark:text-slate-400"
+                            : "text-teal-800 dark:text-teal-300"
+                        }`}
+                      >
+                        Dépendance phy. : <strong className="font-mono">{phyScore}/16</strong> · Cogn. :{" "}
+                        <strong className="font-mono">{cogScore}/8</strong>
+                        {glResult.isCombined && (
+                          <span className="ml-1.5 rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300">
+                            Combinée âge × phy
+                          </span>
+                        )}
+                        {glResult.notApplicable && (
+                          <span className="ml-1.5 inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
+                            <AlertTriangle className="h-3 w-3" />
+                            Non applicable
+                          </span>
+                        )}
+                      </div>
+                      <ul
+                        className={`mt-1.5 space-y-0.5 text-xs ${
+                          activePresetMode === "htp"
+                            ? "text-slate-500 dark:text-slate-400"
+                            : glResult.notApplicable
+                              ? "text-slate-600 dark:text-slate-300"
+                              : "text-slate-700 dark:text-slate-200"
+                        }`}
+                      >
+                        {glResult.reasons.map((r, i) => (
+                          <li key={i}>• {r}</li>
+                        ))}
+                      </ul>
+                      {activePresetMode === "htp" && (
+                        <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                          Preset HTP sélectionné (non concerné par l’AVQ/CMA).
+                        </p>
+                      )}
+                    </div>
 
-                <div className="text-right">
-                  <div
-                    className={`text-[10px] font-semibold uppercase ${
-                      glResult.notApplicable
-                        ? "text-slate-500 dark:text-slate-400"
-                        : "text-teal-700 dark:text-teal-300"
-                    }`}
-                  >
-                    {glResult.notApplicable ? "GME non applicable" : "GME estimé (HC)"}
-                  </div>
-                  <div
-                    className={`font-mono text-2xl font-bold ${
-                      glResult.notApplicable
-                        ? "text-slate-400 line-through dark:text-slate-500"
-                        : "text-teal-900 dark:text-teal-100"
-                    }`}
-                  >
-                    {previewGme}
+                    <div className="shrink-0 text-right">
+                      <div
+                        className={`text-[10px] font-semibold uppercase ${
+                          activePresetMode === "htp" || glResult.notApplicable
+                            ? "text-slate-500 dark:text-slate-400"
+                            : "text-teal-700 dark:text-teal-300"
+                        }`}
+                      >
+                        {glResult.notApplicable ? "Non applicable" : "GME estimé (HC)"}
+                      </div>
+                      <div
+                        className={`font-mono text-2xl font-bold ${
+                          activePresetMode === "htp"
+                            ? "text-slate-500 dark:text-slate-400"
+                            : glResult.notApplicable
+                              ? "text-slate-400 line-through dark:text-slate-500"
+                              : "text-teal-900 dark:text-teal-100"
+                        }`}
+                      >
+                        {previewGme}
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
+
+              {htpGmeEstimate && (
+                <div
+                  className={`rounded-xl border p-4 transition-colors ${
+                    glResult ? "md:col-span-5" : "md:col-span-12"
+                  } ${
+                    activePresetMode === "hc"
+                      ? "border-slate-200/90 bg-slate-100/70 opacity-60 dark:border-slate-700/70 dark:bg-slate-800/40"
+                      : htpGmeEstimate.tone === "emerald"
+                        ? "border-emerald-200 bg-emerald-50/70 dark:border-emerald-800/70 dark:bg-emerald-950/40"
+                        : htpGmeEstimate.tone === "sky"
+                          ? "border-sky-200 bg-sky-50/70 dark:border-sky-800/70 dark:bg-sky-950/40"
+                          : htpGmeEstimate.tone === "slate"
+                            ? "border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/50"
+                            : "border-teal-200 bg-teal-50/50 dark:border-teal-800/60 dark:bg-teal-950/30"
+                  }`}
+                >
+                  <div className="flex flex-col justify-between gap-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <span
+                        className={`text-[10px] font-semibold uppercase ${
+                          activePresetMode === "hc"
+                            ? "text-slate-500 dark:text-slate-400"
+                            : "text-slate-600 dark:text-slate-300"
+                        }`}
+                      >
+                        GME estimé (HTP)
+                      </span>
+                      {activePresetMode === "hc" && (
+                        <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                          Preset HC actif
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      className={`font-mono text-xl font-bold tracking-tight ${
+                        activePresetMode === "hc"
+                          ? "text-slate-500 dark:text-slate-400"
+                          : "text-slate-900 dark:text-white"
+                      }`}
+                    >
+                      {htpGmeEstimate.gme}
+                    </div>
+                    <div
+                      className={`text-xs font-medium ${
+                        activePresetMode === "hc"
+                          ? "text-slate-500 dark:text-slate-400"
+                          : "text-slate-700 dark:text-slate-200"
+                      }`}
+                    >
+                      {htpGmeEstimate.label}
+                    </div>
+                    {htpGmeEstimate.thresholds && (
+                      <div className="text-[10px] leading-snug text-slate-500 dark:text-slate-400">
+                        {htpGmeEstimate.thresholds}
+                      </div>
+                    )}
+                    <div className="text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+                      {htpGmeEstimate.note}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
