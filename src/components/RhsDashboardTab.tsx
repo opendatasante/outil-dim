@@ -500,7 +500,7 @@ export function RhsDashboardTab() {
             {showSpec && (
               <div className="mt-3 space-y-2 text-xs">
                 <p className="text-slate-600 dark:text-slate-400">
-                  Le classeur <span className="font-mono">Formats_SMR_2027.xlsx</span> n&apos;étant pas présent dans le dépôt, le parseur suit un schéma largeur fixe inspiré des formats ATIH SMR (<span className="font-mono">M0C/M0D</span>) et accepte également tout export <span className="font-mono">CSV/TSV</span> avec en-têtes.
+                  Le parseur accepte également tout export <span className="font-mono">CSV/TSV</span> avec en-têtes, en plus des formats ATIH.
                 </p>
                 <div className="max-h-64 overflow-auto rounded-lg border border-slate-200 dark:border-slate-800">
                   <table className="w-full text-left text-[11px]">
