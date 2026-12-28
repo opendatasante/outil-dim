@@ -67,6 +67,7 @@ export function CsarFgTab() {
   const [chapter, setChapter] = useState("");
   const [actType, setActType] = useState<ActTypeFilter>("");
   const [intervenant, setIntervenant] = useState("");
+  const [onlyExpected, setOnlyExpected] = useState(false);
   const [collFilter, setCollFilter] = useState<"" | "0" | "1" | "2">("");
   const [gnFilter, setGnFilter] = useState("");
   const [onlySpe, setOnlySpe] = useState(false);
@@ -77,6 +78,7 @@ export function CsarFgTab() {
   const [csarRows, setCsarRows] = useState<CsarAct[]>([]);
   const [csarTotal, setCsarTotal] = useState(0);
   const [speMatchCount, setSpeMatchCount] = useState(0);
+  const [expectedMatchCount, setExpectedMatchCount] = useState(0);
   const [actsCount, setActsCount] = useState(146);
   const [updates2027Count, setUpdates2027Count] = useState(7);
   const [exclusionsCount, setExclusionsCount] = useState(10);
@@ -105,6 +107,7 @@ export function CsarFgTab() {
       if (chapter) sp.set("chapter", chapter);
       if (actType) sp.set("type", actType);
       if (intervenant) sp.set("intervenant", intervenant);
+      if (intervenant && onlyExpected) sp.set("onlyExpected", "1");
       if (collFilter) sp.set("coll", collFilter);
       if (gnFilter) sp.set("gn", gnFilter);
       if (gnFilter && onlySpe) sp.set("onlySpe", "1");
@@ -117,6 +120,9 @@ export function CsarFgTab() {
       setCsarRows(data.results || []);
       setCsarTotal(data.total || 0);
       setSpeMatchCount(typeof data.speMatchCount === "number" ? data.speMatchCount : 0);
+      setExpectedMatchCount(
+        typeof data.expectedMatchCount === "number" ? data.expectedMatchCount : 0,
+      );
       if (typeof data.actsCount === "number") setActsCount(data.actsCount);
       if (typeof data.updates2027Count === "number") setUpdates2027Count(data.updates2027Count);
       if (typeof data.exclusionsCount === "number") setExclusionsCount(data.exclusionsCount);
@@ -130,7 +136,7 @@ export function CsarFgTab() {
     } finally {
       if (!ctrl.signal.aborted) setCsarLoading(false);
     }
-  }, [csarQ, chapter, actType, intervenant, collFilter, gnFilter, onlySpe, onlyExcl, only2027]);
+  }, [csarQ, chapter, actType, intervenant, onlyExpected, collFilter, gnFilter, onlySpe, onlyExcl, only2027]);
 
   useEffect(() => {
     const t = setTimeout(() => void loadCsar(), 150);
@@ -167,6 +173,7 @@ export function CsarFgTab() {
     setChapter("");
     setActType("");
     setIntervenant("");
+    setOnlyExpected(false);
     setCollFilter("");
     setGnFilter("");
     setOnlySpe(false);
@@ -179,6 +186,7 @@ export function CsarFgTab() {
     setChapter("");
     setActType("");
     setIntervenant("");
+    setOnlyExpected(false);
     setCollFilter("");
     setGnFilter("");
     setOnlySpe(false);
@@ -314,7 +322,11 @@ export function CsarFgTab() {
                 <select
                   id="csar-intervenant"
                   value={intervenant}
-                  onChange={(e) => setIntervenant(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setIntervenant(val);
+                    if (!val) setOnlyExpected(false);
+                  }}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
                 >
                   <option value="" className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100">
@@ -456,6 +468,18 @@ export function CsarFgTab() {
                 </select>
               </div>
 
+              {intervenant && (
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50/70 px-2.5 py-1.5 text-xs font-semibold text-teal-800 dark:border-teal-800/70 dark:bg-teal-950/50 dark:text-teal-200">
+                  <input
+                    type="checkbox"
+                    checked={onlyExpected}
+                    onChange={(e) => setOnlyExpected(e.target.checked)}
+                    className="accent-teal-600"
+                  />
+                  Attendus (inter_actes) uniquement ({expectedMatchCount})
+                </label>
+              )}
+
               {gnFilter && (
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200">
                   <input
@@ -509,7 +533,19 @@ export function CsarFgTab() {
                     pour <strong className="text-teal-700 dark:text-teal-300">{intervenantLabelMap[intervenant]}</strong>
                   </>
                 )}
-                {gnFilter && (
+                {intervenant && (
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50/70 px-2.5 py-1.5 text-xs font-semibold text-teal-800 dark:border-teal-800/70 dark:bg-teal-950/50 dark:text-teal-200">
+                  <input
+                    type="checkbox"
+                    checked={onlyExpected}
+                    onChange={(e) => setOnlyExpected(e.target.checked)}
+                    className="accent-teal-600"
+                  />
+                  Attendus (inter_actes) uniquement ({expectedMatchCount})
+                </label>
+              )}
+
+              {gnFilter && (
                   <>
                     {" · "}
                     <strong className="text-emerald-700 dark:text-emerald-300">{speMatchCount} spécialisé(s)</strong>
@@ -587,6 +623,14 @@ export function CsarFgTab() {
                               Non spé. GN {gnFilter}
                             </span>
                           ))}
+                        {intervenant && !act.intervenants.includes(intervenant) && (
+                          <span
+                            title="Liste indicative inter_actes : cet intervenant n'est pas marqué comme attendu (1) pour cet acte dans v2027_fichier_associe_CSAR.xlsx"
+                            className="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                          >
+                            Hors liste indicative int. {intervenant}
+                          </span>
+                        )}
                         {act.coll === "0" && (
                           <span
                             title="acte_coll = 0 : acte réalisé en individuel"

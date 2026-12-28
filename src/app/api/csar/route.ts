@@ -9,6 +9,7 @@ export async function GET(req: NextRequest) {
   const chapter = (sp.get("chapter") || "").trim();
   const actType = (sp.get("type") || "").trim().toUpperCase();
   const intervenant = (sp.get("intervenant") || "").trim();
+  const onlyExpected = sp.get("onlyExpected") === "1";
   const collFilter = (sp.get("coll") || "").trim();
   const gnFilter = (sp.get("gn") || "").trim();
   const onlySpe = sp.get("onlySpe") === "1";
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
   const filtered = bundle.acts.filter((act) => {
     if (chapter && act.chapter !== chapter) return false;
     if (actType && act.type !== actType) return false;
-    if (intervenant && !act.intervenants.includes(intervenant)) return false;
+    if (intervenant && onlyExpected && !act.intervenants.includes(intervenant)) return false;
     if (collFilter === "0" || collFilter === "1" || collFilter === "2") {
       if (act.coll !== collFilter) return false;
     }
@@ -45,6 +46,18 @@ export async function GET(req: NextRequest) {
       const aRank = aEv.specialized ? 0 : aEv.excludedByIntervenant ? 1 : 2;
       const bRank = bEv.specialized ? 0 : bEv.excludedByIntervenant ? 1 : 2;
       if (aRank !== bRank) return aRank - bRank;
+      if (intervenant) {
+        const aExp = a.intervenants.includes(intervenant) ? 0 : 1;
+        const bExp = b.intervenants.includes(intervenant) ? 0 : 1;
+        if (aExp !== bExp) return aExp - bExp;
+      }
+      return a.code.localeCompare(b.code);
+    });
+  } else if (intervenant && !onlyExpected) {
+    filtered.sort((a, b) => {
+      const aExp = a.intervenants.includes(intervenant) ? 0 : 1;
+      const bExp = b.intervenants.includes(intervenant) ? 0 : 1;
+      if (aExp !== bExp) return aExp - bExp;
       return a.code.localeCompare(b.code);
     });
   }
@@ -52,12 +65,16 @@ export async function GET(req: NextRequest) {
   const speMatchCount = gnFilter
     ? filtered.filter((a) => evaluateActGnSpe(a, gnFilter, intervenant, collFilter).specialized).length
     : 0;
+  const expectedMatchCount = intervenant
+    ? filtered.filter((a) => a.intervenants.includes(intervenant)).length
+    : 0;
 
   const payload: Record<string, unknown> = {
     source: bundle.source,
     deadlineCsarr: bundle.deadlineCsarr,
     total: filtered.length,
     speMatchCount,
+    expectedMatchCount,
     actsCount: bundle.actsCount,
     updates2027Count: bundle.acts.filter((a) => Boolean(a.note2027)).length,
     exclusionsCount: bundle.acts.filter((a) => a.exclusions && a.exclusions.length > 0).length,
