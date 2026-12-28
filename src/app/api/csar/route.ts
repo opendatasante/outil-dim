@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { normSearch } from "@/lib/normalize";
-import { getCsarBundle, getGmeRefBundle } from "@/lib/pmsiExtras";
+import { evaluateActGnSpe, getCsarBundle, getGmeRefBundle } from "@/lib/pmsiExtras";
 
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
@@ -24,7 +24,10 @@ export async function GET(req: NextRequest) {
     if (collFilter === "0" || collFilter === "1" || collFilter === "2") {
       if (act.coll !== collFilter) return false;
     }
-    if (gnFilter && onlySpe && !act.gnSpe.includes(gnFilter)) return false;
+    if (gnFilter && onlySpe) {
+      const ev = evaluateActGnSpe(act, gnFilter, intervenant, collFilter);
+      if (!ev.specialized) return false;
+    }
     if (onlyExcl && (!act.exclusions || act.exclusions.length === 0)) return false;
     if (only2027 && !act.note2027) return false;
     if (!tokens.length) return true;
@@ -37,15 +40,17 @@ export async function GET(req: NextRequest) {
 
   if (gnFilter && !onlySpe) {
     filtered.sort((a, b) => {
-      const aSpe = a.gnSpe.includes(gnFilter) ? 0 : 1;
-      const bSpe = b.gnSpe.includes(gnFilter) ? 0 : 1;
-      if (aSpe !== bSpe) return aSpe - bSpe;
+      const aEv = evaluateActGnSpe(a, gnFilter, intervenant, collFilter);
+      const bEv = evaluateActGnSpe(b, gnFilter, intervenant, collFilter);
+      const aRank = aEv.specialized ? 0 : aEv.excludedByIntervenant ? 1 : 2;
+      const bRank = bEv.specialized ? 0 : bEv.excludedByIntervenant ? 1 : 2;
+      if (aRank !== bRank) return aRank - bRank;
       return a.code.localeCompare(b.code);
     });
   }
 
   const speMatchCount = gnFilter
-    ? filtered.filter((a) => a.gnSpe.includes(gnFilter)).length
+    ? filtered.filter((a) => evaluateActGnSpe(a, gnFilter, intervenant, collFilter).specialized).length
     : 0;
 
   const payload: Record<string, unknown> = {

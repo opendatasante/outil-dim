@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { evaluateActGnSpe } from "@/lib/csarLogic";
 import type {
   CsarAct,
   CsarChapter,
@@ -536,11 +537,17 @@ export function CsarFgTab() {
                 const hasMods =
                   mods &&
                   (mods.temps || mods.L1 || mods.L2 || mods.L3 || mods.tech?.length > 0 || mods.nivTech);
-                const isSpeForGn = Boolean(gnFilter && act.gnSpe.includes(gnFilter));
+                const gnEval = gnFilter
+                  ? evaluateActGnSpe(act, gnFilter, intervenant, collFilter)
+                  : null;
+                const isSpeForGn = Boolean(gnEval?.specialized);
+                const isExcludedForGn = Boolean(gnEval?.excludedByIntervenant);
                 const rowTone = gnFilter
                   ? isSpeForGn
                     ? "border-l-4 border-l-emerald-500 bg-emerald-50/40 dark:border-l-emerald-400 dark:bg-emerald-950/20"
-                    : "border-l-4 border-l-slate-200 opacity-85 dark:border-l-slate-700"
+                    : isExcludedForGn
+                      ? "border-l-4 border-l-amber-500 bg-amber-50/40 dark:border-l-amber-400 dark:bg-amber-950/20"
+                      : "border-l-4 border-l-slate-200 opacity-85 dark:border-l-slate-700"
                   : "";
 
                 return (
@@ -556,9 +563,24 @@ export function CsarFgTab() {
                         </span>
                         {gnFilter &&
                           (isSpeForGn ? (
-                            <span className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white dark:bg-emerald-500 dark:text-slate-950">
+                            <span
+                              title={
+                                gnEval?.matchedLists.length
+                                  ? `Liste(s) : ${gnEval.matchedLists.join(", ")}`
+                                  : undefined
+                              }
+                              className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white dark:bg-emerald-500 dark:text-slate-950"
+                            >
                               <Sparkles className="h-2.5 w-2.5" />
                               Spécialisé GN {gnFilter}
+                            </span>
+                          ) : isExcludedForGn ? (
+                            <span
+                              title={`Exception sans_objet pour l'intervenant ${intervenant} sur ce GN`}
+                              className="inline-flex items-center gap-1 rounded bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-slate-950 dark:bg-amber-400"
+                            >
+                              <Ban className="h-2.5 w-2.5" />
+                              Non spé. (int. {intervenant} exclu · GN {gnFilter})
                             </span>
                           ) : (
                             <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">

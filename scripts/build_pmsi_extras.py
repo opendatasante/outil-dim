@@ -314,15 +314,60 @@ def build_csar_ref() -> dict:
             "modL3": len(r) > 8 and r[8].lower() == "x",
         })
 
-    # Listes GN spécialisées par acte CSAR
+    # Listes GN spécialisées par acte CSAR (avec règles d'intervenant et exceptions sans_objet)
     gn_by_csar: dict[str, set[str]] = defaultdict(set)
+    # Clé: (code_csar, acte_coll, libelle_GN_liste) -> dict
+    raw_rules: dict[tuple[str, str, str], dict] = {}
     for r in spe_rows[1:]:
         if len(r) < 5 or not r[0]:
             continue
         code = r[0].strip().upper()
-        for gn in re.split(r"[;,\s]+", r[4].strip()):
+        acte_coll = r[2].strip() if len(r) > 2 else ""
+        interv = r[3].strip() if len(r) > 3 else "00"
+        gn_raw = r[4].strip() if len(r) > 4 else ""
+        gn_list_label = r[5].strip() if len(r) > 5 else ""
+        if not gn_list_label:
+            continue
+        key = (code, acte_coll, gn_list_label)
+        rule = raw_rules.setdefault(
+            key,
+            {
+                "gnListLabel": gn_list_label,
+                "acteColl": acte_coll,
+                "gns": set(),
+                "includeAll": False,
+                "includeIntervenants": set(),
+                "excludeIntervenants": set(),
+            },
+        )
+        if gn_raw.lower() == "sans_objet":
+            if interv and interv != "00":
+                rule["excludeIntervenants"].add(interv)
+            continue
+
+        for gn in re.split(r"[;,\s]+", gn_raw):
             if re.match(r"^\d{4}$", gn):
                 gn_by_csar[code].add(gn)
+                rule["gns"].add(gn)
+            elif gn.lower() in ("tous_04", "tous_05"):
+                rule["gns"].add(gn.lower())
+        if interv == "00":
+            rule["includeAll"] = True
+        elif interv:
+            rule["includeIntervenants"].add(interv)
+
+    gn_rules_by_csar: dict[str, list[dict]] = defaultdict(list)
+    for (code, _, _), rule in sorted(raw_rules.items()):
+        if not rule["gns"]:
+            continue
+        gn_rules_by_csar[code].append({
+            "gnListLabel": rule["gnListLabel"],
+            "acteColl": rule["acteColl"],
+            "gns": sorted(rule["gns"]),
+            "includeAll": rule["includeAll"],
+            "includeIntervenants": sorted(rule["includeIntervenants"]),
+            "excludeIntervenants": sorted(rule["excludeIntervenants"]),
+        })
 
     # Construit la fiche complète pour les 146 actes officiels CSAR 2027
     acts = []
@@ -377,6 +422,7 @@ def build_csar_ref() -> dict:
             "csarr": mappings,
             "ponderations": pond_by_csar.get(code, []),
             "gnSpe": sorted(gn_by_csar.get(code, set())),
+            "gnSpeRules": gn_rules_by_csar.get(code, []),
             "note2027": CSAR_2027_UPDATES.get(code, ""),
         })
 

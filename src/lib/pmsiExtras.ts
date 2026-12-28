@@ -79,6 +79,10 @@ export interface CsarModulateurRef {
   majColl: number | null;
 }
 
+import type { CsarGnSpeRule } from "./csarLogic";
+export type { CsarGnSpeRule };
+export { evaluateActGnSpe } from "./csarLogic";
+
 export interface CsarAct {
   code: string;
   chapter: string;
@@ -96,6 +100,7 @@ export interface CsarAct {
   csarr: CsarCsarrMap[];
   ponderations: CsarPonderation[];
   gnSpe: string[];
+  gnSpeRules?: CsarGnSpeRule[];
   note2027: string;
 }
 
