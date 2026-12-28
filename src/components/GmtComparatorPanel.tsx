@@ -2,6 +2,7 @@
 
 import {
   ArrowLeftRight,
+  ChevronDown,
   Download,
   Plus,
   Star,
@@ -548,6 +549,7 @@ export function GmtComparatorPanel({
   const [horizon, setHorizon] = useState<number>(120);
   const [matrixView, setMatrixView] = useState<MatrixView>("all");
   const [showMilestoneDeltas, setShowMilestoneDeltas] = useState(true);
+  const [isExpanded, setIsExpanded] = useState(false);
 
   const summary = useMemo(
     () =>
@@ -733,6 +735,17 @@ export function GmtComparatorPanel({
           )}
           <button
             type="button"
+            onClick={() => setIsExpanded((v) => !v)}
+            aria-expanded={isExpanded}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-1.5 text-xs font-medium text-teal-800 transition hover:border-teal-300 hover:bg-teal-100/70 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-200 dark:hover:border-teal-700"
+          >
+            {isExpanded ? "Replier" : "Afficher le comparatif"}
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform ${isExpanded ? "rotate-180" : ""}`}
+            />
+          </button>
+          <button
+            type="button"
             onClick={handleExportCsv}
             className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
@@ -751,7 +764,11 @@ export function GmtComparatorPanel({
       </div>
 
       {/* Selected GMT strip */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/50 px-5 py-2.5 dark:border-slate-800 dark:bg-slate-950/40">
+      <div
+        className={`flex flex-wrap items-center gap-2 bg-slate-50/50 px-5 py-2.5 dark:bg-slate-950/40 ${
+          isExpanded ? "border-b border-slate-100 dark:border-slate-800" : "rounded-b-2xl"
+        }`}
+      >
         {summary.items.map((entry) => (
           <div
             key={entry.key}
@@ -799,6 +816,8 @@ export function GmtComparatorPanel({
         )}
       </div>
 
+      {isExpanded && (
+        <>
       {/* Charts Section */}
       {refItem && summary.items.length >= 2 ? (
         <div className="grid gap-6 border-b border-slate-100 p-5 dark:border-slate-800 lg:grid-cols-12">
@@ -1145,6 +1164,8 @@ export function GmtComparatorPanel({
           Cliquez sur un jalon (J0, J7, …) pour caler la simulation. La hiérarchie HC entre niveaux de lourdeur et de sévérité s&apos;observe sur la recette moyenne au séjour, pas sur TZF1 seul.
         </p>
       </div>
+        </>
+      )}
     </section>
   );
 }

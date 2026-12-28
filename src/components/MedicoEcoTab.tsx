@@ -4,6 +4,7 @@ import {
   AlertCircle,
   Calculator,
   Check,
+  ChevronDown,
   Euro,
   Info,
   Loader2,
@@ -409,7 +410,11 @@ export function MedicoEcoTab() {
   const [segurIdx, setSegurIdx] = useLocalStorage<number>("dim:eco:segurIdx", 0);
   const [honorairePct, setHonorairePct] = useLocalStorage<number>("dim:eco:honPct", 0);
   const [oncEnabled, setOncEnabled] = useLocalStorage<boolean>("dim:eco:onc", false);
+  const [showMoreOptions, setShowMoreOptions] = useState(false);
+  const [showPtsList, setShowPtsList] = useState(false);
+  const [showTransportList, setShowTransportList] = useState(false);
   const [transportCounts, setTransportCounts] = useState<Record<string, number>>({});
+  const activeExtraOptionsCount = (honorairePct !== 0 ? 1 : 0) + (oncEnabled ? 1 : 0);
 
   const fetchTarifs = useCallback(async () => {
     abortRef.current?.abort();
@@ -681,35 +686,57 @@ export function MedicoEcoTab() {
             </select>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <label htmlFor="eco-hon" className="text-xs font-medium text-slate-600 dark:text-slate-300">
-              Honoraires (%)
-            </label>
-            <input
-              id="eco-hon"
-              type="number"
-              step="0.1"
-              min={-50}
-              max={10}
-              value={honorairePct}
-              onChange={(e) => setHonorairePct(Number(e.target.value) || 0)}
-              title="Coefficient honoraires (notifié par l'ARS, LFSS 2026)"
-              className="w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 font-mono text-xs font-semibold text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            />
-          </div>
-
-          <label
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-fuchsia-200 bg-fuchsia-50/70 px-2.5 py-1.5 text-xs font-semibold text-fuchsia-800 dark:border-fuchsia-800/70 dark:bg-fuchsia-950/40 dark:text-fuchsia-200"
-            title="Supplément Cancérologie 2026 (17 €/jour, UM 62C ou 56C, 8 GN éligibles)"
+          <button
+            type="button"
+            onClick={() => setShowMoreOptions((v) => !v)}
+            aria-expanded={showMoreOptions}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+              showMoreOptions || activeExtraOptionsCount > 0
+                ? "border-teal-300 bg-teal-50/70 text-teal-800 dark:border-teal-700 dark:bg-teal-950/40 dark:text-teal-200"
+                : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-700"
+            }`}
           >
-            <input
-              type="checkbox"
-              checked={oncEnabled}
-              onChange={(e) => setOncEnabled(e.target.checked)}
-              className="accent-fuchsia-600"
-            />
-            Suppl. ONC (+{ONC_DAILY_AMOUNT} €/j)
-          </label>
+            {showMoreOptions ? "− d'options" : "+ d'options"}
+            {!showMoreOptions && activeExtraOptionsCount > 0 && (
+              <span className="rounded-full bg-teal-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white dark:bg-teal-500">
+                {activeExtraOptionsCount}
+              </span>
+            )}
+          </button>
+
+          {showMoreOptions && (
+            <>
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="eco-hon" className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  Honoraires (%)
+                </label>
+                <input
+                  id="eco-hon"
+                  type="number"
+                  step="0.1"
+                  min={-50}
+                  max={10}
+                  value={honorairePct}
+                  onChange={(e) => setHonorairePct(Number(e.target.value) || 0)}
+                  title="Coefficient honoraires (notifié par l'ARS, LFSS 2026)"
+                  className="w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 font-mono text-xs font-semibold text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                />
+              </div>
+
+              <label
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-fuchsia-200 bg-fuchsia-50/70 px-2.5 py-1.5 text-xs font-semibold text-fuchsia-800 dark:border-fuchsia-800/70 dark:bg-fuchsia-950/40 dark:text-fuchsia-200"
+                title="Supplément Cancérologie 2026 (17 €/jour, UM 62C ou 56C, 8 GN éligibles)"
+              >
+                <input
+                  type="checkbox"
+                  checked={oncEnabled}
+                  onChange={(e) => setOncEnabled(e.target.checked)}
+                  className="accent-fuchsia-600"
+                />
+                Suppl. ONC (+{ONC_DAILY_AMOUNT} €/j)
+              </label>
+            </>
+          )}
         </div>
       </div>
 
@@ -1031,7 +1058,7 @@ export function MedicoEcoTab() {
       </div>
 
       {/* Calculators: Balnéothérapie PTS + Téléréadaptation HTP */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid items-start gap-4 md:grid-cols-2">
         <BalneoPtsCard />
         <TelereadaptationCard
           selectedHtpTarif={isSelectedSingleDay ? (selected?.tzf1 ?? null) : null}
@@ -1041,85 +1068,120 @@ export function MedicoEcoTab() {
 
       {/* Reference Tables (PTS + Suppléments transport intégrés au total) */}
       {refs && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-              <Wrench className="h-4 w-4 text-teal-600 dark:text-teal-400" />
-              Forfaits PTS ({refs.pts.length})
-            </h3>
-            <div className="scrollbar-thin max-h-60 divide-y divide-slate-100 overflow-y-auto text-xs dark:divide-slate-800">
-              {refs.pts.map((p) => (
-                <div key={p.name} className="flex items-start justify-between gap-2 py-2">
-                  <span className="text-slate-700 dark:text-slate-300">
-                    {p.name}
-                    {p.name.toLowerCase().includes("balnéo") && (
-                      <span className="ml-1.5 text-[10px] text-slate-400">(part variable / m³)</span>
-                    )}
-                  </span>
-                  <span className="shrink-0 font-mono font-semibold text-slate-900 dark:text-slate-100">
-                    {fmtEur(p.amount)}
-                  </span>
+        <div className="grid items-start gap-4 md:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <button
+              type="button"
+              onClick={() => setShowPtsList((v) => !v)}
+              aria-expanded={showPtsList}
+              className="flex w-full items-center justify-between gap-2 rounded-2xl px-4 py-3 text-left transition hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+            >
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                <Wrench className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+                Forfaits PTS ({refs.pts.length})
+              </h3>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${showPtsList ? "rotate-180" : ""}`}
+              />
+            </button>
+            {showPtsList && (
+              <div className="border-t border-slate-100 px-4 pb-4 pt-1 dark:border-slate-800">
+                <div className="scrollbar-thin max-h-60 divide-y divide-slate-100 overflow-y-auto text-xs dark:divide-slate-800">
+                  {refs.pts.map((p) => (
+                    <div key={p.name} className="flex items-start justify-between gap-2 py-2">
+                      <span className="text-slate-700 dark:text-slate-300">
+                        {p.name}
+                        {p.name.toLowerCase().includes("balnéo") && (
+                          <span className="ml-1.5 text-[10px] text-slate-400">(part variable / m³)</span>
+                        )}
+                      </span>
+                      <span className="shrink-0 font-mono font-semibold text-slate-900 dark:text-slate-100">
+                        {fmtEur(p.amount)}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            )}
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <button
+              type="button"
+              onClick={() => setShowTransportList((v) => !v)}
+              aria-expanded={showTransportList}
+              className="flex w-full items-center justify-between gap-2 rounded-2xl px-4 py-3 text-left transition hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+            >
               <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                 <Truck className="h-4 w-4 text-teal-600 dark:text-teal-400" />
                 Suppléments transport ({sector.toUpperCase()})
               </h3>
-              {transportTotalBase > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setTransportCounts({})}
-                  className="text-[11px] font-medium text-teal-700 hover:underline dark:text-teal-300"
-                >
-                  Réinitialiser (+{fmtEur(transportTotalAdjusted)})
-                </button>
-              )}
-            </div>
-            <div className="scrollbar-thin max-h-60 divide-y divide-slate-100 overflow-y-auto text-xs dark:divide-slate-800">
-              {(transportList || []).map((t, i) => {
-                const k = `${t.group}-${t.label}`;
-                const cnt = transportCounts[k] || 0;
-                const isSt4 = t.group.toUpperCase().includes("ST4");
-                return (
-                  <div
-                    key={`${k}-${i}`}
-                    className="flex items-center justify-between gap-2 py-2"
-                  >
-                    <div className="min-w-0">
-                      <span className="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                        {t.group}
-                      </span>
-                      <span className="text-slate-700 dark:text-slate-300">{t.label}</span>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
-                        {fmtEur(t.tarif)}
-                      </span>
-                      <input
-                        type="number"
-                        aria-label={`Quantité ${t.group} ${t.label}`}
-                        min={0}
-                        max={isSt4 ? 1 : 20}
-                        value={cnt}
-                        onChange={(e) => {
-                          const v = Math.max(
-                            0,
-                            Math.min(isSt4 ? 1 : 20, Number(e.target.value) || 0),
-                          );
-                          setTransportCounts((prev) => ({ ...prev, [k]: v }));
-                        }}
-                        className="w-12 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-center font-mono text-xs font-semibold text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      />
-                    </div>
+              <div className="flex items-center gap-2">
+                {transportTotalBase > 0 && (
+                  <span className="rounded-full bg-teal-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+                    +{fmtEur(transportTotalAdjusted)}
+                  </span>
+                )}
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${showTransportList ? "rotate-180" : ""}`}
+                />
+              </div>
+            </button>
+            {showTransportList && (
+              <div className="border-t border-slate-100 px-4 pb-4 pt-2 dark:border-slate-800">
+                {transportTotalBase > 0 && (
+                  <div className="mb-2 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setTransportCounts({})}
+                      className="text-[11px] font-medium text-teal-700 hover:underline dark:text-teal-300"
+                    >
+                      Réinitialiser (+{fmtEur(transportTotalAdjusted)})
+                    </button>
                   </div>
-                );
-              })}
-            </div>
+                )}
+                <div className="scrollbar-thin max-h-60 divide-y divide-slate-100 overflow-y-auto text-xs dark:divide-slate-800">
+                  {(transportList || []).map((t, i) => {
+                    const k = `${t.group}-${t.label}`;
+                    const cnt = transportCounts[k] || 0;
+                    const isSt4 = t.group.toUpperCase().includes("ST4");
+                    return (
+                      <div
+                        key={`${k}-${i}`}
+                        className="flex items-center justify-between gap-2 py-2"
+                      >
+                        <div className="min-w-0">
+                          <span className="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                            {t.group}
+                          </span>
+                          <span className="text-slate-700 dark:text-slate-300">{t.label}</span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                            {fmtEur(t.tarif)}
+                          </span>
+                          <input
+                            type="number"
+                            aria-label={`Quantité ${t.group} ${t.label}`}
+                            min={0}
+                            max={isSt4 ? 1 : 20}
+                            value={cnt}
+                            onChange={(e) => {
+                              const v = Math.max(
+                                0,
+                                Math.min(isSt4 ? 1 : 20, Number(e.target.value) || 0),
+                              );
+                              setTransportCounts((prev) => ({ ...prev, [k]: v }));
+                            }}
+                            className="w-12 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-center font-mono text-xs font-semibold text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
