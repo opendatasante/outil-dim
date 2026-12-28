@@ -1,0 +1,55 @@
+05C02;Chirurgie de remplacement valvulaire avec circulation extracorporelle et avec cathétérisme cardiaque ou coronarographie
+05C03;Chirurgie de remplacement valvulaire avec circulation extracorporelle, sans cathétérisme cardiaque, ni coronarographie
+05C04;Pontages aortocoronariens avec cathétérisme cardiaque ou coronarographie
+05C05;Pontages aortocoronariens sans cathétérisme cardiaque, ni coronarographie
+05C06;Autres interventions cardiothoraciques, âge supérieur à 1 an, ou vasculaires quel que soit l'âge, avec circulation extracorporelle
+05C07;Autres interventions cardiothoraciques, âge inférieur à 2 ans, avec circulation extracorporelle
+05C08;Autres interventions cardiothoraciques, âge supérieur à 1 an, ou vasculaires quel que soit l'âge, sans circulation extracorporelle
+05C09;Autres interventions cardiothoraciques, âge inférieur à 2 ans, sans circulation extracorporelle
+05C10;Chirurgie majeure de revascularisation
+05C11;Autres interventions de chirurgie vasculaire
+05C12;Amputations du membre inférieur, sauf des orteils, pour troubles circulatoires
+05C13;Amputations pour troubles circulatoires portant sur le membre supérieur ou les orteils
+05C14;Poses d'un stimulateur cardiaque permanent avec infarctus aigu du myocarde ou insuffisance cardiaque congestive ou état de choc
+05C15;Poses d'un stimulateur cardiaque permanent sans infarctus aigu du myocarde, ni insuffisance cardiaque congestive, ni état de choc
+05C17;Ligatures de veines et éveinages
+05C18;Autres interventions sur le système circulatoire
+05C19;Poses d'un défibrillateur cardiaque
+05C20;Remplacements ou ablations chirurgicale d'électrodes ou repositionnements de boîtier de stimulation cardiaque permanente
+05C21;Créations et réfections de fistules artérioveineuses pour affections de la CMD 05
+05C22;Remplacements de stimulateurs cardiaques permanents
+05K05;Endoprothèses vasculaires avec infarctus du myocarde
+05K06;Endoprothèses vasculaires sans infarctus du myocarde
+05K10;Actes diagnostiques par voie vasculaire
+05K12;Actes thérapeutiques par voie vasculaire sauf endoprothèses, âge inférieur à 18 ans
+05K14;Mise en place de certains accès vasculaires pour des affections de la CMD 05, séjours de moins de 2 jours
+05K15;Surveillances de greffes de coeur avec acte diagnostique par voie vasculaire
+05K17;Affections cardiovasculaires sans acte opératoire de la CMD 05, avec anesthésie, en ambulatoire
+05K19;Traitements majeurs de troubles du rythme par voie vasculaire
+05K20;Autres traitements de troubles du rythme par voie vasculaire
+05K21;Poses de bioprothèses de valves cardiaques par voie vasculaire
+05K22;Actes thérapeutiques par voie vasculaire sur les orifices du coeur, âge supérieur à 17 ans
+05K23;Ablations, repositionnements et poses de sondes cardiaques supplémentaires par voie vasculaire, âge supérieur à 17 ans
+05K24;Dilatations coronaires et autres actes thérapeutiques sur le coeur par voie vasculaire, âge supérieur à 17 ans
+05K25;Actes thérapeutiques sur les artères par voie vasculaire, âge supérieur à 17 ans
+05K26;Actes thérapeutiques sur les accès vasculaires ou les veines par voie vasculaire, âge supérieur à 17 ans
+05M04;Infarctus aigu du myocarde
+05M05;Syncopes et lipothymies
+05M06;Angine de poitrine
+05M07;Thrombophlébites veineuses profondes
+05M08;Arythmies et troubles de la conduction cardiaque
+05M09;Insuffisances cardiaques et états de choc circulatoire
+05M10;Cardiopathies congénitales et valvulopathies, âge inférieur à 18 ans
+05M11;Cardiopathies congénitales et valvulopathies, âge supérieur à 17 ans
+05M12;Troubles vasculaires périphériques
+05M13;Douleurs thoraciques
+05M14;Arrêt cardiaque
+05M15;Hypertension artérielle
+05M16;Athérosclérose coronarienne
+05M17;Autres affections de l'appareil circulatoire
+05M18;Endocardites aiguës et subaiguës
+05M19;Surveillances de greffes de coeur sans acte diagnostique par voie vasculaire
+05M20;Explorations et surveillance pour affections de l'appareil circulatoire
+05M21;Infarctus aigu du myocarde avec décès : séjours de moins de 2 jours
+05M22;Autres affections de la CMD 05 avec décès : séjours de moins de 2 jours
+05M23;Symptômes et autres recours aux soins de la CMD 05
