@@ -434,7 +434,10 @@ export function auditAndAnalyzeRhs(
       });
     }
 
-    if (!fppc) {
+    const isOfficialAtihM0M1 =
+      parsed.encodingHint.startsWith("ATIH RHS ") ||
+      parsed.detectedVersion === "M1D";
+    if (!fppc && !isOfficialAtihM0M1) {
       pushIssue(stayIssues, "MISSING_FPPC", {
         numSejour,
         lineNumber: first.lineNumber,

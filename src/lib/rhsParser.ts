@@ -9,42 +9,47 @@ import type {
 } from "./rhsTypes";
 
 /**
- * Schéma fixe inspiré du format ATIH RHS SMR (M0C / M0D / M0E — positions 1-indexées).
- * Isolé ici afin de permettre ultérieurement l'ajustement fin à partir de Formats_SMR_2027.xlsx
- * ainsi que l'ajout des autres secteurs (MCO, HAD, PSY).
+ * Schéma officiel ATIH RHS SMR non groupé (M0D) — source : Formats_SMR_2027.xlsx (applicable depuis M3 2025, inchangé M1 2027).
+ * Longueur attendue = 177 + (8 × n1 DAS) + (35 × n2 CSARR) + (30 × n3 CSAR) + (23 × n4 CCAM).
+ * En RHS groupé (M1D), un préfixe de 13 car. (Filler 1..10, Version M1D 11..13) et les champs de groupage
+ * (pos 53..65, dont GME 55..61 et code retour FG 62..64) décalent les champs suivants de +13 (en-tête = 190 car.).
  */
 export const SMR_RHS_FIXED_FIELDS = [
-  { name: "finess", start: 1, length: 9, label: "FINESS géographique / e-PMSI" },
-  { name: "versionFormat", start: 10, length: 3, label: "Version de format (M0C, M0D…)" },
-  { name: "numSejour", start: 13, length: 20, label: "Numéro de séjour SMR" },
-  { name: "numSemaine", start: 33, length: 6, label: "Semaine ISO (SSAAAA)" },
-  { name: "um", start: 39, length: 5, label: "Code unité médicale (UM)" },
-  { name: "dateNaissance", start: 44, length: 8, label: "Date de naissance (JJMMAAAA)" },
-  { name: "sexe", start: 52, length: 1, label: "Sexe (1=H, 2=F)" },
-  { name: "dateEntree", start: 53, length: 8, label: "Date d'entrée (JJMMAAAA)" },
-  { name: "modeEntree", start: 61, length: 2, label: "Mode d'entrée" },
-  { name: "provenance", start: 63, length: 1, label: "Provenance" },
-  { name: "dateSortie", start: 64, length: 8, label: "Date de sortie (JJMMAAAA)" },
-  { name: "modeSortie", start: 72, length: 2, label: "Mode de sortie" },
-  { name: "destination", start: 74, length: 1, label: "Destination" },
-  { name: "typeHosp", start: 75, length: 1, label: "Type d'hospitalisation (1=HC, 2=HTP, 3=Séances)" },
-  { name: "presence", start: 76, length: 7, label: "Indicateurs de présence lun→dim (0/1)" },
-  { name: "avq", start: 83, length: 6, label: "Scores AVQ (6×1 car., 1 à 4)" },
-  { name: "fppc", start: 89, length: 8, label: "FPPC (CIM-10)" },
-  { name: "mmp", start: 97, length: 8, label: "MMP (CIM-10)" },
-  { name: "ae", start: 105, length: 8, label: "AE (CIM-10)" },
-  { name: "nbDas", start: 113, length: 2, label: "Nombre de DAS" },
-  { name: "nbCsar", start: 115, length: 3, label: "Nombre d'actes CSAR(R)" },
-  { name: "nbCcam", start: 118, length: 2, label: "Nombre d'actes CCAM" },
-  { name: "gme", start: 120, length: 8, label: "GME (optionnel, RHS groupé)" },
-  { name: "gmt", start: 128, length: 4, label: "GMT (optionnel, RHS groupé)" },
-  { name: "codeErreurFg", start: 132, length: 3, label: "Code erreur FG (optionnel)" },
-  { name: "postChir", start: 135, length: 1, label: "Statut post-chirurgical ≤ 90 j (1/0)" },
-  { name: "zoneVariable", start: 141, length: 0, label: "Zone variable : DAS (8 car.), CSAR(R) (16 car.), CCAM (10 car.)" },
+  { name: "finess", start: 1, length: 9, label: "FINESS e-PMSI (pos 14–22 en M1D)" },
+  { name: "versionFormat", start: 10, length: 3, label: "Version RHS (M0D ; M1D en pos 11–13 si groupé)" },
+  { name: "numSejour", start: 13, length: 7, label: "Numéro de séjour SMR (pos 26–32 en M1D)" },
+  { name: "numAdm", start: 20, length: 20, label: "Numéro administratif de séjour (pos 33–52 en M1D)" },
+  { name: "dateEntree", start: 53, length: 8, label: "Date de début de séjour (JJMMAAAA)" },
+  { name: "dateSortie", start: 61, length: 8, label: "Date de fin de séjour (JJMMAAAA)" },
+  { name: "dateNaissance", start: 69, length: 8, label: "Date de naissance (JJMMAAAA)" },
+  { name: "sexe", start: 77, length: 1, label: "Sexe (1=H, 2=F, 3=indéterminé)" },
+  { name: "codePostal", start: 78, length: 5, label: "Code postal de résidence" },
+  { name: "typeHosp", start: 83, length: 1, label: "Type d'hospitalisation (1=HC, 2=HTP, 3=Séances)" },
+  { name: "dateEntreeUm", start: 84, length: 8, label: "Date d'entrée UM (JJMMAAAA)" },
+  { name: "modeEntree", start: 92, length: 1, label: "Mode d'entrée UM" },
+  { name: "provenance", start: 93, length: 1, label: "Provenance" },
+  { name: "dateSortieUm", start: 94, length: 8, label: "Date de sortie UM (JJMMAAAA)" },
+  { name: "modeSortie", start: 102, length: 1, label: "Mode de sortie" },
+  { name: "destination", start: 103, length: 1, label: "Destination" },
+  { name: "numSemaine", start: 104, length: 6, label: "Numéro de semaine ISO (SSAAAA)" },
+  { name: "presence", start: 110, length: 7, label: "Journées hors WE (5) + WE (2) (0/1)" },
+  { name: "um", start: 117, length: 4, label: "Numéro unité médicale (UM)" },
+  { name: "typeAutUm", start: 121, length: 3, label: "Type d'autorisation UM" },
+  { name: "dateChir", start: 124, length: 8, label: "Date d'intervention chirurgicale (JJMMAAAA)" },
+  { name: "mmp", start: 140, length: 8, label: "MMP (CIM-10)" },
+  { name: "ae", start: 148, length: 8, label: "AE (CIM-10)" },
+  { name: "avq", start: 156, length: 6, label: "Dépendance AVQ (6×1 car., 1 à 4)" },
+  { name: "nbDas", start: 162, length: 2, label: "n1 : Nombre de DAS (×8 car.)" },
+  { name: "nbCsarr", start: 164, length: 3, label: "n2 : Nombre d'actes CSARR (×35 car.)" },
+  { name: "nbCsar", start: 167, length: 3, label: "n3 : Nombre d'actes CSAR (×30 car.)" },
+  { name: "nbCcam", start: 170, length: 2, label: "n4 : Nombre d'actes CCAM (×23 car.)" },
+  { name: "zoneVariable", start: 178, length: 0, label: "Zone variable : DAS (8), CSARR (35), CSAR (30), CCAM (23)" },
 ] as const;
 
 export const SMR_FIXED_MIN_HEADER = 119;
-export const SMR_FIXED_VAR_START = 140; // 0-indexed (= position 141)
+export const SMR_FIXED_VAR_START = 140; // legacy 0-indexed (= position 141)
+export const SMR_OFFICIAL_M0D_HEADER = 177;
+export const SMR_OFFICIAL_M1D_HEADER = 190;
 
 function slicePos(line: string, start1: number, len: number): string {
   return line.slice(start1 - 1, start1 - 1 + len).trim();
@@ -205,10 +210,189 @@ function parseAvqScores(raw: string) {
 }
 
 /**
- * Parse une ligne RHS SMR fixe (inspirée M0C/M0D/M0E ATIH).
+ * Détecte si une ligne correspond au format officiel ATIH RHS SMR :
+ * - "M1D" : RHS groupé (en-tête 190 car., version M1[A-Z0-9] en pos 11..13)
+ * - "M0D" : RHS non groupé (en-tête 177 car., version M0[A-Z0-9] en pos 10..12)
+ */
+export function detectOfficialAtihFormat(rawLine: string): "M1D" | "M0D" | null {
+  if (rawLine.length >= SMR_OFFICIAL_M1D_HEADER) {
+    const vGrp = rawLine.slice(10, 13).toUpperCase();
+    const vRhs = rawLine.slice(22, 25).toUpperCase();
+    if (/^M1[A-Z0-9]$/.test(vGrp) && /^M0[A-Z0-9]$/.test(vRhs)) {
+      return "M1D";
+    }
+  }
+  if (rawLine.length >= SMR_OFFICIAL_M0D_HEADER) {
+    const vRhs = rawLine.slice(9, 12).toUpperCase();
+    if (/^M0[A-Z0-9]$/.test(vRhs)) {
+      const countsOfficial = rawLine.slice(161, 171); // n1(2)+n2(3)+n3(3)+n4(2)
+      const semOfficial = rawLine.slice(103, 109); // SSAAAA pos 104..109
+      const presOfficial = rawLine.slice(109, 116); // 5+2 pos 110..116
+      const hasValidDates =
+        Boolean(parseDateToIso(rawLine.slice(52, 60))) &&
+        Boolean(parseDateToIso(rawLine.slice(68, 76)));
+      const hasValidWeek =
+        /^\d{6}$/.test(semOfficial) &&
+        Number(semOfficial.slice(0, 2)) >= 1 &&
+        Number(semOfficial.slice(0, 2)) <= 53;
+      const hasValidPresence = /^[01]{7}$/.test(presOfficial);
+      if (/^\d{10}$/.test(countsOfficial) && (hasValidWeek || hasValidPresence || hasValidDates)) {
+        return "M0D";
+      }
+      if (hasValidDates && hasValidWeek && hasValidPresence) {
+        return "M0D";
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Parse une ligne RHS SMR officielle ATIH (Formats_SMR_2027.xlsx : M0D non groupé 177 car. ou M1D groupé 190 car.).
+ */
+export function parseSmrOfficialLine(
+  rawLine: string,
+  lineNumber: number,
+  kind: "M0D" | "M1D",
+): RhsRecord {
+  const isGrouped = kind === "M1D";
+  const off = isGrouped ? 13 : 0; // décalage exact entre M0D (53..177) et M1D (66..190)
+
+  const finess = isGrouped ? slicePos(rawLine, 14, 9) : slicePos(rawLine, 1, 9);
+  const versionFormat = isGrouped ? slicePos(rawLine, 11, 3).toUpperCase() : slicePos(rawLine, 10, 3).toUpperCase();
+  const numSejour = isGrouped ? slicePos(rawLine, 26, 7) : slicePos(rawLine, 13, 7);
+  const gme = isGrouped ? slicePos(rawLine, 55, 7).toUpperCase() : "";
+  const codeErreurFg = isGrouped ? slicePos(rawLine, 62, 3) : "";
+
+  const dateEntree = parseDateToIso(slicePos(rawLine, 53 + off, 8));
+  const dateSortie = parseDateToIso(slicePos(rawLine, 61 + off, 8));
+  const dateNaissance = parseDateToIso(slicePos(rawLine, 69 + off, 8));
+  const sexeRaw = slicePos(rawLine, 77 + off, 1);
+  const sexe: "1" | "2" | "" = sexeRaw === "1" || sexeRaw === "2" ? sexeRaw : "";
+  const typeHospCode = slicePos(rawLine, 83 + off, 1);
+  const typeHosp = mapTypeHosp(typeHospCode);
+  const modeEntree = slicePos(rawLine, 92 + off, 1);
+  const provenance = slicePos(rawLine, 93 + off, 1);
+  const modeSortie = slicePos(rawLine, 102 + off, 1);
+  const destination = slicePos(rawLine, 103 + off, 1);
+  const week = normalizeWeekKey(slicePos(rawLine, 104 + off, 6));
+  const pres = countPresence(rawLine.slice(109 + off, 116 + off)); // pos 110..116 (5 + 2)
+  const um = slicePos(rawLine, 117 + off, 4);
+  const dateChir = parseDateToIso(slicePos(rawLine, 124 + off, 8));
+  const mmp = cleanCimCode(slicePos(rawLine, 140 + off, 8));
+  const ae = cleanCimCode(slicePos(rawLine, 148 + off, 8));
+  const avqParsed = parseAvqScores(rawLine.slice(155 + off, 161 + off)); // pos 156..161
+
+  const nbDas = Math.max(0, Math.min(99, parseInt(slicePos(rawLine, 162 + off, 2), 10) || 0));
+  const nbCsarr = Math.max(0, Math.min(999, parseInt(slicePos(rawLine, 164 + off, 3), 10) || 0));
+  const nbCsar = Math.max(0, Math.min(999, parseInt(slicePos(rawLine, 167 + off, 3), 10) || 0));
+  const nbCcam = Math.max(0, Math.min(99, parseInt(slicePos(rawLine, 170 + off, 2), 10) || 0));
+
+  let postChir = false;
+  if (dateChir) {
+    if (dateEntree) {
+      const delta = diffDaysIso(dateChir, dateEntree);
+      postChir = delta === null ? true : delta >= -7 && delta <= 90;
+    } else {
+      postChir = true;
+    }
+  }
+
+  let cursor = isGrouped ? SMR_OFFICIAL_M1D_HEADER : SMR_OFFICIAL_M0D_HEADER;
+  const das: string[] = [];
+  for (let i = 0; i < nbDas && cursor + 8 <= rawLine.length; i += 1) {
+    const code = cleanCimCode(rawLine.slice(cursor, cursor + 8));
+    if (code) das.push(code);
+    cursor += 8;
+  }
+
+  const csarActs: RhsActCsar[] = [];
+  // Actes CSARR (n2 × 35 car.)
+  for (let i = 0; i < nbCsarr && cursor + 35 <= rawLine.length; i += 1) {
+    const chunk = rawLine.slice(cursor, cursor + 35);
+    const code = chunk.slice(0, 7).trim().toUpperCase();
+    const lieu = chunk.slice(10, 12).trim();
+    const intervenant = chunk.slice(16, 18).trim();
+    const count = Math.max(1, parseInt(chunk.slice(19, 21).trim(), 10) || 1);
+    if (code) {
+      csarActs.push({ code, intervenant, points: 0, count, lieu });
+    }
+    cursor += 35;
+  }
+
+  // Actes CSAR (n3 × 30 car.)
+  for (let i = 0; i < nbCsar && cursor + 30 <= rawLine.length; i += 1) {
+    const chunk = rawLine.slice(cursor, cursor + 30);
+    const code = chunk.slice(0, 5).trim().toUpperCase();
+    const lieu = chunk.slice(5, 7).trim();
+    const intervenant = chunk.slice(12, 14).trim();
+    const count = Math.max(1, parseInt(chunk.slice(16, 18).trim(), 10) || 1);
+    if (code) {
+      csarActs.push({ code, intervenant, points: 0, count, lieu });
+    }
+    cursor += 30;
+  }
+
+  // Actes CCAM (n4 × 23 car.)
+  const ccamActs: RhsActCcam[] = [];
+  for (let i = 0; i < nbCcam && cursor + 23 <= rawLine.length; i += 1) {
+    const chunk = rawLine.slice(cursor, cursor + 23);
+    const code = chunk.slice(8, 15).trim().toUpperCase();
+    const phase = chunk.slice(18, 19).trim();
+    const activite = chunk.slice(19, 20).trim();
+    if (code) ccamActs.push({ code, phase, activite });
+    cursor += 23;
+  }
+
+  return {
+    lineNumber,
+    rawLine,
+    sector: "SMR",
+    finess,
+    versionFormat,
+    numSejour,
+    numSemaine: week.numSemaine,
+    weekSortKey: week.weekSortKey,
+    um,
+    dateNaissance,
+    sexe,
+    dateEntree,
+    modeEntree,
+    provenance,
+    dateSortie,
+    modeSortie,
+    destination,
+    typeHospCode,
+    typeHosp,
+    presence: pres.presence,
+    presenceDays: pres.presenceDays,
+    monFriDays: pres.monFriDays,
+    avq: avqParsed.avq,
+    avqPhy: avqParsed.avqPhy,
+    avqCog: avqParsed.avqCog,
+    fppc: "", // non présent dans les formats officiels M0D/M1D
+    mmp,
+    ae,
+    das,
+    csarActs,
+    ccamActs,
+    gme,
+    gmt: "",
+    codeErreurFg,
+    postChir,
+  };
+}
+
+/**
+ * Parse une ligne RHS SMR fixe : détecte automatiquement les formats officiels ATIH M1D / M0D
+ * (Formats_SMR_2027.xlsx) et conserve le fallback historique pour les anciens exports internes.
  */
 export function parseSmrFixedLine(line: string, lineNumber: number): RhsRecord {
   const rawLine = line.replace(/\r$/, "");
+  const official = detectOfficialAtihFormat(rawLine);
+  if (official) {
+    return parseSmrOfficialLine(rawLine, lineNumber, official);
+  }
   if (rawLine.length < SMR_FIXED_MIN_HEADER) {
     return {
       lineNumber,
@@ -658,11 +842,13 @@ export function parseRhsContent(rawText: string, fileName = "rhs.txt"): RhsParse
 
   const first = lines[0];
   const lowerName = fileName.toLowerCase();
+  const isOfficialFixed = detectOfficialAtihFormat(first) !== null;
   const isDelimited =
-    lowerName.endsWith(".csv") ||
-    lowerName.endsWith(".tsv") ||
-    ((first.match(/;/g) || []).length >= 3 && !/^.{9}M\d[A-Z0-9]/.test(first)) ||
-    ((first.match(/\t/g) || []).length >= 3 && !/^.{9}M\d[A-Z0-9]/.test(first));
+    !isOfficialFixed &&
+    (lowerName.endsWith(".csv") ||
+      lowerName.endsWith(".tsv") ||
+      ((first.match(/;/g) || []).length >= 3 && !/^.{9}M\d[A-Z0-9]/.test(first)) ||
+      ((first.match(/\t/g) || []).length >= 3 && !/^.{9}M\d[A-Z0-9]/.test(first)));
 
   if (isDelimited) {
     const tabCount = (first.match(/\t/g) || []).length;
@@ -703,6 +889,12 @@ export function parseRhsContent(rawText: string, fileName = "rhs.txt"): RhsParse
       detectedVersion = v;
     }
   }
+  const encodingHint =
+    detectedVersion.startsWith("M1")
+      ? "ATIH RHS groupé (190 car. + var.)"
+      : detectedVersion.startsWith("M0") && isOfficialFixed
+        ? "ATIH RHS non groupé (177 car. + var.)"
+        : "Largeur fixe ATIH";
 
   const warnings: string[] = [];
   if (malformedLines > 0) {
@@ -716,7 +908,7 @@ export function parseRhsContent(rawText: string, fileName = "rhs.txt"): RhsParse
     fileName,
     format: "SMR_RHS_FIXE",
     detectedVersion,
-    encodingHint: "Largeur fixe ATIH",
+    encodingHint,
     totalLines: lines.length,
     parsedLines: records.length - malformedLines,
     malformedLines,

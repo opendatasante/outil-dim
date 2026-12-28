@@ -193,3 +193,113 @@ test("sample RHS dataset parses cleanly and exports valid CSVs", () => {
   assert.ok(staysCsv.startsWith("\uFEFFNumSejour;"));
   assert.ok(issuesCsv.startsWith("\uFEFFGravite;"));
 });
+
+test("parseRhsContent parses official ATIH M0D (177+var) and M1D (190+var) formats from Formats_SMR_2027.xlsx", () => {
+  const pad = (s: string, n: number) => s.slice(0, n).padEnd(n, " ");
+  const m0dBody =
+    pad("750100042", 9) +          // 1..9 FINESS
+    pad("M0D", 3) +                // 10..12 version RHS
+    pad("1234567", 7) +            // 13..19 num séjour SMR
+    pad("ADM00000000000000001", 20) + // 20..39 num adm
+    pad("", 13) +                  // 40..52 réservé
+    "05012026" +                   // 53..60 date début séjour
+    "25012026" +                   // 61..68 date fin séjour
+    "15041955" +                   // 69..76 date naissance
+    "2" +                          // 77 sexe
+    "75013" +                      // 78..82 CP
+    "1" +                          // 83 type hosp (HC)
+    "05012026" +                   // 84..91 date entrée UM
+    "6" +                          // 92 mode entrée
+    "1" +                          // 93 provenance
+    "25012026" +                   // 94..101 date sortie UM
+    "8" +                          // 102 mode sortie
+    " " +                          // 103 destination
+    "022026" +                     // 104..109 semaine ISO
+    "11111" +                      // 110..114 hors WE
+    "11" +                         // 115..116 WE
+    "NEU1" +                       // 117..120 num UM
+    "010" +                        // 121..123 type aut UM
+    "01012026" +                   // 124..131 date chir
+    pad("", 8) +                   // 132..139 filler
+    pad("G811", 8) +               // 140..147 MMP
+    pad("I633", 8) +               // 148..155 AE
+    "332211" +                     // 156..161 AVQ
+    "02" +                         // 162..163 n1 DAS
+    "001" +                        // 164..166 n2 CSARR
+    "001" +                        // 167..169 n3 CSAR
+    "01" +                         // 170..171 n4 CCAM
+    "2" +                          // 172 poursuite projet
+    " " +                          // 173 filler
+    "  " +                         // 174..175 lits dédiés
+    "  ";                          // 176..177 type unité spéc.
+  assert.equal(m0dBody.length, 177);
+
+  const dasZone = pad("I10", 8) + pad("E119", 8);
+  const csarrZone = pad("ALQ+176", 7) + "   " + "  " + "  " + "  " + "24" + " " + "01" + "06012026" + "01" + "01" + "  ";
+  assert.equal(csarrZone.length, 35);
+  const csarZone = pad("07S06", 5) + "L1" + "T1" + "  " + " " + "22" + "0" + "0" + "05" + "07012026" + "  " + "  ";
+  assert.equal(csarZone.length, 30);
+  const ccamZone = "08012026" + pad("DEQP003", 7) + "   " + "0" + "1" + " " + "01";
+  assert.equal(ccamZone.length, 23);
+
+  const m0dLine = m0dBody + dasZone + csarrZone + csarZone + ccamZone;
+  const parsedM0d = parseRhsContent(m0dLine, "real_m0d.rhs");
+  assert.equal(parsedM0d.format, "SMR_RHS_FIXE");
+  assert.equal(parsedM0d.detectedVersion, "M0D");
+  assert.equal(parsedM0d.malformedLines, 0);
+  assert.equal(parsedM0d.encodingHint, "ATIH RHS non groupé (177 car. + var.)");
+  const r0 = parsedM0d.records[0];
+  assert.equal(r0.finess, "750100042");
+  assert.equal(r0.numSejour, "1234567");
+  assert.equal(r0.dateEntree, "2026-01-05");
+  assert.equal(r0.dateSortie, "2026-01-25");
+  assert.equal(r0.dateNaissance, "1955-04-15");
+  assert.equal(r0.sexe, "2");
+  assert.equal(r0.typeHosp, "HC");
+  assert.equal(r0.presenceDays, 7);
+  assert.equal(r0.monFriDays, 5);
+  assert.equal(r0.um, "NEU1");
+  assert.equal(r0.mmp, "G811");
+  assert.equal(r0.ae, "I633");
+  assert.equal(r0.avqPhy, 10);
+  assert.equal(r0.avqCog, 2);
+  assert.equal(r0.postChir, true);
+  assert.deepEqual(r0.das, ["I10", "E119"]);
+  assert.equal(r0.csarActs.length, 2);
+  assert.equal(r0.csarActs[0].code, "ALQ+176");
+  assert.equal(r0.csarActs[1].code, "07S06");
+  assert.equal(r0.csarActs[1].count, 5);
+  assert.equal(r0.ccamActs[0].code, "DEQP003");
+
+  // Aucune fausse alerte MISSING_FPPC sur un vrai fichier officiel M0D
+  const auditM0d = auditAndAnalyzeRhs(parsedM0d);
+  assert.equal(auditM0d.issues.some((i) => i.ruleId === "MISSING_FPPC"), false);
+
+  // RHS groupé officiel M1D (190 car. + zone variable)
+  const m1dHeader =
+    pad("", 10) +                  // 1..10 Filler
+    "M1D" +                        // 11..13 version RHS groupé
+    pad("750100042", 9) +          // 14..22 FINESS
+    "M0D" +                        // 23..25 version RHS
+    pad("1234567", 7) +            // 26..32 num séjour SMR
+    pad("ADM00000000000000001", 20) + // 33..52 num adm
+    "26" +                         // 53..54 version classif
+    "0147SB2" +                    // 55..61 GME (7 car.)
+    "000" +                        // 62..64 code retour FG
+    "0" +                          // 65 indicateur d'erreur
+    m0dBody.slice(52);             // 66..190 identique à M0D pos 53..177
+  assert.equal(m1dHeader.length, 190);
+
+  const m1dLine = m1dHeader + dasZone + csarrZone + csarZone + ccamZone;
+  const parsedM1d = parseRhsContent(m1dLine, "real_m1d.rhs");
+  assert.equal(parsedM1d.detectedVersion, "M1D");
+  assert.equal(parsedM1d.encodingHint, "ATIH RHS groupé (190 car. + var.)");
+  const r1 = parsedM1d.records[0];
+  assert.equal(r1.gme, "0147SB2");
+  assert.equal(r1.codeErreurFg, "000");
+  assert.equal(r1.mmp, "G811");
+  assert.equal(r1.ae, "I633");
+  assert.equal(r1.avqPhy, 10);
+  assert.equal(r1.csarActs.length, 2);
+  assert.equal(r1.ccamActs[0].code, "DEQP003");
+});
