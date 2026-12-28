@@ -7,6 +7,128 @@ export interface CsarGnSpeRule {
   excludeIntervenants: string[];
 }
 
+export interface CsarPonderationLike {
+  coll: string;
+  intervenant: string;
+  points: number;
+  modTps: boolean;
+  modL1: boolean;
+  modL2: boolean;
+  modL3: boolean;
+}
+
+export type CsarTimeMod = "" | "T0" | "T1" | "T2" | "T3" | "T4";
+export type CsarLieuMod = "" | "L1" | "L2" | "L3";
+export type CsarFreq = "day" | "week" | "total";
+
+export const TIME_MOD_OPTIONS: { value: CsarTimeMod; label: string; points: number | null }[] = [
+  { value: "", label: "Vide (pondération de base)", points: null },
+  { value: "T0", label: "T0 (< 45 min)", points: 25 },
+  { value: "T1", label: "T1 (45–69 min)", points: 50 },
+  { value: "T2", label: "T2 (70–99 min)", points: 80 },
+  { value: "T3", label: "T3 (100–129 min)", points: 110 },
+  { value: "T4", label: "T4 (≥ 130 min)", points: 140 },
+];
+
+export const LIEU_MOD_OPTIONS: {
+  value: CsarLieuMod;
+  label: string;
+  indBonus: number;
+  collBonus: number | null;
+}[] = [
+  { value: "", label: "Aucun (en établissement)", indBonus: 0, collBonus: 0 },
+  { value: "L1", label: "L1 (hors établissement)", indBonus: 30, collBonus: 5 },
+  { value: "L2", label: "L2 (domicile / travail)", indBonus: 60, collBonus: null },
+  { value: "L3", label: "L3 (autre établissement)", indBonus: 30, collBonus: 5 },
+];
+
+export function resolveCsarPonderation(
+  ponderations: CsarPonderationLike[],
+  coll: "0" | "1",
+  intervenant: string,
+): CsarPonderationLike | null {
+  if (!ponderations || ponderations.length === 0) return null;
+  const exact = ponderations.find((p) => p.coll === coll && p.intervenant === intervenant);
+  if (exact) return exact;
+  const collAll = ponderations.find((p) => p.coll === coll && p.intervenant === "00");
+  if (collAll) return collAll;
+  const anyInt = ponderations.find((p) => p.coll === "2" && p.intervenant === intervenant);
+  if (anyInt) return anyInt;
+  const anyAll = ponderations.find((p) => p.coll === "2" && p.intervenant === "00");
+  if (anyAll) return anyAll;
+  const fallbackInt = ponderations.find((p) => p.intervenant === intervenant);
+  if (fallbackInt) return fallbackInt;
+  const fallbackAll = ponderations.find((p) => p.intervenant === "00");
+  if (fallbackAll) return fallbackAll;
+  return ponderations[0];
+}
+
+export function computeCsarActUnitPoints(params: {
+  ponderations: CsarPonderationLike[];
+  coll: "0" | "1";
+  intervenant: string;
+  timeMod: CsarTimeMod;
+  lieuMod: CsarLieuMod;
+  modsFlags?: { temps: boolean; L1: boolean; L2: boolean; L3: boolean };
+}): {
+  basePoints: number;
+  effectiveBase: number;
+  lieuBonus: number;
+  totalUnit: number;
+  usedTimeMod: boolean;
+  usedLieuMod: boolean;
+  matchedRule: CsarPonderationLike | null;
+} {
+  const matched = resolveCsarPonderation(params.ponderations, params.coll, params.intervenant);
+  const basePoints = matched ? matched.points : 0;
+
+  const canTps = matched ? matched.modTps : Boolean(params.modsFlags?.temps);
+  const timeDef = TIME_MOD_OPTIONS.find((t) => t.value === params.timeMod);
+  const usedTimeMod = Boolean(canTps && timeDef && timeDef.points !== null);
+  const effectiveBase = usedTimeMod && timeDef?.points !== null && timeDef ? timeDef.points : basePoints;
+
+  let lieuBonus = 0;
+  let usedLieuMod = false;
+  if (params.lieuMod) {
+    const canLieu =
+      params.lieuMod === "L1"
+        ? Boolean(matched ? matched.modL1 : params.modsFlags?.L1)
+        : params.lieuMod === "L2"
+          ? Boolean(matched ? matched.modL2 : params.modsFlags?.L2)
+          : Boolean(matched ? matched.modL3 : params.modsFlags?.L3);
+    const lieuDef = LIEU_MOD_OPTIONS.find((l) => l.value === params.lieuMod);
+    if (canLieu && lieuDef) {
+      const b = params.coll === "1" ? lieuDef.collBonus : lieuDef.indBonus;
+      if (b !== null && b > 0) {
+        lieuBonus = b;
+        usedLieuMod = true;
+      }
+    }
+  }
+
+  return {
+    basePoints,
+    effectiveBase,
+    lieuBonus,
+    totalUnit: effectiveBase + lieuBonus,
+    usedTimeMod,
+    usedLieuMod,
+    matchedRule: matched,
+  };
+}
+
+export function computeOccurrenceCount(
+  freq: CsarFreq,
+  quantity: number,
+  stayDays: number,
+): number {
+  const q = Math.max(0, Number.isFinite(quantity) ? quantity : 0);
+  const d = Math.max(1, Number.isFinite(stayDays) ? stayDays : 1);
+  if (freq === "day") return q * d;
+  if (freq === "week") return q * (d / 7);
+  return q;
+}
+
 export function evaluateActGnSpe(
   act: { gnSpe: string[]; gnSpeRules?: CsarGnSpeRule[] },
   gn: string,
