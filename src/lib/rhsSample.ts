@@ -11,7 +11,7 @@ interface SampleStaySeed {
   modeEntree: string;
   modeSortie?: string;
   typeHosp: "1" | "2";
-  weeks: { numSemaine: string; presence: string; avq: string; mmp?: string; csar?: RhsActCsar[]; ccam?: RhsActCcam[] }[];
+  weeks: { numSemaine: string; presence: string; avq: string; mmp?: string; gme?: string; csar?: RhsActCsar[]; ccam?: RhsActCcam[] }[];
   fppc: string;
   mmp: string;
   ae?: string;
@@ -473,6 +473,30 @@ function buildExpandedSeeds(): SampleStaySeed[] {
         { numSemaine: "082026", presence: "1010100", avq: "111111", csar: repeatActs(NEURO_CSAR, 0.8) },
       ],
     },
+    // Démo : séjour HC à GME hétérogènes + écart JP vs nuitées (permission week-end)
+    {
+      numSejour: "SMR20260029", um: "NEU01", birth: "1960-02-18", sexe: "1",
+      entry: "2026-01-05", exit: "2026-01-25", modeEntree: "6", modeSortie: "8", typeHosp: "1",
+      fppc: "Z501", mmp: "G811", ae: "I633", das: ["I10", "E1190"],
+      gme: "0109TC2", gmt: "0042",
+      weeks: [
+        { numSemaine: "022026", presence: "1111111", avq: "433221", gme: "0109TC2", csar: NEURO_CSAR },
+        { numSemaine: "032026", presence: "1111100", avq: "332211", gme: "0109SB2", csar: repeatActs(NEURO_CSAR, 0.7) },
+        { numSemaine: "042026", presence: "1111100", avq: "222111", gme: "0109SB1", csar: repeatActs(NEURO_CSAR, 0.6) },
+      ],
+    },
+    // Démo : séjour HTP avec venue samedi (HDJ_WEEKEND) + 1 semaine à 0 venue
+    {
+      numSejour: "HTP20260008", um: "HTP01", birth: "1967-08-11", sexe: "2",
+      entry: "2026-01-12", exit: "2026-01-31", modeEntree: "8", modeSortie: "8", typeHosp: "2",
+      fppc: "Z501", mmp: "M545", ae: "", das: ["I10"],
+      gme: "0840KA0", gmt: "0748",
+      weeks: [
+        { numSemaine: "032026", presence: "1010010", avq: "111111", csar: repeatActs(ORTHO_CSAR, 0.6) },
+        { numSemaine: "042026", presence: "0000000", avq: "111111", csar: [] },
+        { numSemaine: "052026", presence: "1010100", avq: "111111", csar: repeatActs(ORTHO_CSAR, 0.6) },
+      ],
+    },
   ];
 
   return [...SEEDS, ...extra];
@@ -510,7 +534,7 @@ export function generateSampleRhsFile(): { fileName: string; content: string; st
           das: s.das,
           csarActs: w.csar,
           ccamActs: w.ccam,
-          gme: s.gme,
+          gme: w.gme ?? s.gme,
           gmt: s.gmt,
           codeErreurFg: s.codeErreurFg,
           postChir: s.postChir,

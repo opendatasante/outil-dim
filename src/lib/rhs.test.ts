@@ -16,6 +16,14 @@ import {
 } from "./rhsInteractiveExport";
 import { countPresence, parseRhsContent, serializeSmrFixedLine } from "./rhsParser";
 import { generateSampleRhsFile } from "./rhsSample";
+import {
+  buildAggregatedSharePayload,
+  decodeShareHash,
+  encodeShareHash,
+  isShareHash,
+  RHS_SHARE_HASH_PREFIX,
+  sharePayloadToSummary,
+} from "./rhsShareLink";
 
 test("countPresence counts total and Mon-Fri days accurately", () => {
   assert.deepEqual(countPresence("1111111"), {
@@ -450,4 +458,151 @@ test("interactive HTML export safely embeds JSON, strips rawLine, and deeply ano
   assert.ok(anonHtml.includes("Identifiants anonymisés"));
 });
 
+test("share link excludes individual patient records and round-trips plain and AES-GCM encrypted hashes", async () => {
+  const sample = generateSampleRhsFile();
+  const parsed = parseRhsContent(sample.content, "SMR_Q1.rhs");
+  const summary = auditAndAnalyzeRhs(parsed);
+  const firstStayId = summary.stays[0].numSejour;
 
+  const payload = buildAggregatedSharePayload(parsed, summary, {
+    title: "SMR Q1 2026 — Synthèse",
+    exportedAt: "2026-12-29T12:00:00.000Z",
+  });
+  const payloadStr = JSON.stringify(payload);
+  assert.equal(payloadStr.includes(firstStayId), false);
+  assert.equal("stays" in payload.summary, false);
+  assert.equal("issues" in payload.summary, false);
+
+  // Plain compressed hash round-trip
+  const plainHash = await encodeShareHash(payload);
+  assert.equal(isShareHash(plainHash), true);
+  assert.ok(plainHash.startsWith(`${RHS_SHARE_HASH_PREFIX}v1.p.`));
+  const plainRes = await decodeShareHash(plainHash);
+  assert.equal(plainRes.kind, "ready");
+  if (plainRes.kind === "ready") {
+    assert.equal(plainRes.encrypted, false);
+    assert.equal(plainRes.payload.title, "SMR Q1 2026 — Synthèse");
+    assert.equal(plainRes.payload.summary.totalStays, summary.totalStays);
+    const restoredSummary = sharePayloadToSummary(plainRes.payload);
+    assert.equal(restoredSummary.stays.length, 0);
+    assert.equal(restoredSummary.totalPresenceDays, summary.totalPresenceDays);
+  }
+
+  // AES-256-GCM encrypted hash round-trip
+  const encHash = await encodeShareHash(payload, { password: "secret-dim-2026!" });
+  assert.ok(encHash.startsWith(`${RHS_SHARE_HASH_PREFIX}v1.e.`));
+  const needPwd = await decodeShareHash(encHash);
+  assert.equal(needPwd.kind, "needs_password");
+
+  const wrongPwd = await decodeShareHash(encHash, { password: "wrong-password" });
+  assert.equal(wrongPwd.kind, "error");
+
+  const okEnc = await decodeShareHash(encHash, { password: "secret-dim-2026!" });
+  assert.equal(okEnc.kind, "ready");
+  if (okEnc.kind === "ready") {
+    assert.equal(okEnc.encrypted, true);
+    assert.equal(okEnc.payload.summary.totalRhs, summary.totalRhs);
+  }
+
+  // Corrupted / unsupported hashes
+  assert.equal((await decodeShareHash("#autre=123")).kind, "none");
+  assert.equal((await decodeShareHash("#rhs=v9.p.abc")).kind, "error");
+  assert.equal((await decodeShareHash("#rhs=v1.p.invalid!chars")).kind, "error");
+});
+
+test("audit detects HDJ_WEEKEND, HTP_ZERO_VENUE, HC_JP_MISMATCH, GME_HETEROGENEOUS, and INTENSITY_OUT_OF_RANGE", () => {
+  const lines = [
+    // HTP samedi (HDJ_WEEKEND) + intensité hors grille (X)
+    serializeSmrFixedLine({
+      finess: "750100042", numSejour: "HDJ_STAY_999", numSemaine: "022026",
+      dateNaissanceIso: "1972-03-10", sexe: "2", dateEntreeIso: "2026-01-05", dateSortieIso: "2026-01-11",
+      typeHospCode: "2", presence: "1010010", avq: "111111", fppc: "Z501", mmp: "M545",
+      gme: "0840XA0", csarActs: [{ code: "01A0101", intervenant: "11", points: 10, count: 1 }],
+    }),
+    // HTP 0 venue (HTP_ZERO_VENUE)
+    serializeSmrFixedLine({
+      finess: "750100042", numSejour: "HDJ_ZERO", numSemaine: "022026",
+      dateNaissanceIso: "1970-01-01", sexe: "1", dateEntreeIso: "2026-01-05", dateSortieIso: "2026-01-11",
+      typeHospCode: "2", presence: "0000000", avq: "111111", fppc: "Z501", mmp: "M545",
+      gme: "0840JA0",
+    }),
+    // HC GME hétérogènes + écart JP vs nuitées (10 JP vs 13 nuitées) + AVQ amélioré
+    serializeSmrFixedLine({
+      finess: "750100042", numSejour: "HC_HETERO", numSemaine: "022026",
+      dateNaissanceIso: "1958-01-01", sexe: "1", dateEntreeIso: "2026-01-05", dateSortieIso: "2026-01-18",
+      typeHospCode: "1", presence: "1111100", avq: "443322", fppc: "Z501", mmp: "G811", ae: "I633",
+      das: ["I10"], gme: "0109TC2", csarActs: [{ code: "01A0101", intervenant: "11", points: 20, count: 3 }],
+    }),
+    serializeSmrFixedLine({
+      finess: "750100042", numSejour: "HC_HETERO", numSemaine: "032026",
+      dateNaissanceIso: "1958-01-01", sexe: "1", dateEntreeIso: "2026-01-05", dateSortieIso: "2026-01-18",
+      typeHospCode: "1", presence: "1111100", avq: "221111", fppc: "Z501", mmp: "G811", ae: "I633",
+      das: ["I10", "E119"], gme: "0109SB1", csarActs: [{ code: "01A0101", intervenant: "11", points: 15, count: 2 }],
+    }),
+    // HC intensité + lourdeur hors grille (0109ZZ1)
+    serializeSmrFixedLine({
+      finess: "750100042", numSejour: "HC_BADINT", numSemaine: "022026",
+      dateNaissanceIso: "1960-01-01", sexe: "2", dateEntreeIso: "2026-01-05", dateSortieIso: "2026-01-12",
+      typeHospCode: "1", presence: "1111111", avq: "222222", fppc: "Z501", mmp: "G811",
+      gme: "0109ZZ1", csarActs: [{ code: "01A0101", intervenant: "11", points: 12, count: 2 }],
+    }),
+  ];
+
+  const parsed = parseRhsContent(lines.join("\n"), "runesens_checks.txt");
+  const summary = auditAndAnalyzeRhs(parsed);
+  const ruleIds = new Set(summary.issues.map((i) => i.ruleId));
+
+  assert.ok(ruleIds.has("HDJ_WEEKEND"));
+  assert.ok(ruleIds.has("HTP_ZERO_VENUE"));
+  assert.ok(ruleIds.has("HC_JP_MISMATCH"));
+  assert.ok(ruleIds.has("GME_HETEROGENEOUS"));
+  assert.ok(ruleIds.has("INTENSITY_OUT_OF_RANGE"));
+
+  const heteroStay = summary.stays.find((s) => s.numSejour === "HC_HETERO");
+  assert.ok(heteroStay);
+  assert.equal(heteroStay.gmeHeterogeneous, true);
+  assert.equal(heteroStay.distinctGmeCount, 2);
+  assert.equal(heteroStay.jpMatchesNights, false);
+  assert.equal(heteroStay.gmeBreakdown?.length, 2);
+
+  // Analytics enrichies
+  assert.ok((summary.dms.overall.p25 ?? 0) <= summary.dms.overall.median);
+  assert.ok(summary.dms.overall.median <= (summary.dms.overall.p75 ?? Infinity));
+  assert.equal(summary.weekdayActivity?.length, 7);
+  assert.equal(summary.weekdayActivity?.[5].htpVenues, 1); // Samedi HTP
+  assert.equal(summary.avqBreakdown?.items.length, 6);
+  assert.equal(summary.avqBreakdown?.improved, 1); // HC_HETERO 18 -> 8
+  assert.ok((summary.diagTop?.mmp.length ?? 0) > 0);
+  assert.ok((summary.diagTop?.ae.length ?? 0) > 0);
+  assert.ok((summary.diagTop?.das.length ?? 0) > 0);
+  assert.equal(summary.heterogeneousGmeCount, 1);
+  assert.equal(summary.hdjWeekendRhsCount, 1);
+
+  // Share payload conserve les nouveaux agrégats sans aucune donnée patient
+  const sharePayload = buildAggregatedSharePayload(parsed, summary);
+  const jsonStr = JSON.stringify(sharePayload);
+  assert.equal(jsonStr.includes("HC_HETERO"), false);
+  assert.equal(jsonStr.includes("HDJ_STAY_999"), false);
+  assert.equal(jsonStr.includes("HC_BADINT"), false);
+  assert.equal(jsonStr.includes("HDJ_ZERO"), false);
+  assert.equal(sharePayload.summary.heterogeneousGmeCount, 1);
+  assert.equal(sharePayload.summary.avqBreakdown?.improved, 1);
+  assert.equal(sharePayload.summary.weekdayActivity?.length, 7);
+});
+
+test("sample dataset triggers new quality rules cleanly", () => {
+  const sample = generateSampleRhsFile();
+  const parsed = parseRhsContent(sample.content, sample.fileName);
+  const summary = auditAndAnalyzeRhs(parsed);
+  const ruleIds = new Set(summary.issues.map((i) => i.ruleId));
+
+  assert.ok(ruleIds.has("HDJ_WEEKEND"));
+  assert.ok(ruleIds.has("HTP_ZERO_VENUE"));
+  assert.ok(ruleIds.has("HC_JP_MISMATCH"));
+  assert.ok(ruleIds.has("GME_HETEROGENEOUS"));
+  assert.ok((summary.heterogeneousGmeCount ?? 0) >= 1);
+  assert.ok((summary.avqBreakdown?.improved ?? 0) > 0);
+  assert.ok((summary.diagTop?.mmp.length ?? 0) >= 5);
+  assert.ok((summary.intensityHcDistribution?.length ?? 0) >= 2);
+  assert.ok((summary.intensityHtpDistribution?.length ?? 0) >= 2);
+});

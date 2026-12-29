@@ -1,0 +1,13 @@
+services:
+  pilotage-smr:
+    build: .
+    image: pilotage-smr-runesens:v6
+    container_name: pilotage-smr
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data            # base SQLite persistante
+      - ./referentiels:/app/referentiels
+    environment:
+      - TZ=Indian/Reunion
+    restart: unless-stopped

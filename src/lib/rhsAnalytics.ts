@@ -1,6 +1,10 @@
 import { calcAgeYears, diffDaysIso } from "./rhsParser";
 import { computeGmtValuation, type GmtRow } from "./smrCalc";
 import type {
+  AvqBreakdownSummary,
+  AvqItemDistribution,
+  AvqItemKey,
+  DiagRankRow,
   DistributionRow,
   DmsStats,
   IssueSeverity,
@@ -11,6 +15,7 @@ import type {
   RhsRecord,
   RhsStay,
   RuleSummaryRow,
+  WeekdayStat,
   WeeklyActivityPoint,
 } from "./rhsTypes";
 
@@ -143,27 +148,128 @@ const RULE_META: Record<
     severity: "info",
     description: "Un DAS (ou acte CCAM liste 9100) est classé CMA sur un séjour HC groupé en niveau 1 : vérifier l'absence d'exclusion.",
   },
+  HDJ_WEEKEND: {
+    label: "Venue HTP/HDJ le week-end",
+    category: "Cohérence GME",
+    severity: "critique",
+    description: "Présence HTP/HDJ déclarée un samedi ou un dimanche (ouverture habituelle du lundi au vendredi).",
+  },
+  HTP_ZERO_VENUE: {
+    label: "RHS HTP sans aucune venue",
+    category: "Exhaustivité",
+    severity: "alerte",
+    description: "Enregistrement HTP/HDJ dont les 7 indicateurs de présence sont à 0.",
+  },
+  HC_JP_MISMATCH: {
+    label: "Écart JP vs nuitées calendaires (HC)",
+    category: "Cohérence GME",
+    severity: "alerte",
+    description: "Pour un séjour HC complet couvert par l'export, le cumul de JP diffère du nombre de nuitées (permission, transfert ou semaine manquante).",
+  },
+  GME_HETEROGENEOUS: {
+    label: "GME hétérogènes intra-séjour (HC)",
+    category: "Cohérence GME",
+    severity: "info",
+    description: "Plusieurs GME distincts apparaissent sur les RHS hebdomadaires d'un même séjour d'hospitalisation complète.",
+  },
+  INTENSITY_OUT_OF_RANGE: {
+    label: "Intensité ou lourdeur GME hors grille",
+    category: "Cohérence GME",
+    severity: "critique",
+    description: "5e caractère hors S/T/U/P (HC) ou I/J/K/L/H (HTP), ou 6e caractère lourdeur hors A/B/C en HC.",
+  },
 };
+
+function percentileSorted(sorted: number[], p: number): number {
+  if (sorted.length === 0) return 0;
+  if (sorted.length === 1) return sorted[0];
+  const idx = (p / 100) * (sorted.length - 1);
+  const lo = Math.floor(idx);
+  const hi = Math.ceil(idx);
+  if (lo === hi) return sorted[lo];
+  const val = sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
+  return Math.round(val * 10) / 10;
+}
 
 function computeDmsStats(values: number[]): DmsStats {
   if (values.length === 0) {
-    return { count: 0, mean: 0, median: 0, min: 0, max: 0, p90: 0 };
+    return { count: 0, mean: 0, median: 0, min: 0, max: 0, p90: 0, p25: 0, p75: 0 };
   }
   const sorted = [...values].sort((a, b) => a - b);
   const sum = sorted.reduce((acc, v) => acc + v, 0);
-  const mid = Math.floor(sorted.length / 2);
-  const median =
-    sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-  const p90Idx = Math.min(sorted.length - 1, Math.floor(0.9 * (sorted.length - 1)));
+  const median = percentileSorted(sorted, 50);
   return {
     count: sorted.length,
     mean: Math.round((sum / sorted.length) * 10) / 10,
-    median: Math.round(median * 10) / 10,
+    median,
     min: sorted[0],
     max: sorted[sorted.length - 1],
-    p90: sorted[p90Idx],
+    p90: percentileSorted(sorted, 90),
+    p25: percentileSorted(sorted, 25),
+    p75: percentileSorted(sorted, 75),
   };
 }
+
+function isoWeekBounds(weekSortKey: string): { monday: string; sunday: string } | null {
+  const m = /^(\d{4})-W(\d{2})$/.exec(weekSortKey);
+  if (!m) return null;
+  const year = Number(m[1]);
+  const week = Number(m[2]);
+  if (!year || week < 1 || week > 53) return null;
+  const jan4 = new Date(Date.UTC(year, 0, 4));
+  const jan4Dow = jan4.getUTCDay() || 7; // 1=Lun .. 7=Dim
+  const monMs = jan4.getTime() + ((week - 1) * 7 - (jan4Dow - 1)) * 86_400_000;
+  const monday = new Date(monMs).toISOString().slice(0, 10);
+  const sunday = new Date(monMs + 6 * 86_400_000).toISOString().slice(0, 10);
+  return { monday, sunday };
+}
+
+function isoWeekdayIndex(isoDate: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!m) return null;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  if (Number.isNaN(d.getTime())) return null;
+  const jsDay = d.getUTCDay();
+  return jsDay === 0 ? 6 : jsDay - 1; // 0=Lun .. 6=Dim
+}
+
+const WEEKDAY_META: { label: string; short: string; isWeekend: boolean }[] = [
+  { label: "Lundi", short: "Lun", isWeekend: false },
+  { label: "Mardi", short: "Mar", isWeekend: false },
+  { label: "Mercredi", short: "Mer", isWeekend: false },
+  { label: "Jeudi", short: "Jeu", isWeekend: false },
+  { label: "Vendredi", short: "Ven", isWeekend: false },
+  { label: "Samedi", short: "Sam", isWeekend: true },
+  { label: "Dimanche", short: "Dim", isWeekend: true },
+];
+
+const AVQ_ITEM_META: { key: AvqItemKey; label: string; group: "physique" | "cognitif" }[] = [
+  { key: "habillage", label: "Habillage", group: "physique" },
+  { key: "deplacement", label: "Déplacement", group: "physique" },
+  { key: "alimentation", label: "Alimentation", group: "physique" },
+  { key: "continence", label: "Continence", group: "physique" },
+  { key: "comportement", label: "Comportement", group: "cognitif" },
+  { key: "relation", label: "Relation", group: "cognitif" },
+];
+
+const HC_INTENSITY_LABELS: Record<string, string> = {
+  S: "S — Réadaptation standard",
+  T: "T — Réadaptation intensive",
+  U: "U — Sans réadaptation / très faible",
+  P: "P — Pédiatrique",
+};
+
+const HTP_INTENSITY_LABELS: Record<string, string> = {
+  I: "I — Intensité faible / évaluation",
+  J: "J — Intensité modérée",
+  K: "K — Intensité soutenue",
+  L: "L — Intensité lourde",
+  H: "H — Téléréadaptation",
+};
+
+const VALID_HC_INTENSITY = new Set(["S", "T", "U", "P"]);
+const VALID_HC_LOURDEUR = new Set(["A", "B", "C"]);
+const VALID_HTP_INTENSITY = new Set(["I", "J", "K", "L", "H"]);
 
 function worstOf(issues: RhsIssue[]): IssueSeverity | "ok" {
   if (issues.some((i) => i.severity === "critique")) return "critique";
@@ -397,11 +503,17 @@ export function auditAndAnalyzeRhs(
     let csarCount = 0;
     let csarPointsTotal = 0;
     let ccamCount = 0;
+    let weeksWithoutCsarCount = 0;
     const ccamSet = new Set<string>();
     for (const r of recs) {
+      let weekCsar = 0;
       for (const a of r.csarActs) {
-        csarCount += a.count || 1;
+        weekCsar += a.count || 1;
         csarPointsTotal += a.points || 0;
+      }
+      csarCount += weekCsar;
+      if (weekCsar === 0 && (r.typeHosp === "HC" || r.typeHosp === "HTP")) {
+        weeksWithoutCsarCount += 1;
       }
       ccamCount += r.ccamActs.length;
       for (const c of r.ccamActs) ccamSet.add(c.code);
@@ -413,6 +525,12 @@ export function auditAndAnalyzeRhs(
         : typeHosp === "HTP" && presenceDays > 0
           ? Math.round((csarPointsTotal / presenceDays) * 10) / 10
           : null;
+    const csarActsPerDay =
+      typeHosp === "HC" && monFriDays > 0
+        ? Math.round((csarCount / monFriDays) * 10) / 10
+        : typeHosp === "HTP" && presenceDays > 0
+          ? Math.round((csarCount / presenceDays) * 10) / 10
+          : null;
 
     // AVQ
     const phyList = recs.map((r) => r.avqPhy).filter((v): v is number => v !== null);
@@ -423,6 +541,48 @@ export function auditAndAnalyzeRhs(
       avqPhyFirst !== null && avqPhyLast !== null ? avqPhyLast - avqPhyFirst : null;
     const avqCogFirst = cogList.length > 0 ? cogList[0] : null;
     const avqCogLast = cogList.length > 0 ? cogList[cogList.length - 1] : null;
+    const avqTotals = recs
+      .filter((r) => r.avqPhy !== null && r.avqCog !== null)
+      .map((r) => (r.avqPhy as number) + (r.avqCog as number));
+    const avqTotalFirst = avqTotals.length > 0 ? avqTotals[0] : null;
+    const avqTotalLast = avqTotals.length > 0 ? avqTotals[avqTotals.length - 1] : null;
+
+    // GME hétérogènes intra-séjour (détail par GME distinct et semaines)
+    const gmeMap = new Map<string, string[]>();
+    for (const r of recs) {
+      const code = (r.gme || "").trim();
+      if (!code) continue;
+      const list = gmeMap.get(code) || [];
+      if (r.numSemaine) list.push(r.numSemaine);
+      else list.push(r.weekSortKey);
+      gmeMap.set(code, list);
+    }
+    const gmeBreakdown = Array.from(gmeMap.entries())
+      .map(([code, weeks]) => ({ gme: code, count: weeks.length, weeks }))
+      .sort((a, b) => b.count - a.count || a.gme.localeCompare(b.gme));
+    const distinctGmeCount = gmeBreakdown.length;
+    const gmeHeterogeneous = typeHosp === "HC" && distinctGmeCount > 1;
+
+    // Cohérence JP vs nuitées calendaires (séjours HC complets couverts par l'export)
+    let expectedNights: number | null = null;
+    let jpMatchesNights: boolean | null = null;
+    if (typeHosp === "HC" && !inProgress && entryDate && exitDate) {
+      const rawDiff = diffDaysIso(entryDate, exitDate);
+      if (rawDiff !== null && rawDiff >= 0) {
+        expectedNights = rawDiff;
+        const firstBounds = isoWeekBounds(recs[0].weekSortKey);
+        const lastBounds = isoWeekBounds(recs[recs.length - 1].weekSortKey);
+        const fullyCovered =
+          firstBounds !== null &&
+          lastBounds !== null &&
+          firstBounds.monday <= entryDate &&
+          lastBounds.sunday >= exitDate;
+        if (fullyCovered) {
+          // Tolérance convention ATIH jour de sortie à 0 (nuitées) ou à 1 (inclus)
+          jpMatchesNights = presenceDays === rawDiff || presenceDays === rawDiff + 1;
+        }
+      }
+    }
 
     // === Contrôles de qualité ===
     if (!mmp) {
@@ -448,13 +608,83 @@ export function auditAndAnalyzeRhs(
 
     const emptyPresWeeks = recs.filter((r) => r.presenceDays === 0);
     if (emptyPresWeeks.length > 0) {
-      pushIssue(stayIssues, "PRESENCE_EMPTY", {
+      if (typeHosp === "HTP") {
+        pushIssue(stayIssues, "HTP_ZERO_VENUE", {
+          numSejour,
+          numSemaine: emptyPresWeeks[0].numSemaine,
+          lineNumber: emptyPresWeeks[0].lineNumber,
+          message: `${emptyPresWeeks.length} semaine(s) HTP avec 0 venue déclarée.`,
+          recommendation: "Supprimez le RHS vide ou complétez les jours de venue HTP.",
+        });
+      } else {
+        pushIssue(stayIssues, "PRESENCE_EMPTY", {
+          numSejour,
+          numSemaine: emptyPresWeeks[0].numSemaine,
+          lineNumber: emptyPresWeeks[0].lineNumber,
+          message: `${emptyPresWeeks.length} semaine(s) sans aucun jour de présence valide (lun–dim).`,
+          recommendation: "Vérifiez les 7 indicateurs de présence (0/1) du lundi au dimanche.",
+        });
+      }
+    }
+
+    // Venue HTP/HDJ le samedi ou dimanche
+    const hdjWeWeeks = recs.filter(
+      (r) => r.typeHosp === "HTP" && r.presence.length === 7 && (r.presence[5] === "1" || r.presence[6] === "1"),
+    );
+    if (hdjWeWeeks.length > 0) {
+      pushIssue(stayIssues, "HDJ_WEEKEND", {
         numSejour,
-        numSemaine: emptyPresWeeks[0].numSemaine,
-        lineNumber: emptyPresWeeks[0].lineNumber,
-        message: `${emptyPresWeeks.length} semaine(s) sans aucun jour de présence valide (lun–dim).`,
-        recommendation: "Vérifiez les 7 indicateurs de présence (0/1) du lundi au dimanche.",
+        numSemaine: hdjWeWeeks[0].numSemaine,
+        lineNumber: hdjWeWeeks[0].lineNumber,
+        message: `Présence HTP/HDJ déclarée le week-end sur ${hdjWeWeeks.length} semaine(s) (${hdjWeWeeks.map((w) => w.numSemaine || w.weekSortKey).join(", ")}).`,
+        recommendation: "Vérifiez les indicateurs samedi/dimanche : l'activité HDJ est normalement limitée du lundi au vendredi.",
       });
+    }
+
+    // Écart JP vs nuitées calendaires (HC)
+    if (jpMatchesNights === false && expectedNights !== null) {
+      pushIssue(stayIssues, "HC_JP_MISMATCH", {
+        numSejour,
+        message: `Cumul JP = ${presenceDays} j vs ${expectedNights} nuitées calendaires (${entryDate} → ${exitDate}).`,
+        recommendation: "Vérifiez l'existence d'une permission, d'un transfert provisoire ou d'une semaine RHS manquante.",
+      });
+    }
+
+    // GME hétérogènes intra-séjour (HC)
+    if (gmeHeterogeneous) {
+      const detail = gmeBreakdown
+        .map((g) => `${g.gme} (${g.count} RHS)`)
+        .join(" · ");
+      pushIssue(stayIssues, "GME_HETEROGENEOUS", {
+        numSejour,
+        code: gmeBreakdown.map((g) => g.gme).join(" / "),
+        message: `${distinctGmeCount} GME distincts sur le séjour HC : ${detail}.`,
+        recommendation: "Vérifiez si la variation de GME reflète une évolution clinique / rééducation ou une incohérence de codage.",
+      });
+    }
+
+    // Intensité / lourdeur GME hors grille
+    if (gme && gme.length >= 6 && cm !== "90") {
+      const intensityChar = gme[4];
+      const lourdeurChar = gme[5];
+      if (
+        typeHosp === "HC" &&
+        (!VALID_HC_INTENSITY.has(intensityChar) || !VALID_HC_LOURDEUR.has(lourdeurChar))
+      ) {
+        pushIssue(stayIssues, "INTENSITY_OUT_OF_RANGE", {
+          numSejour,
+          code: gme,
+          message: `GME HC ${gme} hors grille (intensité « ${intensityChar} » attendue S/T/U/P, lourdeur « ${lourdeurChar} » attendue A/B/C).`,
+          recommendation: "Contrôlez le retour de groupage GME et la version de classification SMR.",
+        });
+      } else if (typeHosp === "HTP" && !VALID_HTP_INTENSITY.has(intensityChar)) {
+        pushIssue(stayIssues, "INTENSITY_OUT_OF_RANGE", {
+          numSejour,
+          code: gme,
+          message: `GME HTP ${gme} hors grille (intensité « ${intensityChar} » attendue I/J/K/L/H).`,
+          recommendation: "Vérifiez le mode d'hospitalisation (HTP vs HC) et le GME attribué.",
+        });
+      }
     }
 
     if (typeHosp === "HC") {
@@ -702,6 +932,15 @@ export function auditAndAnalyzeRhs(
       gs,
       codeErreurFg,
       postChir,
+      gmeHeterogeneous,
+      distinctGmeCount,
+      gmeBreakdown,
+      jpMatchesNights,
+      expectedNights,
+      csarActsPerDay,
+      weeksWithoutCsarCount,
+      avqTotalFirst,
+      avqTotalLast,
       records: recs,
       issues: stayIssues,
       worstSeverity: worstOf(stayIssues),
@@ -851,6 +1090,159 @@ export function auditAndAnalyzeRhs(
     a.weekKey.localeCompare(b.weekKey),
   );
 
+  // Intensités séparées HC (S/T/U/P) vs HTP (I/J/K/L/H)
+  const hcIntMap = new Map<string, { count: number; days: number; dmsList: number[]; label?: string }>();
+  const htpIntMap = new Map<string, { count: number; days: number; dmsList: number[]; label?: string }>();
+  for (const s of stays) {
+    if (!s.gr || s.gr.length < 5 || s.cm === "90") continue;
+    const ch = s.gr[4];
+    if (s.typeHosp === "HC") {
+      bump(hcIntMap, ch, s, HC_INTENSITY_LABELS[ch] || `${ch} (hors grille)`);
+    } else if (s.typeHosp === "HTP") {
+      bump(htpIntMap, ch, s, HTP_INTENSITY_LABELS[ch] || `${ch} (hors grille)`);
+    }
+  }
+
+  // Activité par jour de la semaine (lundi–dimanche)
+  const weekdayActivity: WeekdayStat[] = WEEKDAY_META.map((m, idx) => ({
+    dayIndex: idx,
+    label: m.label,
+    short: m.short,
+    isWeekend: m.isWeekend,
+    hcEntries: 0,
+    hcExits: 0,
+    htpVenues: 0,
+  }));
+  let hdjWeekendRhsCount = 0;
+  for (const s of hcStaysList) {
+    if (s.entryDate) {
+      const idx = isoWeekdayIndex(s.entryDate);
+      if (idx !== null) weekdayActivity[idx].hcEntries += 1;
+    }
+    if (s.exitDate) {
+      const idx = isoWeekdayIndex(s.exitDate);
+      if (idx !== null) weekdayActivity[idx].hcExits += 1;
+    }
+  }
+  for (const r of validRecords) {
+    if (r.typeHosp === "HTP" && r.presence.length === 7) {
+      let hasWe = false;
+      for (let i = 0; i < 7; i++) {
+        if (r.presence[i] === "1") {
+          weekdayActivity[i].htpVenues += 1;
+          if (i >= 5) hasWe = true;
+        }
+      }
+      if (hasWe) hdjWeekendRhsCount += 1;
+    }
+  }
+
+  // Dépendance AVQ détaillée (6 items × scores 1..4) + progression intra-séjour
+  const avqItems: AvqItemDistribution[] = AVQ_ITEM_META.map((meta) => {
+    const counts: [number, number, number, number] = [0, 0, 0, 0];
+    for (const r of validRecords) {
+      const v = r.avq[meta.key];
+      if (v >= 1 && v <= 4) counts[v - 1] += 1;
+    }
+    const total = counts[0] + counts[1] + counts[2] + counts[3];
+    const pcts: [number, number, number, number] =
+      total > 0
+        ? [
+            Math.round((counts[0] / total) * 1000) / 10,
+            Math.round((counts[1] / total) * 1000) / 10,
+            Math.round((counts[2] / total) * 1000) / 10,
+            Math.round((counts[3] / total) * 1000) / 10,
+          ]
+        : [0, 0, 0, 0];
+    return { key: meta.key, label: meta.label, group: meta.group, total, counts, pcts };
+  });
+
+  let avqEvaluatedStays = 0;
+  let avqImproved = 0;
+  let avqStable = 0;
+  let avqWorsened = 0;
+  for (const s of stays) {
+    const coded = s.records.filter((r) => r.avqPhy !== null && r.avqCog !== null);
+    if (coded.length < 2) continue;
+    const firstSum = (coded[0].avqPhy as number) + (coded[0].avqCog as number);
+    const lastSum =
+      (coded[coded.length - 1].avqPhy as number) + (coded[coded.length - 1].avqCog as number);
+    avqEvaluatedStays += 1;
+    if (lastSum < firstSum) avqImproved += 1;
+    else if (lastSum > firstSum) avqWorsened += 1;
+    else avqStable += 1;
+  }
+  const avqBreakdown: AvqBreakdownSummary = {
+    items: avqItems,
+    evaluatedStays: avqEvaluatedStays,
+    improved: avqImproved,
+    stable: avqStable,
+    worsened: avqWorsened,
+  };
+
+  // Top diagnostics MMP, AE, DAS (par nb RHS et nb séjours distincts)
+  const buildDiagTop = (
+    extractor: (r: RhsRecord) => string[],
+    limit = 10,
+  ): DiagRankRow[] => {
+    const map = new Map<string, { rhsCount: number; staysSet: Set<string> }>();
+    for (const r of validRecords) {
+      const codes = extractor(r);
+      for (const rawCode of codes) {
+        const code = rawCode.trim();
+        if (!code) continue;
+        const entry = map.get(code) || { rhsCount: 0, staysSet: new Set<string>() };
+        entry.rhsCount += 1;
+        entry.staysSet.add(r.numSejour);
+        map.set(code, entry);
+      }
+    }
+    return Array.from(map.entries())
+      .map(([code, stat]) => {
+        const ref = codeRefs?.cim[code];
+        return {
+          code,
+          displayCode: ref?.displayCode || code,
+          short: ref?.short,
+          rhsCount: stat.rhsCount,
+          stayCount: stat.staysSet.size,
+          pctRhs:
+            validRecords.length > 0
+              ? Math.round((stat.rhsCount / validRecords.length) * 1000) / 10
+              : 0,
+        };
+      })
+      .sort((a, b) => b.rhsCount - a.rhsCount || b.stayCount - a.stayCount || a.code.localeCompare(b.code))
+      .slice(0, limit);
+  };
+  const diagTop = {
+    mmp: buildDiagTop((r) => (r.mmp ? [r.mmp] : []), 10),
+    ae: buildDiagTop((r) => (r.ae ? [r.ae] : []), 10),
+    das: buildDiagTop((r) => r.das, 10),
+  };
+
+  // Versions de format RHS rencontrées
+  const versionMap = new Map<string, number>();
+  for (const r of validRecords) {
+    const v = r.versionFormat || parsed.detectedVersion || "Inconnu";
+    versionMap.set(v, (versionMap.get(v) || 0) + 1);
+  }
+  const rhsVersions = Array.from(versionMap.entries())
+    .map(([version, count]) => ({ version, count }))
+    .sort((a, b) => b.count - a.count || a.version.localeCompare(b.version));
+
+  const weeksWithoutCsarCount = stays.reduce((acc, s) => acc + (s.weeksWithoutCsarCount || 0), 0);
+  const eligibleCsarRhs = validRecords.filter((r) => r.typeHosp === "HC" || r.typeHosp === "HTP").length;
+  const weeksWithoutCsarPct =
+    eligibleCsarRhs > 0 ? Math.round((weeksWithoutCsarCount / eligibleCsarRhs) * 1000) / 10 : null;
+  const hcCsarCount = hcStaysList.reduce((acc, s) => acc + s.csarCount, 0);
+  const avgCsarActsPerDay =
+    hcMonFriTotal > 0
+      ? Math.round((hcCsarCount / hcMonFriTotal) * 10) / 10
+      : stays.reduce((acc, s) => acc + s.presenceDays, 0) > 0
+        ? Math.round((totalCsarActs / stays.reduce((acc, s) => acc + s.presenceDays, 0)) * 10) / 10
+        : null;
+
   return {
     totalRhs: validRecords.length,
     totalStays: stays.length,
@@ -885,6 +1277,20 @@ export function auditAndAnalyzeRhs(
     hasGmeData: stays.some((s) => Boolean(s.gme)),
     hasGmtData: stays.some((s) => Boolean(s.gmt)),
     valorisation,
+    heterogeneousGmeCount: stays.filter((s) => s.gmeHeterogeneous).length,
+    entriesCount: stays.filter((s) => Boolean(s.entryDate)).length,
+    exitsCount: stays.filter((s) => Boolean(s.exitDate)).length,
+    jpMismatchCount: stays.filter((s) => s.jpMatchesNights === false).length,
+    hdjWeekendRhsCount,
+    weeksWithoutCsarCount,
+    weeksWithoutCsarPct,
+    avgCsarActsPerDay,
+    intensityHcDistribution: buildDistribution(hcIntMap, hcStaysList.length),
+    intensityHtpDistribution: buildDistribution(htpIntMap, htpStaysList.length),
+    weekdayActivity,
+    avqBreakdown,
+    diagTop,
+    rhsVersions,
     quality: {
       cleanStays: stays.filter((s) => s.worstSeverity === "ok").length,
       infoOnlyStays: stays.filter((s) => s.worstSeverity === "info").length,
@@ -926,12 +1332,16 @@ export function buildStaysCsv(stays: RhsStay[]): string {
     "AE",
     "NbDAS",
     "NbActesCSAR",
+    "ActesCSAR_parJ",
     "PtsCSAR_Total",
     "PtsCSAR_parJ",
     "AVQ_Phy_Init",
     "AVQ_Phy_Fin",
     "AVQ_Cog_Fin",
     "GME",
+    "NbGmeDistincts",
+    "GmeHeterogene",
+    "EcartJP_Nuitees",
     "GMT",
     "StatutQualite",
     "NbAnomalies",
@@ -954,12 +1364,16 @@ export function buildStaysCsv(stays: RhsStay[]): string {
     s.ae,
     s.das.length,
     s.csarCount,
+    s.csarActsPerDay ?? "",
     s.csarPointsTotal,
     s.csarPointsPerMonFriDay ?? "",
     s.avqPhyFirst ?? "",
     s.avqPhyLast ?? "",
     s.avqCogLast ?? "",
     s.gme,
+    s.distinctGmeCount ?? "",
+    s.gmeHeterogeneous ? "OUI" : "NON",
+    s.jpMatchesNights === false ? "ECART" : s.jpMatchesNights === true ? "OK" : "",
     s.gmt,
     s.worstSeverity,
     s.issues.length,

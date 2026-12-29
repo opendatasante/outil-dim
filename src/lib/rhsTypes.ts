@@ -141,6 +141,18 @@ export interface RhsStay {
   gs: string;
   codeErreurFg: string;
   postChir: boolean;
+  /** Vrai si le séjour HC comporte ≥ 2 GME distincts sur ses RHS hebdomadaires */
+  gmeHeterogeneous?: boolean;
+  distinctGmeCount?: number;
+  gmeBreakdown?: { gme: string; count: number; weeks: string[] }[];
+  /** Comparaison JP (présences) vs nuitées calendaires (sortie - entrée) pour séjours HC complets */
+  jpMatchesNights?: boolean | null;
+  expectedNights?: number | null;
+  /** Actes CSAR(R) par jour ouvré (HC) ou par venue (HTP) */
+  csarActsPerDay?: number | null;
+  weeksWithoutCsarCount?: number;
+  avqTotalFirst?: number | null;
+  avqTotalLast?: number | null;
   records: RhsRecord[];
   issues: RhsIssue[];
   worstSeverity: IssueSeverity | "ok";
@@ -171,6 +183,8 @@ export interface DmsStats {
   min: number;
   max: number;
   p90: number;
+  p25?: number;
+  p75?: number;
 }
 
 export interface DistributionRow {
@@ -189,6 +203,56 @@ export interface WeeklyActivityPoint {
   presenceDays: number;
   hcDays: number;
   htpDays: number;
+}
+
+export interface WeekdayStat {
+  dayIndex: number; // 0 = lundi ... 6 = dimanche
+  label: string;
+  short: string;
+  isWeekend: boolean;
+  hcEntries: number;
+  hcExits: number;
+  htpVenues: number;
+}
+
+export type AvqItemKey =
+  | "habillage"
+  | "deplacement"
+  | "alimentation"
+  | "continence"
+  | "comportement"
+  | "relation";
+
+export interface AvqItemDistribution {
+  key: AvqItemKey;
+  label: string;
+  group: "physique" | "cognitif";
+  total: number;
+  counts: [number, number, number, number]; // scores 1, 2, 3, 4
+  pcts: [number, number, number, number];
+}
+
+export interface AvqBreakdownSummary {
+  items: AvqItemDistribution[];
+  evaluatedStays: number;
+  improved: number;
+  stable: number;
+  worsened: number;
+}
+
+export interface DiagRankRow {
+  code: string;
+  displayCode: string;
+  short?: string;
+  rhsCount: number;
+  stayCount: number;
+  pctRhs: number;
+}
+
+export interface DiagTopSummary {
+  mmp: DiagRankRow[];
+  ae: DiagRankRow[];
+  das: DiagRankRow[];
 }
 
 export interface RuleSummaryRow {
@@ -239,6 +303,21 @@ export interface RhsDashboardSummary {
     totalDaf: number;
     totalOqn: number;
   } | null;
+  /** Indicateurs avancés inspirés du pilotage SMR (optionnels pour compatibilité rétroactive) */
+  heterogeneousGmeCount?: number;
+  entriesCount?: number;
+  exitsCount?: number;
+  jpMismatchCount?: number;
+  hdjWeekendRhsCount?: number;
+  weeksWithoutCsarCount?: number;
+  weeksWithoutCsarPct?: number | null;
+  avgCsarActsPerDay?: number | null;
+  intensityHcDistribution?: DistributionRow[];
+  intensityHtpDistribution?: DistributionRow[];
+  weekdayActivity?: WeekdayStat[];
+  avqBreakdown?: AvqBreakdownSummary;
+  diagTop?: DiagTopSummary;
+  rhsVersions?: { version: string; count: number }[];
   quality: {
     cleanStays: number;
     infoOnlyStays: number;
