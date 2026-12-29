@@ -1,0 +1,93 @@
+GN;Lib_GN;GN_liste;GR spé unique
+0103;Etats végétatifs chroniques – Etats pauci-relationnels;PAS DE LISTE;×
+0106;Tumeurs malignes du système nerveux;0106_09_15_30_45_47_48;
+0109;Lésions cérébrales traumatiques;0106_09_15_30_45_47_48;
+0115;Certaines affections cérébrales;0106_09_15_30_45_47_48;
+0118;Paralysies cérébrales;PAS DE LISTE ;×
+0121;Polyneuropathies;0121_24;
+0124;Affections des nerfs (à l’exclusion des polyneuropathies);0121_24;
+0127;Maladies d'Alzheimer et démences apparentées;0127;
+0130;Autres affections neuro-dégénératives (à l’exclusion des Maladies d'Alzheimer et démences apparentées);0106_09_15_30_45_47_48;
+0134;Lésions médullaires traumatiques avec tétraplégie;PAS DE LISTE;×
+0135;Affections médullaires non traumatiques  avec tétraplégie;0135_38;
+0137;Lésions médullaires traumatiques avec paraplégie;PAS DE LISTE;×
+0138;Affections médullaires non traumatiques avec paraplégie;0135_38;
+0139;Autres affections médullaires;PAS DE LISTE ;×
+0145;Autres affections du système nerveux;0106_09_15_30_45_47_48;
+0146;Accidents vasculaires cérébraux avec tétraplégie;PAS DE LISTE;×
+0147;Accidents vasculaires cérébraux avec hémiplégie;0106_09_15_30_45_47_48;
+0148;Accidents vasculaires cérébraux autres;0106_09_15_30_45_47_48;
+0203;Affections oculaires;PAS DE LISTE;
+0303;Tumeurs malignes des voies aérodigestives supérieures;PAS DE LISTE;
+0306;Affections non malignes des oreilles, du nez, de la gorge, de la bouche et des dents;PAS DE LISTE;
+0403;Tumeurs malignes de l'appareil respiratoire;tous_04;
+0406;Insuffisances respiratoires chroniques et bronchopathies obstructives;tous_04;
+0409;Asthmes;PAS DE LISTE;×
+0412;Tuberculoses pulmonaires;PAS DE LISTE;
+0415;Infections broncho-pulmonaires (non tuberculeuses);PAS DE LISTE;
+0418;Embolies pulmonaires;PAS DE LISTE;
+0424;Autres affections de l'appareil respiratoire;tous_04;
+0503;Valvulopathies;tous_05;
+0506;Coronaropathies avec pontage;tous_05;
+0509;Coronaropathies (à l’exclusion des coronaropathies avec pontage);tous_05;
+0512;Insuffisances cardiaques;tous_05;
+0515;Artériopathies (à l’exclusion des amputations);tous_05;
+0518;Autres affections cardiaques;tous_05;
+0521;Autres affections vasculaires;PAS DE LISTE;
+0603;Tumeurs malignes des organes digestifs;PAS DE LISTE;
+0612;Affections non malignes du foie et du pancréas;PAS DE LISTE;
+0615;Affections non malignes des voies biliaires;PAS DE LISTE;
+0617;Occlusions, perforations et abcès du tube digestif;PAS DE LISTE;
+0618;Hernies pariétales non compliquées;PAS DE LISTE;
+0621;Autres affections des organes digestifs;PAS DE LISTE;
+0803;Amputations;0803;
+0818;Infections ostéo-articulaires;0818_27_37_69_70_71_77_78;
+0821;Tumeurs malignes des os et des tissus mous;PAS DE LISTE;
+0827;Complications mécaniques d'implants ostéo-articulaires;0818_27_37_69_70_71_77_78;
+0831;Fractures de l’extrémité supérieure du fémur avec implant articulaire ;0831_33_39_40_41_72;
+0833;Fractures du membre inférieur;0831_33_39_40_41_72;
+0836;Fractures du membre supérieur;0836_38_43;
+0837;Autres lésions traumatiques ostéo-articulaires;0818_27_37_69_70_71_77_78;
+0838;Lésions articulaires et ligamentaires de l’épaule;0836_38_43;
+0839;Lésions articulaires et ligamentaires du genou;0831_33_39_40_41_72;
+0840;Arthroses de la hanche avec implant articulaire;0831_33_39_40_41_72;
+0841;Arthroses du genou avec implant articulaire;0831_33_39_40_41_72;
+0843;Arthroses de l’épaule avec implant articulaire;0836_38_43;
+0869;Autres affections du système ostéo-articulaire;0818_27_37_69_70_71_77_78;
+0870;Fractures compliquées;0818_27_37_69_70_71_77_78;
+0871;Fractures multiples;0818_27_37_69_70_71_77_78;
+0872;Fractures de l’extrémité supérieure du fémur (à l’exclusion des FESF avec implant articulaire);0831_33_39_40_41_72;
+0873;Lésions traumatiques sévères de la colonne vertébrale;0873_74;
+0874;Lésions traumatiques de la colonne vertébrale et du bassin (à l’exclusion des LT sévères de la colonne vertébrale);0873_74;
+0875;Affections du rachis (à l’exclusion des scolioses et hernies discales);0875_76;
+0876;Scolioses, hernies discales et autres dorsalgies;0875_76;
+0877;Arthropathies (à l’exclusion des arthropathies infectieuses);0818_27_37_69_70_71_77_78;
+0878;Ostéopathies;0818_27_37_69_70_71_77_78;
+0903;Brûlures;PAS DE LISTE;×
+0906;Ulcères de décubitus;PAS DE LISTE;
+0909;Ulcères chroniques (à l'exclusion des ulcères de décubitus);PAS DE LISTE;
+0912;Tumeurs malignes de la peau et des seins;PAS DE LISTE;
+0918;Infections et traumatismes cutanés;PAS DE LISTE;
+0921;Autres affections de la peau, des tissus sous cutanés et des seins;PAS DE LISTE;
+1003;Diabètes;1003;
+1006;Obésités;1006;
+1007;Malnutritions et malabsorptions intestinales;1007;
+1012;Autres affections endocriniennes, métaboliques et nutritionnelles;PAS DE LISTE;
+1103;Tumeurs malignes du tractus génito-urinaire;PAS DE LISTE;
+1112;Affections non malignes de l'appareil génital féminin;PAS DE LISTE;
+1115;Affections non malignes de l'appareil génital masculin;PAS DE LISTE;
+1118;Insuffisances rénales ;PAS DE LISTE;
+1121;Néphropathies et infections génito-urinaires;PAS DE LISTE;
+1123;Autres affections de l'appareil génito-urinaire;PAS DE LISTE;
+1603;Tumeurs malignes des tissus lymphoides, hématopoïétiques et tumeurs malignes de siège imprécis;PAS DE LISTE;
+1606;Autres affections du sang, des organes hématopoïétiques et du système immunitaire;PAS DE LISTE;
+1803;Infections par VIH;PAS DE LISTE ;
+1806;Infections autres que par VIH;PAS DE LISTE;
+1906;Troubles dépressifs et anxieux;1906_09;
+1903;Toxicomanies avec dépendance;1903;
+1909;Autres troubles psycho-comportementaux;1906_09;
+2303;Soins palliatifs;PAS DE LISTE;
+2309;Autres motifs de prise en charge;PAS DE LISTE; 
+2315;Troubles de la marche (non rattachés à une étiologie);PAS DE LISTE;
+2318;Autres états et symptômes (non rattachés à une étiologie);PAS DE LISTE;
+2703;Posttransplantation d’organe;PAS DE LISTE;×

@@ -1,0 +1,16 @@
+Code;Libellé;Majoration pour les actes individuels;Majoration pour les actes collectifs
+EZ;Réalisation fractionnée de l'acte;0;
+HW;Réalisation de l'acte hors établissement en milieu urbain;30;5
+LJ;Réalisation de l'acte hors établissement en milieu naturel;30;5
+ME;Réalisation de l'acte en salle de soins;0;
+RW;Réalisation de l'acte en établissement, en extérieur avec équipement;0;
+TF;Réalisation de l'acte en établissement, en extérieur sans équipement;0;
+XH;Réalisation de l'acte sur le lieu d'activité du patient;60;sans objet
+L3;Réalisation de l'acte dans un autre établissement ;30;5
+ZV;Réalisation de l'acte au lit du patient;0;
+QM;Réalisation de l’acte sur un PTS de balnéothérapie;0;
+QI;Réalisation de l’acte sur un PTS d’ Isocinétisme;0;
+QF;Réalisation de l’acte sur un PTS de rééducation intensive des membres inférieurs;0;
+QS;Réalisation de l’acte sur un PTS de rééducation assistée du membre supérieur;0;
+QQ;Réalisation de l’acte sur un PTS d’ Analyse quantifiée de la marche et du mouvement;0;
+QC;Réalisation de l’acte sur un PTS du rééducation du retour à la conduite;0;
