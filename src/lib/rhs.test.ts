@@ -1,6 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { auditAndAnalyzeRhs, buildIssuesCsv, buildStaysCsv } from "./rhsAnalytics";
+import {
+  buildDashboardHtmlReport,
+  buildDashboardSnapshotJson,
+  escapeHtml,
+  getExportFileName,
+  parseDashboardSnapshotJson,
+  RHS_SNAPSHOT_SCHEMA,
+  RHS_SNAPSHOT_VERSION,
+} from "./rhsExport";
+import {
+  buildInteractiveDashboardHtmlReport,
+  safeJsonForScript,
+} from "./rhsInteractiveExport";
 import { countPresence, parseRhsContent, serializeSmrFixedLine } from "./rhsParser";
 import { generateSampleRhsFile } from "./rhsSample";
 
@@ -303,3 +316,138 @@ test("parseRhsContent parses official ATIH M0D (177+var) and M1D (190+var) forma
   assert.equal(r1.csarActs.length, 2);
   assert.equal(r1.ccamActs[0].code, "DEQP003");
 });
+
+test("escapeHtml escapes HTML-special characters and getExportFileName sanitizes slugs", () => {
+  assert.equal(
+    escapeHtml(`<script>alert("x" & 'y')</script>`),
+    "&lt;script&gt;alert(&quot;x&quot; &amp; &#39;y&#39;)&lt;/script&gt;",
+  );
+  assert.equal(escapeHtml(null), "");
+  assert.equal(getExportFileName("mon fichier/éà.rhs", "html"), "rapport_rhs_mon_fichier.html");
+  assert.equal(getExportFileName("test.txt", "html-anon"), "rapport_rhs_test_anonymise.html");
+  assert.equal(getExportFileName("test.txt", "json"), "snapshot_dashboard_test.json");
+  assert.equal(getExportFileName("test.txt", "stays-csv"), "synthese_sejours_test.csv");
+  assert.equal(getExportFileName("test.txt", "issues-csv"), "anomalies_rhs_test.csv");
+});
+
+test("buildDashboardSnapshotJson compacts rawLine and parseDashboardSnapshotJson round-trips cleanly", () => {
+  const sample = generateSampleRhsFile();
+  const parsed = parseRhsContent(sample.content, sample.fileName);
+  const summary = auditAndAnalyzeRhs(parsed);
+
+  const json = buildDashboardSnapshotJson(parsed, summary, {
+    hasCodeRefs: true,
+    exportedAt: "2026-12-29T10:00:00.000Z",
+  });
+  const outcome = parseDashboardSnapshotJson(json);
+  assert.equal(outcome.ok, true);
+  if (!outcome.ok) return;
+  assert.equal(outcome.snapshot.schema, RHS_SNAPSHOT_SCHEMA);
+  assert.equal(outcome.snapshot.version, RHS_SNAPSHOT_VERSION);
+  assert.equal(outcome.snapshot.hasCodeRefs, true);
+  assert.equal(outcome.snapshot.source.fileName, parsed.fileName);
+  assert.equal(outcome.snapshot.summary.totalStays, summary.totalStays);
+  assert.equal(outcome.snapshot.summary.stays[0].records[0].rawLine, "");
+
+  // BOM UTF-8 tolerated
+  assert.equal(parseDashboardSnapshotJson(`\uFEFF${json}`).ok, true);
+});
+
+test("parseDashboardSnapshotJson rejects invalid JSON, wrong schema/version, and incomplete payloads", () => {
+  assert.equal(parseDashboardSnapshotJson("{not valid").ok, false);
+  assert.equal(parseDashboardSnapshotJson("[]").ok, false);
+  assert.equal(parseDashboardSnapshotJson(JSON.stringify({ schema: "autre", version: 1 })).ok, false);
+  assert.equal(
+    parseDashboardSnapshotJson(JSON.stringify({ schema: RHS_SNAPSHOT_SCHEMA, version: 99 })).ok,
+    false,
+  );
+  assert.equal(
+    parseDashboardSnapshotJson(
+      JSON.stringify({
+        schema: RHS_SNAPSHOT_SCHEMA,
+        version: RHS_SNAPSHOT_VERSION,
+        source: { fileName: "x.rhs" },
+        summary: { totalStays: 0 },
+      }),
+    ).ok,
+    false,
+  );
+});
+
+test("buildDashboardHtmlReport includes CSP, escapes XSS, renders charts, and anonymizes IDs", () => {
+  const sample = generateSampleRhsFile();
+  const parsed = parseRhsContent(sample.content, `<img src=x onerror=alert(1)>.rhs`);
+  const summary = auditAndAnalyzeRhs(parsed);
+  summary.stays[0].numSejour = `<script>SEJ_XSS</script>`;
+  summary.stays[0].mmp = `<b>G811</b>`;
+
+  const html = buildDashboardHtmlReport(parsed, summary, {
+    anonymize: false,
+    exportedAt: "2026-12-29T10:00:00.000Z",
+  });
+  assert.ok(html.includes(`http-equiv="Content-Security-Policy"`));
+  assert.ok(html.includes(`default-src 'none'`));
+  assert.ok(html.includes(`<svg viewBox="0 0 120 120"`));
+  assert.equal(html.includes(`<script>SEJ_XSS</script>`), false);
+  assert.equal(html.includes(`<img src=x onerror=alert(1)>`), false);
+  assert.ok(html.includes(`&lt;script&gt;SEJ_XSS&lt;/script&gt;`));
+  assert.ok(html.includes(`&lt;b&gt;G811&lt;/b&gt;`));
+
+  const anonHtml = buildDashboardHtmlReport(parsed, summary, {
+    anonymize: true,
+    exportedAt: "2026-12-29T10:00:00.000Z",
+  });
+  assert.ok(anonHtml.includes("SEJ-0001"));
+  assert.equal(anonHtml.includes("SEJ_XSS"), false);
+  assert.ok(anonHtml.includes("Identifiants de séjour anonymisés"));
+});
+
+test("interactive HTML export safely embeds JSON, strips rawLine, and deeply anonymizes stay IDs", () => {
+  assert.equal(
+    safeJsonForScript({ s: `</script><img src=x>&\u2028\u2029` }).includes("</script>"),
+    false,
+  );
+  assert.equal(
+    getExportFileName("demo.rhs", "html-interactive"),
+    "rapport_rhs_demo_interactif.html",
+  );
+  assert.equal(
+    getExportFileName("demo.rhs", "html-interactive-anon"),
+    "rapport_rhs_demo_interactif_anonymise.html",
+  );
+
+  const sample = generateSampleRhsFile();
+  const parsed = parseRhsContent(sample.content, "demo.rhs");
+  const summary = auditAndAnalyzeRhs(parsed);
+  const origId = summary.stays[0].numSejour;
+  summary.stays[0].mmp = `</script><script>alert(1)</script>`;
+
+  const html = buildInteractiveDashboardHtmlReport(parsed, summary, {
+    anonymize: false,
+    exportedAt: "2026-12-29T10:00:00.000Z",
+  });
+  assert.ok(html.includes(`http-equiv="Content-Security-Policy"`));
+  assert.ok(html.includes(`default-src 'none'`));
+  assert.ok(html.includes(`<script id="rhs-data" type="application/json">`));
+  assert.equal(html.includes(`</script><script>alert(1)</script>`), false);
+  assert.ok(html.includes(`\\u003c/script\\u003e`));
+
+  // Ensure rawLine content was stripped
+  const match = html.match(/<script id="rhs-data" type="application\/json">([\s\S]*?)<\/script>/);
+  assert.ok(match);
+  const data = JSON.parse(match[1]);
+  assert.equal(data.summary.stays[0].records[0].rawLine, "");
+
+  // Ensure anonymize removes original stay ID everywhere (stays, records, issues)
+  const anonHtml = buildInteractiveDashboardHtmlReport(parsed, summary, {
+    anonymize: true,
+    exportedAt: "2026-12-29T10:00:00.000Z",
+  });
+  const anonMatch = anonHtml.match(/<script id="rhs-data" type="application\/json">([\s\S]*?)<\/script>/);
+  assert.ok(anonMatch);
+  assert.equal(anonMatch[1].includes(origId), false);
+  assert.ok(anonMatch[1].includes("SEJ-0001"));
+  assert.ok(anonHtml.includes("Identifiants anonymisés"));
+});
+
+

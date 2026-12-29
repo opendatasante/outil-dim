@@ -8,6 +8,8 @@ import {
   ChevronDown,
   ChevronRight,
   Download,
+  FileCode2,
+  FileJson,
   FileSpreadsheet,
   FileText,
   Info,
@@ -18,18 +20,27 @@ import {
   ShieldAlert,
   Upload,
 } from "lucide-react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   auditAndAnalyzeRhs,
   buildIssuesCsv,
   buildStaysCsv,
   type TarifsLookup,
 } from "@/lib/rhsAnalytics";
+import {
+  buildDashboardHtmlReport,
+  buildDashboardSnapshotJson,
+  getExportFileName,
+  parseDashboardSnapshotJson,
+  RHS_SNAPSHOT_SCHEMA,
+} from "@/lib/rhsExport";
+import { buildInteractiveDashboardHtmlReport } from "@/lib/rhsInteractiveExport";
 import { parseRhsContent, SMR_RHS_FIXED_FIELDS } from "@/lib/rhsParser";
 import { generateSampleRhsFile } from "@/lib/rhsSample";
 import type {
   IssueSeverity,
   RhsCodeRefMap,
+  RhsDashboardSummary,
   RhsParseResult,
   RhsStay,
 } from "@/lib/rhsTypes";
@@ -136,8 +147,16 @@ function PresenceDots({ presence }: { presence: string }) {
 
 export function RhsDashboardTab() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
 
   const [parsed, setParsed] = useState<RhsParseResult | null>(null);
+  const [importedSummary, setImportedSummary] = useState<RhsDashboardSummary | null>(null);
+  const [snapshotMeta, setSnapshotMeta] = useState<{
+    exportedAt: string;
+    hasCodeRefs: boolean;
+  } | null>(null);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [anonymizeHtml, setAnonymizeHtml] = useState(false);
   const [codeRefs, setCodeRefs] = useState<RhsCodeRefMap | null>(null);
   const [tarifs, setTarifs] = useState<TarifsLookup | null>(null);
   const [loading, setLoading] = useState(false);
@@ -160,6 +179,24 @@ export function RhsDashboardTab() {
   const [page, setPage] = useState(1);
   const [expandedStay, setExpandedStay] = useState<string | null>(null);
   const [qualitySevFilter, setQualitySevFilter] = useState<"ALL" | IssueSeverity>("ALL");
+
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setExportMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [exportMenuOpen]);
 
   const runCodeValidation = useCallback(
     async (res: RhsParseResult) => {
@@ -220,6 +257,9 @@ export function RhsDashboardTab() {
       setSearchText("");
       setCodeRefs(null);
       setTarifs(null);
+      setImportedSummary(null);
+      setSnapshotMeta(null);
+      setExportMenuOpen(false);
 
       try {
         const result = parseRhsContent(text, fileName);
@@ -258,6 +298,56 @@ export function RhsDashboardTab() {
         if (text.includes("\uFFFD")) {
           text = new TextDecoder("iso-8859-1").decode(buf);
         }
+
+        const trimmed = text.replace(/^\uFEFF/, "").trimStart();
+        const looksLikeSnapshot =
+          lower.endsWith(".json") ||
+          (trimmed.startsWith("{") && trimmed.includes(RHS_SNAPSHOT_SCHEMA));
+
+        if (looksLikeSnapshot) {
+          const outcome = parseDashboardSnapshotJson(text);
+          if (!outcome.ok) {
+            setErrorMsg(outcome.error);
+            setLoading(false);
+            return;
+          }
+          const { snapshot } = outcome;
+          setPage(1);
+          setExpandedStay(null);
+          setRuleFilter("");
+          setCmFilter("");
+          setGnFilter("");
+          setSeverityFilter("ALL");
+          setHospFilter("ALL");
+          setSearchText("");
+          setCodeRefs(null);
+          setTarifs(null);
+          setValidatingCodes(false);
+          setExportMenuOpen(false);
+          setShowRawPreview(false);
+          setParsed({
+            fileName: snapshot.source.fileName,
+            sector: snapshot.source.sector,
+            format: snapshot.source.format,
+            detectedVersion: snapshot.source.detectedVersion,
+            encodingHint: snapshot.source.encodingHint,
+            totalLines: snapshot.source.totalLines,
+            parsedLines: snapshot.source.parsedLines,
+            malformedLines: snapshot.source.malformedLines,
+            records: [],
+            warnings: snapshot.source.warnings,
+            sampleRawLines: [],
+          });
+          setImportedSummary(snapshot.summary);
+          setSnapshotMeta({
+            exportedAt: snapshot.exportedAt,
+            hasCodeRefs: snapshot.hasCodeRefs,
+          });
+          setSubView("overview");
+          setLoading(false);
+          return;
+        }
+
         await loadContent(text, file.name);
       } catch {
         setErrorMsg("Erreur lors de la lecture locale du fichier.");
@@ -279,6 +369,9 @@ export function RhsDashboardTab() {
 
   const handleReset = () => {
     setParsed(null);
+    setImportedSummary(null);
+    setSnapshotMeta(null);
+    setExportMenuOpen(false);
     setCodeRefs(null);
     setTarifs(null);
     setErrorMsg(null);
@@ -286,11 +379,12 @@ export function RhsDashboardTab() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  // Analyse complète sur les données filtrées par mode (HC/HTP) pour recalculer DMS & distributions
+  // Analyse complète (ou restauration directe depuis un snapshot JSON importé)
   const fullSummary = useMemo(() => {
+    if (importedSummary) return importedSummary;
     if (!parsed) return null;
     return auditAndAnalyzeRhs(parsed, { codeRefs, tarifs });
-  }, [parsed, codeRefs, tarifs]);
+  }, [importedSummary, parsed, codeRefs, tarifs]);
 
   const filteredStays = useMemo(() => {
     if (!fullSummary) return [];
@@ -373,7 +467,7 @@ export function RhsDashboardTab() {
                 Dashboard qualité &amp; analyse RHS
               </h2>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Secteur actif : <strong className="text-slate-700 dark:text-slate-200">SMR</strong> (formats RHS ATIH largeur fixe M0C/M0D &amp; exports CSV/TSV) · MCO, HAD et PSY prévus ultérieurement.
+                Secteur actif : <strong className="text-slate-700 dark:text-slate-200">SMR</strong> (formats RHS ATIH largeur fixe M0D/M1D, exports CSV/TSV &amp; snapshot dashboard <span className="font-mono">.json</span>) · MCO, HAD et PSY prévus ultérieurement.
               </p>
             </div>
             <div className="inline-flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400">
@@ -385,7 +479,7 @@ export function RhsDashboardTab() {
           <input
             ref={fileInputRef}
             type="file"
-            accept=".txt,.rhs,.dat,.csv,.tsv,text/plain,text/csv"
+            accept=".txt,.rhs,.dat,.csv,.tsv,.json,text/plain,text/csv,application/json"
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -415,10 +509,10 @@ export function RhsDashboardTab() {
               {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Upload className="h-5 w-5" />}
             </div>
             <p className="mt-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
-              Déposez un fichier RHS SMR local ici
+              Déposez un fichier RHS SMR ou un snapshot JSON ici
             </p>
             <p className="mt-1 max-w-lg text-xs text-slate-500 dark:text-slate-400">
-              Formats acceptés : <span className="font-mono">.txt</span>, <span className="font-mono">.rhs</span>, <span className="font-mono">.dat</span> (largeur fixe ATIH) ou <span className="font-mono">.csv</span> / <span className="font-mono">.tsv</span> (séparateur <span className="font-mono">;</span>, tabulation ou virgule). Aucune donnée patient n&apos;est envoyée ni stockée.
+              Formats acceptés : <span className="font-mono">.txt</span>, <span className="font-mono">.rhs</span>, <span className="font-mono">.dat</span> (largeur fixe ATIH), <span className="font-mono">.csv</span> / <span className="font-mono">.tsv</span> (séparateur <span className="font-mono">;</span>, tabulation ou virgule) ou <span className="font-mono">.json</span> (snapshot dashboard exporté). Aucune donnée patient n&apos;est envoyée ni stockée.
             </p>
 
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
@@ -428,7 +522,7 @@ export function RhsDashboardTab() {
                 className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-700 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
               >
                 <Upload className="h-3.5 w-3.5" />
-                Choisir un fichier RHS
+                Choisir un fichier (RHS / JSON)
               </button>
               <button
                 type="button"
@@ -547,7 +641,7 @@ export function RhsDashboardTab() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".txt,.rhs,.dat,.csv,.tsv,text/plain,text/csv"
+        accept=".txt,.rhs,.dat,.csv,.tsv,.json,text/plain,text/csv,application/json"
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];
@@ -558,7 +652,11 @@ export function RhsDashboardTab() {
       {/* Top file & action bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <FileText className="h-4 w-4 shrink-0 text-teal-600 dark:text-teal-400" />
+          {snapshotMeta ? (
+            <FileJson className="h-4 w-4 shrink-0 text-teal-600 dark:text-teal-400" />
+          ) : (
+            <FileText className="h-4 w-4 shrink-0 text-teal-600 dark:text-teal-400" />
+          )}
           <span className="truncate font-mono text-xs font-semibold text-slate-900 dark:text-slate-100">
             {parsed.fileName}
           </span>
@@ -567,13 +665,24 @@ export function RhsDashboardTab() {
             <span className="font-mono tabular-nums">{parsed.parsedLines}</span> RHS ·{" "}
             <span className="font-mono tabular-nums">{fullSummary.totalStays}</span> séjours
           </span>
-          {validatingCodes && (
+          {snapshotMeta && (
+            <span className="inline-flex items-center gap-1 text-[11px] text-teal-700 dark:text-teal-400">
+              Snapshot JSON · exporté le{" "}
+              {new Date(snapshotMeta.exportedAt).toLocaleDateString("fr-FR", {
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+              })}
+              {snapshotMeta.hasCodeRefs ? " · CIM/CMA vérifiés" : ""}
+            </span>
+          )}
+          {!snapshotMeta && validatingCodes && (
             <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
               <Loader2 className="h-3 w-3 animate-spin" />
               Contrôle CIM/CMA…
             </span>
           )}
-          {!validatingCodes && codeRefs && (
+          {!snapshotMeta && !validatingCodes && codeRefs && (
             <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400">
               <CheckCircle2 className="h-3 w-3" />
               Référentiels CIM/CMA vérifiés
@@ -582,32 +691,142 @@ export function RhsDashboardTab() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              triggerDownload(
-                buildStaysCsv(filteredStays),
-                `synthese_sejours_${parsed.fileName.replace(/\.[^.]+$/, "")}.csv`,
-              )
-            }
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-          >
-            <FileSpreadsheet className="h-3.5 w-3.5" />
-            Export séjours CSV
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              triggerDownload(
-                buildIssuesCsv(fullSummary.issues),
-                `anomalies_rhs_${parsed.fileName.replace(/\.[^.]+$/, "")}.csv`,
-              )
-            }
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Export anomalies CSV
-          </button>
+          <div ref={exportMenuRef} className="relative">
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={exportMenuOpen}
+              onClick={() => setExportMenuOpen((v) => !v)}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Exporter
+              <ChevronDown className={`h-3.5 w-3.5 transition-transform ${exportMenuOpen ? "rotate-180" : ""}`} />
+            </button>
+
+            {exportMenuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 z-30 mt-1.5 w-80 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-900"
+              >
+                <label className="mb-1 flex cursor-pointer items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2 text-[11.5px] font-medium text-slate-700 transition hover:bg-slate-100 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={anonymizeHtml}
+                    onChange={(e) => setAnonymizeHtml(e.target.checked)}
+                    className="accent-teal-600"
+                  />
+                  <span>Anonymiser les n° de séjour (HTML)</span>
+                </label>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    const html = buildInteractiveDashboardHtmlReport(parsed, fullSummary, {
+                      anonymize: anonymizeHtml,
+                    });
+                    triggerDownload(
+                      html,
+                      getExportFileName(
+                        parsed.fileName,
+                        anonymizeHtml ? "html-interactive-anon" : "html-interactive",
+                      ),
+                      "text/html;charset=utf-8",
+                    );
+                    setExportMenuOpen(false);
+                  }}
+                  className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <BarChart3 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
+                  <span>
+                    <span className="block font-semibold text-slate-900 dark:text-slate-100">
+                      Rapport HTML interactif (.html)
+                    </span>
+                    <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                      Onglets, filtres, tris, infobulles &amp; mode sombre
+                    </span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    const html = buildDashboardHtmlReport(parsed, fullSummary, {
+                      anonymize: anonymizeHtml,
+                    });
+                    triggerDownload(
+                      html,
+                      getExportFileName(parsed.fileName, anonymizeHtml ? "html-anon" : "html"),
+                      "text/html;charset=utf-8",
+                    );
+                    setExportMenuOpen(false);
+                  }}
+                  className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <FileCode2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <span>
+                    <span className="block font-semibold text-slate-900 dark:text-slate-100">
+                      Rapport HTML statique / PDF (.html)
+                    </span>
+                    <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                      Sans JS, CSP stricte &amp; prêt à imprimer
+                    </span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    const json = buildDashboardSnapshotJson(parsed, fullSummary, {
+                      hasCodeRefs: Boolean(codeRefs || snapshotMeta?.hasCodeRefs),
+                    });
+                    triggerDownload(json, getExportFileName(parsed.fileName, "json"), "application/json;charset=utf-8");
+                    setExportMenuOpen(false);
+                  }}
+                  className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <FileJson className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
+                  <span>
+                    <span className="block font-semibold text-slate-900 dark:text-slate-100">
+                      Snapshot dashboard (.json)
+                    </span>
+                    <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                      Réimportable à l&apos;identique ici
+                    </span>
+                  </span>
+                </button>
+
+                <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    triggerDownload(buildStaysCsv(filteredStays), getExportFileName(parsed.fileName, "stays-csv"));
+                    setExportMenuOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                  Synthèse séjours (.csv)
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    triggerDownload(buildIssuesCsv(fullSummary.issues), getExportFileName(parsed.fileName, "issues-csv"));
+                    setExportMenuOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  <Download className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                  Anomalies qualité (.csv)
+                </button>
+              </div>
+            )}
+          </div>
+
           <button
             type="button"
             onClick={handleReset}
