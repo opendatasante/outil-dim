@@ -1,8 +1,29 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { auditAndAnalyzeRhs, buildIssuesCsv, buildStaysCsv } from "./rhsAnalytics";
+import {
+  buildDashboardHtmlReport,
+  buildDashboardSnapshotJson,
+  escapeHtml,
+  getExportFileName,
+  parseDashboardSnapshotJson,
+  RHS_SNAPSHOT_SCHEMA,
+  RHS_SNAPSHOT_VERSION,
+} from "./rhsExport";
+import {
+  buildInteractiveDashboardHtmlReport,
+  safeJsonForScript,
+} from "./rhsInteractiveExport";
 import { countPresence, parseRhsContent, serializeSmrFixedLine } from "./rhsParser";
 import { generateSampleRhsFile } from "./rhsSample";
+import {
+  buildAggregatedSharePayload,
+  decodeShareHash,
+  encodeShareHash,
+  isShareHash,
+  RHS_SHARE_HASH_PREFIX,
+  sharePayloadToSummary,
+} from "./rhsShareLink";
 
 test("countPresence counts total and Mon-Fri days accurately", () => {
   assert.deepEqual(countPresence("1111111"), {
@@ -302,4 +323,286 @@ test("parseRhsContent parses official ATIH M0D (177+var) and M1D (190+var) forma
   assert.equal(r1.avqPhy, 10);
   assert.equal(r1.csarActs.length, 2);
   assert.equal(r1.ccamActs[0].code, "DEQP003");
+});
+
+test("escapeHtml escapes HTML-special characters and getExportFileName sanitizes slugs", () => {
+  assert.equal(
+    escapeHtml(`<script>alert("x" & 'y')</script>`),
+    "&lt;script&gt;alert(&quot;x&quot; &amp; &#39;y&#39;)&lt;/script&gt;",
+  );
+  assert.equal(escapeHtml(null), "");
+  assert.equal(getExportFileName("mon fichier/éà.rhs", "html"), "rapport_rhs_mon_fichier.html");
+  assert.equal(getExportFileName("test.txt", "html-anon"), "rapport_rhs_test_anonymise.html");
+  assert.equal(getExportFileName("test.txt", "json"), "snapshot_dashboard_test.json");
+  assert.equal(getExportFileName("test.txt", "stays-csv"), "synthese_sejours_test.csv");
+  assert.equal(getExportFileName("test.txt", "issues-csv"), "anomalies_rhs_test.csv");
+});
+
+test("buildDashboardSnapshotJson compacts rawLine and parseDashboardSnapshotJson round-trips cleanly", () => {
+  const sample = generateSampleRhsFile();
+  const parsed = parseRhsContent(sample.content, sample.fileName);
+  const summary = auditAndAnalyzeRhs(parsed);
+
+  const json = buildDashboardSnapshotJson(parsed, summary, {
+    hasCodeRefs: true,
+    exportedAt: "2026-12-29T10:00:00.000Z",
+  });
+  const outcome = parseDashboardSnapshotJson(json);
+  assert.equal(outcome.ok, true);
+  if (!outcome.ok) return;
+  assert.equal(outcome.snapshot.schema, RHS_SNAPSHOT_SCHEMA);
+  assert.equal(outcome.snapshot.version, RHS_SNAPSHOT_VERSION);
+  assert.equal(outcome.snapshot.hasCodeRefs, true);
+  assert.equal(outcome.snapshot.source.fileName, parsed.fileName);
+  assert.equal(outcome.snapshot.summary.totalStays, summary.totalStays);
+  assert.equal(outcome.snapshot.summary.stays[0].records[0].rawLine, "");
+
+  // BOM UTF-8 tolerated
+  assert.equal(parseDashboardSnapshotJson(`\uFEFF${json}`).ok, true);
+});
+
+test("parseDashboardSnapshotJson rejects invalid JSON, wrong schema/version, and incomplete payloads", () => {
+  assert.equal(parseDashboardSnapshotJson("{not valid").ok, false);
+  assert.equal(parseDashboardSnapshotJson("[]").ok, false);
+  assert.equal(parseDashboardSnapshotJson(JSON.stringify({ schema: "autre", version: 1 })).ok, false);
+  assert.equal(
+    parseDashboardSnapshotJson(JSON.stringify({ schema: RHS_SNAPSHOT_SCHEMA, version: 99 })).ok,
+    false,
+  );
+  assert.equal(
+    parseDashboardSnapshotJson(
+      JSON.stringify({
+        schema: RHS_SNAPSHOT_SCHEMA,
+        version: RHS_SNAPSHOT_VERSION,
+        source: { fileName: "x.rhs" },
+        summary: { totalStays: 0 },
+      }),
+    ).ok,
+    false,
+  );
+});
+
+test("buildDashboardHtmlReport includes CSP, escapes XSS, renders charts, and anonymizes IDs", () => {
+  const sample = generateSampleRhsFile();
+  const parsed = parseRhsContent(sample.content, `<img src=x onerror=alert(1)>.rhs`);
+  const summary = auditAndAnalyzeRhs(parsed);
+  summary.stays[0].numSejour = `<script>SEJ_XSS</script>`;
+  summary.stays[0].mmp = `<b>G811</b>`;
+
+  const html = buildDashboardHtmlReport(parsed, summary, {
+    anonymize: false,
+    exportedAt: "2026-12-29T10:00:00.000Z",
+  });
+  assert.ok(html.includes(`http-equiv="Content-Security-Policy"`));
+  assert.ok(html.includes(`default-src 'none'`));
+  assert.ok(html.includes(`<svg viewBox="0 0 120 120"`));
+  assert.equal(html.includes(`<script>SEJ_XSS</script>`), false);
+  assert.equal(html.includes(`<img src=x onerror=alert(1)>`), false);
+  assert.ok(html.includes(`&lt;script&gt;SEJ_XSS&lt;/script&gt;`));
+  assert.ok(html.includes(`&lt;b&gt;G811&lt;/b&gt;`));
+
+  const anonHtml = buildDashboardHtmlReport(parsed, summary, {
+    anonymize: true,
+    exportedAt: "2026-12-29T10:00:00.000Z",
+  });
+  assert.ok(anonHtml.includes("SEJ-0001"));
+  assert.equal(anonHtml.includes("SEJ_XSS"), false);
+  assert.ok(anonHtml.includes("Identifiants de séjour anonymisés"));
+});
+
+test("interactive HTML export safely embeds JSON, strips rawLine, and deeply anonymizes stay IDs", () => {
+  assert.equal(
+    safeJsonForScript({ s: `</script><img src=x>&\u2028\u2029` }).includes("</script>"),
+    false,
+  );
+  assert.equal(
+    getExportFileName("demo.rhs", "html-interactive"),
+    "rapport_rhs_demo_interactif.html",
+  );
+  assert.equal(
+    getExportFileName("demo.rhs", "html-interactive-anon"),
+    "rapport_rhs_demo_interactif_anonymise.html",
+  );
+
+  const sample = generateSampleRhsFile();
+  const parsed = parseRhsContent(sample.content, "demo.rhs");
+  const summary = auditAndAnalyzeRhs(parsed);
+  const origId = summary.stays[0].numSejour;
+  summary.stays[0].mmp = `</script><script>alert(1)</script>`;
+
+  const html = buildInteractiveDashboardHtmlReport(parsed, summary, {
+    anonymize: false,
+    exportedAt: "2026-12-29T10:00:00.000Z",
+  });
+  assert.ok(html.includes(`http-equiv="Content-Security-Policy"`));
+  assert.ok(html.includes(`default-src 'none'`));
+  assert.ok(html.includes(`<script id="rhs-data" type="application/json">`));
+  assert.equal(html.includes(`</script><script>alert(1)</script>`), false);
+  assert.ok(html.includes(`\\u003c/script\\u003e`));
+
+  // Ensure rawLine content was stripped
+  const match = html.match(/<script id="rhs-data" type="application\/json">([\s\S]*?)<\/script>/);
+  assert.ok(match);
+  const data = JSON.parse(match[1]);
+  assert.equal(data.summary.stays[0].records[0].rawLine, "");
+
+  // Ensure anonymize removes original stay ID everywhere (stays, records, issues)
+  const anonHtml = buildInteractiveDashboardHtmlReport(parsed, summary, {
+    anonymize: true,
+    exportedAt: "2026-12-29T10:00:00.000Z",
+  });
+  const anonMatch = anonHtml.match(/<script id="rhs-data" type="application\/json">([\s\S]*?)<\/script>/);
+  assert.ok(anonMatch);
+  assert.equal(anonMatch[1].includes(origId), false);
+  assert.ok(anonMatch[1].includes("SEJ-0001"));
+  assert.ok(anonHtml.includes("Identifiants anonymisés"));
+});
+
+test("share link excludes individual patient records and round-trips plain and AES-GCM encrypted hashes", async () => {
+  const sample = generateSampleRhsFile();
+  const parsed = parseRhsContent(sample.content, "SMR_Q1.rhs");
+  const summary = auditAndAnalyzeRhs(parsed);
+  const firstStayId = summary.stays[0].numSejour;
+
+  const payload = buildAggregatedSharePayload(parsed, summary, {
+    title: "SMR Q1 2026 — Synthèse",
+    exportedAt: "2026-12-29T12:00:00.000Z",
+  });
+  const payloadStr = JSON.stringify(payload);
+  assert.equal(payloadStr.includes(firstStayId), false);
+  assert.equal("stays" in payload.summary, false);
+  assert.equal("issues" in payload.summary, false);
+
+  // Plain compressed hash round-trip
+  const plainHash = await encodeShareHash(payload);
+  assert.equal(isShareHash(plainHash), true);
+  assert.ok(plainHash.startsWith(`${RHS_SHARE_HASH_PREFIX}v1.p.`));
+  const plainRes = await decodeShareHash(plainHash);
+  assert.equal(plainRes.kind, "ready");
+  if (plainRes.kind === "ready") {
+    assert.equal(plainRes.encrypted, false);
+    assert.equal(plainRes.payload.title, "SMR Q1 2026 — Synthèse");
+    assert.equal(plainRes.payload.summary.totalStays, summary.totalStays);
+    const restoredSummary = sharePayloadToSummary(plainRes.payload);
+    assert.equal(restoredSummary.stays.length, 0);
+    assert.equal(restoredSummary.totalPresenceDays, summary.totalPresenceDays);
+  }
+
+  // AES-256-GCM encrypted hash round-trip
+  const encHash = await encodeShareHash(payload, { password: "secret-dim-2026!" });
+  assert.ok(encHash.startsWith(`${RHS_SHARE_HASH_PREFIX}v1.e.`));
+  const needPwd = await decodeShareHash(encHash);
+  assert.equal(needPwd.kind, "needs_password");
+
+  const wrongPwd = await decodeShareHash(encHash, { password: "wrong-password" });
+  assert.equal(wrongPwd.kind, "error");
+
+  const okEnc = await decodeShareHash(encHash, { password: "secret-dim-2026!" });
+  assert.equal(okEnc.kind, "ready");
+  if (okEnc.kind === "ready") {
+    assert.equal(okEnc.encrypted, true);
+    assert.equal(okEnc.payload.summary.totalRhs, summary.totalRhs);
+  }
+
+  // Corrupted / unsupported hashes
+  assert.equal((await decodeShareHash("#autre=123")).kind, "none");
+  assert.equal((await decodeShareHash("#rhs=v9.p.abc")).kind, "error");
+  assert.equal((await decodeShareHash("#rhs=v1.p.invalid!chars")).kind, "error");
+});
+
+test("audit detects HDJ_WEEKEND, HTP_ZERO_VENUE, HC_JP_MISMATCH, GME_HETEROGENEOUS, and INTENSITY_OUT_OF_RANGE", () => {
+  const lines = [
+    // HTP samedi (HDJ_WEEKEND) + intensité hors grille (X)
+    serializeSmrFixedLine({
+      finess: "750100042", numSejour: "HDJ_STAY_999", numSemaine: "022026",
+      dateNaissanceIso: "1972-03-10", sexe: "2", dateEntreeIso: "2026-01-05", dateSortieIso: "2026-01-11",
+      typeHospCode: "2", presence: "1010010", avq: "111111", fppc: "Z501", mmp: "M545",
+      gme: "0840XA0", csarActs: [{ code: "01A0101", intervenant: "11", points: 10, count: 1 }],
+    }),
+    // HTP 0 venue (HTP_ZERO_VENUE)
+    serializeSmrFixedLine({
+      finess: "750100042", numSejour: "HDJ_ZERO", numSemaine: "022026",
+      dateNaissanceIso: "1970-01-01", sexe: "1", dateEntreeIso: "2026-01-05", dateSortieIso: "2026-01-11",
+      typeHospCode: "2", presence: "0000000", avq: "111111", fppc: "Z501", mmp: "M545",
+      gme: "0840JA0",
+    }),
+    // HC GME hétérogènes + écart JP vs nuitées (10 JP vs 13 nuitées) + AVQ amélioré
+    serializeSmrFixedLine({
+      finess: "750100042", numSejour: "HC_HETERO", numSemaine: "022026",
+      dateNaissanceIso: "1958-01-01", sexe: "1", dateEntreeIso: "2026-01-05", dateSortieIso: "2026-01-18",
+      typeHospCode: "1", presence: "1111100", avq: "443322", fppc: "Z501", mmp: "G811", ae: "I633",
+      das: ["I10"], gme: "0109TC2", csarActs: [{ code: "01A0101", intervenant: "11", points: 20, count: 3 }],
+    }),
+    serializeSmrFixedLine({
+      finess: "750100042", numSejour: "HC_HETERO", numSemaine: "032026",
+      dateNaissanceIso: "1958-01-01", sexe: "1", dateEntreeIso: "2026-01-05", dateSortieIso: "2026-01-18",
+      typeHospCode: "1", presence: "1111100", avq: "221111", fppc: "Z501", mmp: "G811", ae: "I633",
+      das: ["I10", "E119"], gme: "0109SB1", csarActs: [{ code: "01A0101", intervenant: "11", points: 15, count: 2 }],
+    }),
+    // HC intensité + lourdeur hors grille (0109ZZ1)
+    serializeSmrFixedLine({
+      finess: "750100042", numSejour: "HC_BADINT", numSemaine: "022026",
+      dateNaissanceIso: "1960-01-01", sexe: "2", dateEntreeIso: "2026-01-05", dateSortieIso: "2026-01-12",
+      typeHospCode: "1", presence: "1111111", avq: "222222", fppc: "Z501", mmp: "G811",
+      gme: "0109ZZ1", csarActs: [{ code: "01A0101", intervenant: "11", points: 12, count: 2 }],
+    }),
+  ];
+
+  const parsed = parseRhsContent(lines.join("\n"), "runesens_checks.txt");
+  const summary = auditAndAnalyzeRhs(parsed);
+  const ruleIds = new Set(summary.issues.map((i) => i.ruleId));
+
+  assert.ok(ruleIds.has("HDJ_WEEKEND"));
+  assert.ok(ruleIds.has("HTP_ZERO_VENUE"));
+  assert.ok(ruleIds.has("HC_JP_MISMATCH"));
+  assert.ok(ruleIds.has("GME_HETEROGENEOUS"));
+  assert.ok(ruleIds.has("INTENSITY_OUT_OF_RANGE"));
+
+  const heteroStay = summary.stays.find((s) => s.numSejour === "HC_HETERO");
+  assert.ok(heteroStay);
+  assert.equal(heteroStay.gmeHeterogeneous, true);
+  assert.equal(heteroStay.distinctGmeCount, 2);
+  assert.equal(heteroStay.jpMatchesNights, false);
+  assert.equal(heteroStay.gmeBreakdown?.length, 2);
+
+  // Analytics enrichies
+  assert.ok((summary.dms.overall.p25 ?? 0) <= summary.dms.overall.median);
+  assert.ok(summary.dms.overall.median <= (summary.dms.overall.p75 ?? Infinity));
+  assert.equal(summary.weekdayActivity?.length, 7);
+  assert.equal(summary.weekdayActivity?.[5].htpVenues, 1); // Samedi HTP
+  assert.equal(summary.avqBreakdown?.items.length, 6);
+  assert.equal(summary.avqBreakdown?.improved, 1); // HC_HETERO 18 -> 8
+  assert.ok((summary.diagTop?.mmp.length ?? 0) > 0);
+  assert.ok((summary.diagTop?.ae.length ?? 0) > 0);
+  assert.ok((summary.diagTop?.das.length ?? 0) > 0);
+  assert.equal(summary.heterogeneousGmeCount, 1);
+  assert.equal(summary.hdjWeekendRhsCount, 1);
+
+  // Share payload conserve les nouveaux agrégats sans aucune donnée patient
+  const sharePayload = buildAggregatedSharePayload(parsed, summary);
+  const jsonStr = JSON.stringify(sharePayload);
+  assert.equal(jsonStr.includes("HC_HETERO"), false);
+  assert.equal(jsonStr.includes("HDJ_STAY_999"), false);
+  assert.equal(jsonStr.includes("HC_BADINT"), false);
+  assert.equal(jsonStr.includes("HDJ_ZERO"), false);
+  assert.equal(sharePayload.summary.heterogeneousGmeCount, 1);
+  assert.equal(sharePayload.summary.avqBreakdown?.improved, 1);
+  assert.equal(sharePayload.summary.weekdayActivity?.length, 7);
+});
+
+test("sample dataset triggers new quality rules cleanly", () => {
+  const sample = generateSampleRhsFile();
+  const parsed = parseRhsContent(sample.content, sample.fileName);
+  const summary = auditAndAnalyzeRhs(parsed);
+  const ruleIds = new Set(summary.issues.map((i) => i.ruleId));
+
+  assert.ok(ruleIds.has("HDJ_WEEKEND"));
+  assert.ok(ruleIds.has("HTP_ZERO_VENUE"));
+  assert.ok(ruleIds.has("HC_JP_MISMATCH"));
+  assert.ok(ruleIds.has("GME_HETEROGENEOUS"));
+  assert.ok((summary.heterogeneousGmeCount ?? 0) >= 1);
+  assert.ok((summary.avqBreakdown?.improved ?? 0) > 0);
+  assert.ok((summary.diagTop?.mmp.length ?? 0) >= 5);
+  assert.ok((summary.intensityHcDistribution?.length ?? 0) >= 2);
+  assert.ok((summary.intensityHtpDistribution?.length ?? 0) >= 2);
 });

@@ -189,6 +189,22 @@ export function DimApp({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [modalOpen]);
 
+  // Ouvre automatiquement l'onglet Dashboard RHS lorsqu'un lien #rhs=... est chargé
+  useEffect(() => {
+    const checkHash = () => {
+      if (window.location.hash.startsWith("#rhs=")) {
+        setTab("dashboard");
+      }
+    };
+    checkHash();
+    const timer = window.setTimeout(checkHash, 0);
+    window.addEventListener("hashchange", checkHash);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("hashchange", checkHash);
+    };
+  }, [setTab]);
+
   const sendToCma = (code: string, role: "mmp" | "ae" | "das") => {
     if (role === "mmp") setCmaMmp(code);
     else if (role === "ae") setCmaAe(code);
