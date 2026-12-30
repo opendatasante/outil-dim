@@ -539,6 +539,11 @@ export function GmeHelperTab() {
                 <p className="mt-1.5 border-t border-slate-200/80 pt-1.5 text-[11px] leading-snug text-slate-500 dark:border-slate-700/80 dark:text-slate-400">
                   Score R / j = actes ÷ jours de présence lun–ven (déf. 5j/7 ; actes du week-end inclus au numérateur).
                 </p>
+                {currentGrRow.hcComment && (
+                  <p className="mt-1.5 rounded-lg border border-teal-200/80 bg-teal-50/70 px-2.5 py-1.5 text-[11px] leading-snug text-teal-900 dark:border-teal-800/70 dark:bg-teal-950/40 dark:text-teal-200">
+                    {currentGrRow.hcComment}
+                  </p>
+                )}
               </div>
 
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs dark:border-slate-700 dark:bg-slate-800/40">

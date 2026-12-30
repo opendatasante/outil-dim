@@ -30,6 +30,7 @@ import {
 } from "@/lib/csarPresets";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import { CsarPointsSimulator } from "./CsarPointsSimulator";
+import { CcamCatalogView } from "./CcamCatalogView";
 import type {
   CsarAct,
   CsarChapter,
@@ -39,7 +40,7 @@ import type {
   CsarModulateurRef,
 } from "@/lib/pmsiExtras";
 
-type SubTab = "csar" | "simulator" | "modulateurs";
+type SubTab = "csar" | "simulator" | "modulateurs" | "ccam";
 type ActTypeFilter = "" | "E" | "S" | "M" | "P";
 
 const TYPE_META: Record<string, { label: string; badge: string }> = {
@@ -265,6 +266,7 @@ export function CsarFgTab() {
               ["csar", "Catalogue & Transcodeur CSAR", ArrowRightLeft],
               ["simulator", "Simulateur de points", Calculator],
               ["modulateurs", "Modulateurs & Transcodage", SlidersHorizontal],
+              ["ccam", "CCAM 2026", BookOpen],
             ] as const
           ).map(([key, label, Icon]) => (
             <button
@@ -1218,6 +1220,9 @@ export function CsarFgTab() {
           </div>
         </div>
       )}
+
+      {/* Sub-tab 4: Référentiel CCAM 2026 */}
+      {sub === "ccam" && <CcamCatalogView />}
     </div>
   );
 }

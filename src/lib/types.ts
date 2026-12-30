@@ -41,6 +41,13 @@ export interface CimDetail {
   fr?: boolean;
   rubrics?: Record<string, RubricEntry[]>;
   children?: { code: string; displayCode: string; short: string; ssr: string; cma: boolean }[];
+  subdivisions?: {
+    range: string;
+    pos: number;
+    q4: string | null;
+    selectedKey: string | null;
+    entries: { key: string; label: string; isSelected: boolean }[];
+  }[];
 }
 
 export interface ChapterNode {

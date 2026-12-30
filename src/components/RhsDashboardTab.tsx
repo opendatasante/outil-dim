@@ -354,7 +354,11 @@ export function RhsDashboardTab() {
         });
         if (!resp.ok) return;
         const data = (await resp.json()) as RhsCodeRefMap & { gmtTarifs?: TarifsLookup };
-        setCodeRefs({ cim: data.cim || {}, cmaCcam: data.cmaCcam || {} });
+        setCodeRefs({
+          cim: data.cim || {},
+          cmaCcam: data.cmaCcam || {},
+          ccamLabels: data.ccamLabels || {},
+        });
         setTarifs(data.gmtTarifs || null);
       } catch {
         // Silently degrade to structural checks if dictionary API is unreachable
@@ -1768,6 +1772,7 @@ export function RhsDashboardTab() {
                       <StayRow
                         key={s.numSejour}
                         stay={s}
+                        codeRefs={codeRefs}
                         expanded={expandedStay === s.numSejour}
                         onToggle={() =>
                           setExpandedStay((prev) => (prev === s.numSejour ? null : s.numSejour))
@@ -1820,10 +1825,12 @@ export function RhsDashboardTab() {
 
 function StayRow({
   stay,
+  codeRefs,
   expanded,
   onToggle,
 }: {
   stay: RhsStay;
+  codeRefs: RhsCodeRefMap | null;
   expanded: boolean;
   onToggle: () => void;
 }) {
@@ -1939,6 +1946,45 @@ function StayRow({
                     <strong className="text-slate-800 dark:text-slate-200">DAS ({stay.das.length}) :</strong>{" "}
                     <span className="font-mono">{stay.das.join(", ")}</span>
                   </p>
+                )}
+
+                {stay.ccamCodes.length > 0 && (
+                  <div className="space-y-1 text-[11px] text-slate-600 dark:text-slate-400">
+                    <p className="font-semibold text-slate-800 dark:text-slate-200">
+                      Actes CCAM ({stay.ccamCodes.length}) :
+                    </p>
+                    <ul className="space-y-1">
+                      {stay.ccamCodes.map((code) => {
+                        const code7 = code.slice(0, 7).toUpperCase();
+                        const label2026 = codeRefs?.ccamLabels?.[code7];
+                        const isCma = Boolean(codeRefs?.cmaCcam?.[code7]);
+                        const isMissing = Boolean(codeRefs?.ccamLabels && !label2026);
+                        return (
+                          <li
+                            key={code}
+                            className="flex flex-wrap items-baseline gap-1.5 rounded-md border border-slate-200/80 bg-white/80 px-2 py-1 dark:border-slate-800 dark:bg-slate-900/80"
+                          >
+                            <span className="font-mono font-bold text-teal-700 dark:text-teal-300">
+                              {code}
+                            </span>
+                            {isCma && (
+                              <span className="rounded bg-rose-100 px-1 py-0.5 text-[9px] font-bold text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">
+                                CMA
+                              </span>
+                            )}
+                            {isMissing && (
+                              <span className="rounded bg-amber-100 px-1 py-0.5 text-[9px] font-semibold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
+                                Absent CCAM 2026
+                              </span>
+                            )}
+                            {label2026 && (
+                              <span className="text-slate-600 dark:text-slate-300">{label2026}</span>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
                 )}
               </div>
 
