@@ -258,14 +258,14 @@ const AVQ_ITEM_META: { key: AvqItemKey; label: string; group: "physique" | "cogn
   { key: "relation", label: "Relation", group: "cognitif" },
 ];
 
-const HC_INTENSITY_LABELS: Record<string, string> = {
+export const HC_INTENSITY_LABELS: Record<string, string> = {
   S: "S — Réadaptation standard",
   T: "T — Réadaptation intensive",
   U: "U — Sans réadaptation / très faible",
   P: "P — Pédiatrique",
 };
 
-const HTP_INTENSITY_LABELS: Record<string, string> = {
+export const HTP_INTENSITY_LABELS: Record<string, string> = {
   I: "I — Intensité faible / évaluation",
   J: "J — Intensité modérée",
   K: "K — Intensité soutenue",
@@ -309,7 +309,7 @@ function buildDistribution(
   return limit ? rows.slice(0, limit) : rows;
 }
 
-const CM_LABELS: Record<string, string> = {
+export const CM_LABELS: Record<string, string> = {
   "01": "Affections du système nerveux",
   "02": "Affections de l’œil",
   "03": "Affections des oreilles, du nez, de la gorge, de la bouche et des dents",

@@ -34,6 +34,12 @@ import {
   matchesIntensityFilter,
   matchesWeekdayFilter,
 } from "./rhsClinicalFilters";
+import {
+  buildTemporalModel,
+  extractTemporalBuckets,
+  getGranularityOptions,
+  isoWeekToDate,
+} from "./rhsTemporal";
 
 test("countPresence counts total and Mon-Fri days accurately", () => {
   assert.deepEqual(countPresence("1111111"), {
@@ -791,5 +797,151 @@ test("rhsClinicalFilters predicates match auditAndAnalyzeRhs summary counts", ()
   assert.ok(hab4.length > 0);
   assert.ok(hab4.every((s) => s.records.some((r) => r.avq.habillage === 4)));
 });
+
+test("rhsTemporal builds week/month/year buckets for active stays and computes deltas vs global baseline", () => {
+  // ISO week 2026-W01 Thursday is 2026-01-01
+  const thuW1 = isoWeekToDate("2026-W01", 3);
+  assert.ok(thuW1);
+  assert.equal(thuW1.toISOString().slice(0, 10), "2026-01-01");
+
+  const sample = generateSampleRhsFile();
+  const parsed = parseRhsContent(sample.content, sample.fileName);
+  const summary = auditAndAnalyzeRhs(parsed);
+
+  const weekBuckets = extractTemporalBuckets(summary.stays, "week");
+  const monthBuckets = extractTemporalBuckets(summary.stays, "month");
+  const yearBuckets = extractTemporalBuckets(summary.stays, "year");
+  assert.ok(weekBuckets.length >= 4);
+  assert.ok(monthBuckets.length >= 2);
+  assert.equal(yearBuckets.length, 1);
+
+  const opts = getGranularityOptions(summary.stays);
+  assert.equal(opts.find((o) => o.key === "week")?.count, weekBuckets.length);
+
+  // Sum of RHS across all week buckets must equal total valid RHS
+  const totalRhsFromBuckets = weekBuckets.reduce((acc, b) => acc + b.rhsCount, 0);
+  assert.equal(totalRhsFromBuckets, summary.totalRhs);
+
+  // Verify all 19 metrics (14 charts + 5 KPI stats) build cleanly and deltas match (value - baseline)
+  for (const metric of [
+    "conformity",
+    "dms",
+    "cm",
+    "gn",
+    "gl",
+    "gs",
+    "weekdayHc",
+    "weekdayHtp",
+    "avq",
+    "intensityHc",
+    "intensityHtp",
+    "topMmp",
+    "topAe",
+    "topDas",
+    "kpiStays",
+    "kpiDays",
+    "kpiQuality",
+    "kpiCsar",
+    "kpiValorisation",
+  ] as const) {
+    const model = buildTemporalModel(summary.stays, "week", metric);
+    assert.equal(model.buckets.length, weekBuckets.length);
+    assert.ok(model.series.length >= 1, `${metric} should have at least 1 series`);
+    for (const s of model.series) {
+      assert.equal(s.points.length, weekBuckets.length);
+      for (const p of s.points) {
+        const expectedDelta = Math.round((p.value - p.baseline) * 10) / 10;
+        assert.equal(p.delta, expectedDelta, `${metric}/${s.key}/${p.bucketKey}`);
+      }
+    }
+  }
+
+  // KPI strip consistency checks
+  const kDays = buildTemporalModel(summary.stays, "week", "kpiDays");
+  assert.equal(kDays.globalData.kind, "kpiDays");
+  if (kDays.globalData.kind === "kpiDays") {
+    const sumDays = kDays.globalData.current.items.reduce((a, it) => a + it.total, 0);
+    assert.equal(sumDays, summary.totalPresenceDays);
+  }
+
+  const kCsar = buildTemporalModel(summary.stays, "week", "kpiCsar");
+  assert.equal(kCsar.series[0]?.baseline, summary.avgCsarPointsPerMonFriDay);
+
+  if (summary.valorisation) {
+    const kVal = buildTemporalModel(summary.stays, "week", "kpiValorisation");
+    assert.equal(kVal.globalData.kind, "kpiValorisation");
+    if (kVal.globalData.kind === "kpiValorisation") {
+      const sumDaf = kVal.globalData.current.items.reduce((a, it) => a + it.total, 0);
+      // Rounding each bucket to nearest euro can drift by at most 1 € per bucket
+      assert.ok(Math.abs(sumDaf - summary.valorisation.totalDaf) <= weekBuckets.length);
+    }
+  }
+
+  // Conformity baseline matches summary quality distribution
+  const conf = buildTemporalModel(summary.stays, "week", "conformity");
+  const cleanSeries = conf.series.find((s) => s.key === "clean");
+  assert.ok(cleanSeries);
+  assert.equal(
+    cleanSeries.baseline,
+    Math.round((summary.quality.cleanStays / summary.totalStays) * 1000) / 10,
+  );
+  // Global slice total equals total stays
+  assert.equal(conf.globalData.kind, "conformity");
+  if (conf.globalData.kind === "conformity") {
+    assert.equal(conf.globalData.current.total, summary.totalStays);
+  }
+
+  // Weekday HC global entries/exits match summary.weekdayActivity totals
+  const wd = summary.weekdayActivity ?? [];
+  assert.equal(wd.length, 7);
+  const expectedHcEntries = wd.reduce((a, d) => a + d.hcEntries, 0);
+  const expectedHcExits = wd.reduce((a, d) => a + d.hcExits, 0);
+  const expectedHtpVenues = wd.reduce((a, d) => a + d.htpVenues, 0);
+
+  const wHc = buildTemporalModel(summary.stays, "week", "weekdayHc");
+  assert.equal(wHc.globalData.kind, "weekdayHc");
+  if (wHc.globalData.kind === "weekdayHc") {
+    assert.equal(wHc.globalData.current.hcEntriesTotal, expectedHcEntries);
+    assert.equal(wHc.globalData.current.hcExitsTotal, expectedHcExits);
+  }
+
+  const wHtp = buildTemporalModel(summary.stays, "week", "weekdayHtp");
+  assert.equal(wHtp.globalData.kind, "weekdayHtp");
+  if (wHtp.globalData.kind === "weekdayHtp") {
+    assert.equal(wHtp.globalData.current.htpVenuesTotal, expectedHtpVenues);
+  }
+
+  // Diagnosis ranking resolves optional CIM-10 labels via codeRefs
+  const mmpPlain = buildTemporalModel(summary.stays, "week", "topMmp");
+  assert.equal(mmpPlain.globalData.kind, "topMmp");
+  if (mmpPlain.globalData.kind === "topMmp") {
+    const firstCode = mmpPlain.globalData.current.rows[0]?.code;
+    assert.ok(firstCode);
+    const mmpWithRef = buildTemporalModel(summary.stays, "week", "topMmp", {
+      codeRefs: {
+        cim: {
+          [firstCode]: {
+            code: firstCode,
+            displayCode: "TEST.1",
+            short: "Libellé de test",
+            ssr: "OOO",
+            cm: "01",
+            cma: false,
+            secIntent: false,
+            usage: "",
+          },
+        },
+        cmaCcam: {},
+      },
+    });
+    assert.equal(mmpWithRef.globalData.kind, "topMmp");
+    if (mmpWithRef.globalData.kind === "topMmp") {
+      const matched = mmpWithRef.globalData.current.rows.find((r) => r.code === firstCode);
+      assert.equal(matched?.displayCode, "TEST.1");
+      assert.equal(matched?.short, "Libellé de test");
+    }
+  }
+});
+
 
 

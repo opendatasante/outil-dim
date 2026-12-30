@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { TrendingUp } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import type { TemporalMetricId } from "@/lib/rhsTemporal";
 import type {
   AvqItemDistribution,
   AvqItemKey,
@@ -30,7 +32,7 @@ const AVQ_LEGEND = [
   { score: 4, label: "4 · Dép. totale", dot: "bg-rose-600" },
 ] as const;
 
-function WeekdayHcChart({
+export function WeekdayHcChart({
   data,
   onSelect,
 }: {
@@ -157,7 +159,7 @@ function WeekdayHcChart({
   );
 }
 
-function WeekdayHtpChart({
+export function WeekdayHtpChart({
   data,
   onSelect,
 }: {
@@ -258,7 +260,7 @@ function WeekdayHtpChart({
   );
 }
 
-function AvqStackedRow({
+export function AvqStackedRow({
   item,
   onSelectScore,
 }: {
@@ -325,77 +327,89 @@ function AvqStackedRow({
   );
 }
 
-function DiagRankCard({
+export function DiagRankCard({
   title,
   subtitle,
   rows,
   barClassName,
   onSelectCode,
+  headerAction,
+  embedded = false,
 }: {
   title: string;
   subtitle: string;
   rows: DiagRankRow[];
   barClassName: string;
   onSelectCode?: (code: string) => void;
+  headerAction?: ReactNode;
+  embedded?: boolean;
 }) {
   const maxRhs = Math.max(1, ...rows.map((r) => r.rhsCount));
 
+  const body =
+    rows.length === 0 ? (
+      <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+        Aucun code renseigné.
+      </p>
+    ) : (
+      <div className={embedded ? "space-y-2" : "space-y-2.5"}>
+        {rows.map((row) => {
+          const widthPct = (row.rhsCount / maxRhs) * 100;
+          const inner = (
+            <div className="space-y-1">
+              <div className="flex items-baseline justify-between gap-2 text-xs">
+                <div className="min-w-0 truncate">
+                  <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                    {row.displayCode}
+                  </span>
+                  {row.short && (
+                    <span className="ml-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                      {row.short}
+                    </span>
+                  )}
+                </div>
+                <span className="shrink-0 font-mono text-[11px] text-slate-600 tabular-nums dark:text-slate-300">
+                  <strong className="text-slate-900 dark:text-slate-100">{row.stayCount}</strong> séj. · {row.rhsCount} RHS ({row.pctRhs.toLocaleString("fr-FR")}%)
+                </span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                <div
+                  className={`h-full rounded-full ${barClassName}`}
+                  style={{ width: `${Math.max(4, widthPct)}%` }}
+                />
+              </div>
+            </div>
+          );
+
+          if (!onSelectCode) return <div key={row.code}>{inner}</div>;
+          return (
+            <button
+              key={row.code}
+              type="button"
+              onClick={() => onSelectCode(row.code)}
+              className="block w-full rounded-lg px-1.5 py-1 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/60"
+              title={`Filtrer les séjours contenant ${row.displayCode}`}
+            >
+              {inner}
+            </button>
+          );
+        })}
+      </div>
+    );
+
+  if (embedded) return body;
+
   return (
     <div className="flex flex-col rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-      <div className="mb-3">
-        <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</h4>
-        <p className="text-[11px] text-slate-500 dark:text-slate-400">{subtitle}</p>
+      <div className="mb-3 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</h4>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">{subtitle}</p>
+        </div>
+        {headerAction && <div className="shrink-0">{headerAction}</div>}
       </div>
 
-      {rows.length === 0 ? (
-        <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
-          Aucun code renseigné.
-        </p>
-      ) : (
-        <div className="space-y-2.5">
-          {rows.map((row) => {
-            const widthPct = (row.rhsCount / maxRhs) * 100;
-            const inner = (
-              <div className="space-y-1">
-                <div className="flex items-baseline justify-between gap-2 text-xs">
-                  <div className="min-w-0 truncate">
-                    <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
-                      {row.displayCode}
-                    </span>
-                    {row.short && (
-                      <span className="ml-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-                        {row.short}
-                      </span>
-                    )}
-                  </div>
-                  <span className="shrink-0 font-mono text-[11px] text-slate-600 tabular-nums dark:text-slate-300">
-                    <strong className="text-slate-900 dark:text-slate-100">{row.stayCount}</strong> séj. · {row.rhsCount} RHS ({row.pctRhs.toLocaleString("fr-FR")}%)
-                  </span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                  <div
-                    className={`h-full rounded-full ${barClassName}`}
-                    style={{ width: `${Math.max(4, widthPct)}%` }}
-                  />
-                </div>
-              </div>
-            );
-
-            if (!onSelectCode) return <div key={row.code}>{inner}</div>;
-            return (
-              <button
-                key={row.code}
-                type="button"
-                onClick={() => onSelectCode(row.code)}
-                className="block w-full rounded-lg px-1.5 py-1 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/60"
-                title={`Filtrer les séjours contenant ${row.displayCode}`}
-              >
-                {inner}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      {body}
     </div>
   );
 }
@@ -409,6 +423,7 @@ export function RhsClinicalAnalysisView({
   onFilterAvqItem,
   onFilterAvqDelta,
   onFilterWeekday,
+  onOpenTemporal,
 }: {
   summary: RhsDashboardSummary;
   isShareView: boolean;
@@ -418,6 +433,7 @@ export function RhsClinicalAnalysisView({
   onFilterAvqItem?: (filter: AvqItemFilter) => void;
   onFilterAvqDelta?: (filter: Exclude<AvqDeltaFilter, "">) => void;
   onFilterWeekday?: (filter: WeekdayFilter) => void;
+  onOpenTemporal?: (metric: TemporalMetricId) => void;
 }) {
   const weekday = summary.weekdayActivity || [];
   const avq = summary.avqBreakdown;
@@ -551,15 +567,28 @@ export function RhsClinicalAnalysisView({
       {weekday.length === 7 && (
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <div className="mb-3">
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Entrées &amp; sorties HC par jour de la semaine
-              </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {isShareView
-                  ? "Répartition des dates d'entrée et de sortie (lundi–dimanche)"
-                  : "Cliquer sur une barre pour filtrer les séjours"}
-              </p>
+            <div className="mb-3 flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Entrées &amp; sorties HC par jour de la semaine
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {isShareView
+                    ? "Répartition des dates d'entrée et de sortie (lundi–dimanche)"
+                    : "Cliquer sur une barre pour filtrer les séjours"}
+                </p>
+              </div>
+              {!isShareView && onOpenTemporal && (
+                <button
+                  type="button"
+                  onClick={() => onOpenTemporal("weekdayHc")}
+                  title="Explorer l'évolution temporelle des entrées/sorties HC"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-700 dark:hover:text-teal-300"
+                >
+                  <TrendingUp className="h-3 w-3" />
+                  Évolution
+                </button>
+              )}
             </div>
             <WeekdayHcChart
               data={weekday}
@@ -568,15 +597,28 @@ export function RhsClinicalAnalysisView({
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <div className="mb-3">
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Venues HTP / HDJ par jour de la semaine
-              </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {isShareView
-                  ? "Contrôle visuel des ouvertures anormales le samedi ou dimanche"
-                  : "Cliquer sur un jour (ex. sam./dim.) pour filtrer les séjours"}
-              </p>
+            <div className="mb-3 flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Venues HTP / HDJ par jour de la semaine
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {isShareView
+                    ? "Contrôle visuel des ouvertures anormales le samedi ou dimanche"
+                    : "Cliquer sur un jour (ex. sam./dim.) pour filtrer les séjours"}
+                </p>
+              </div>
+              {!isShareView && onOpenTemporal && (
+                <button
+                  type="button"
+                  onClick={() => onOpenTemporal("weekdayHtp")}
+                  title="Explorer l'évolution temporelle des venues HTP"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-700 dark:hover:text-teal-300"
+                >
+                  <TrendingUp className="h-3 w-3" />
+                  Évolution
+                </button>
+              )}
             </div>
             <WeekdayHtpChart
               data={weekday}
@@ -605,6 +647,17 @@ export function RhsClinicalAnalysisView({
                   {l.label}
                 </span>
               ))}
+              {!isShareView && onOpenTemporal && (
+                <button
+                  type="button"
+                  onClick={() => onOpenTemporal("avq")}
+                  title="Explorer l'évolution temporelle de la dépendance AVQ"
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-700 dark:hover:text-teal-300"
+                >
+                  <TrendingUp className="h-3 w-3" />
+                  Évolution
+                </button>
+              )}
             </div>
           </div>
 
@@ -738,9 +791,22 @@ export function RhsClinicalAnalysisView({
                 </p>
               )}
             </div>
-            <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-              {summary.hcStays} séj.
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                {summary.hcStays} séj.
+              </span>
+              {!isShareView && onOpenTemporal && (
+                <button
+                  type="button"
+                  onClick={() => onOpenTemporal("intensityHc")}
+                  title="Explorer l'évolution temporelle de l'intensité HC"
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-700 dark:hover:text-teal-300"
+                >
+                  <TrendingUp className="h-3 w-3" />
+                  Évolution
+                </button>
+              )}
+            </div>
           </div>
           <DistributionBarList
             rows={hcInt}
@@ -767,9 +833,22 @@ export function RhsClinicalAnalysisView({
                 </p>
               )}
             </div>
-            <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-              {summary.htpStays} séj.
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                {summary.htpStays} séj.
+              </span>
+              {!isShareView && onOpenTemporal && (
+                <button
+                  type="button"
+                  onClick={() => onOpenTemporal("intensityHtp")}
+                  title="Explorer l'évolution temporelle de l'intensité HTP"
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-700 dark:hover:text-teal-300"
+                >
+                  <TrendingUp className="h-3 w-3" />
+                  Évolution
+                </button>
+              )}
+            </div>
           </div>
           <DistributionBarList
             rows={htpInt}
@@ -794,6 +873,19 @@ export function RhsClinicalAnalysisView({
             rows={diagTop.mmp}
             barClassName="bg-teal-600 dark:bg-teal-500"
             onSelectCode={!isShareView ? onFilterCode : undefined}
+            headerAction={
+              !isShareView && onOpenTemporal ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenTemporal("topMmp")}
+                  title="Explorer l'évolution temporelle du Top MMP"
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-700 dark:hover:text-teal-300"
+                >
+                  <TrendingUp className="h-3 w-3" />
+                  Évolution
+                </button>
+              ) : undefined
+            }
           />
           <DiagRankCard
             title="Top AE"
@@ -801,6 +893,19 @@ export function RhsClinicalAnalysisView({
             rows={diagTop.ae}
             barClassName="bg-slate-700 dark:bg-slate-400"
             onSelectCode={!isShareView ? onFilterCode : undefined}
+            headerAction={
+              !isShareView && onOpenTemporal ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenTemporal("topAe")}
+                  title="Explorer l'évolution temporelle du Top AE"
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-700 dark:hover:text-teal-300"
+                >
+                  <TrendingUp className="h-3 w-3" />
+                  Évolution
+                </button>
+              ) : undefined
+            }
           />
           <DiagRankCard
             title="Top DAS"
@@ -808,6 +913,19 @@ export function RhsClinicalAnalysisView({
             rows={diagTop.das}
             barClassName="bg-sky-600 dark:bg-sky-400"
             onSelectCode={!isShareView ? onFilterCode : undefined}
+            headerAction={
+              !isShareView && onOpenTemporal ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenTemporal("topDas")}
+                  title="Explorer l'évolution temporelle du Top DAS"
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-700 dark:hover:text-teal-300"
+                >
+                  <TrendingUp className="h-3 w-3" />
+                  Évolution
+                </button>
+              ) : undefined
+            }
           />
         </div>
       )}
