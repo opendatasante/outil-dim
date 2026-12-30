@@ -24,6 +24,8 @@ import {
   RHS_SHARE_HASH_PREFIX,
   sharePayloadToSummary,
 } from "./rhsShareLink";
+import { matchCimSubdivisions } from "./cimSubdivisions";
+import { getCimSubdivisions, getOfficialGmeMeta, searchCcam2026 } from "./pmsiExtras";
 
 test("countPresence counts total and Mon-Fri days accurately", () => {
   assert.deepEqual(countPresence("1111111"), {
@@ -606,3 +608,102 @@ test("sample dataset triggers new quality rules cleanly", () => {
   assert.ok((summary.intensityHcDistribution?.length ?? 0) >= 2);
   assert.ok((summary.intensityHtpDistribution?.length ?? 0) >= 2);
 });
+
+test("matchCimSubdivisions matches E119, F10, F10240 (longest key), S7200, and returns empty for A00", () => {
+  const rules = getCimSubdivisions();
+  assert.equal(rules.length, 63);
+
+  const e119 = matchCimSubdivisions("E11.9", rules);
+  assert.equal(e119.length, 2);
+  assert.equal(e119[0].pos, 4);
+  assert.equal(e119[0].selectedKey, "9");
+  assert.equal(e119[1].pos, 5);
+  assert.equal(e119[1].selectedKey, null);
+
+  const f10 = matchCimSubdivisions("F10", rules);
+  assert.equal(f10.length, 1);
+  assert.equal(f10[0].pos, 4);
+  assert.equal(f10[0].q4, null);
+
+  const f10240 = matchCimSubdivisions("F10240", rules);
+  assert.equal(f10240.length, 2);
+  assert.equal(f10240[0].pos, 4);
+  assert.equal(f10240[0].selectedKey, "2");
+  assert.equal(f10240[1].pos, 5);
+  assert.equal(f10240[1].q4, "2");
+  assert.equal(f10240[1].selectedKey, "40");
+
+  const s7200 = matchCimSubdivisions("S7200", rules);
+  assert.ok(s7200.length >= 1);
+
+  assert.deepEqual(matchCimSubdivisions("A00", rules), []);
+});
+
+test("searchCcam2026 finds DEQP003, phase variants when enabled, and 21 CMA acts", () => {
+  const base = searchCcam2026({ q: "DEQP003", includePhases: false });
+  assert.equal(base.baseCount, 8380);
+  assert.equal(base.phaseCount, 508);
+  assert.equal(base.cmaCount, 21);
+  assert.equal(base.results[0]?.code, "DEQP003");
+  assert.match(base.results[0]?.label || "", /Électrocardiographie/i);
+
+  const withoutPhases = searchCcam2026({ q: "AHQP002", includePhases: false });
+  assert.equal(withoutPhases.results.some((r) => r.phase), false);
+
+  const withPhases = searchCcam2026({ q: "AHQP002", includePhases: true });
+  assert.ok(withPhases.results.some((r) => r.code === "AHQP002-P0"));
+  assert.ok(withPhases.results.some((r) => r.code === "AHQP002-P1"));
+
+  const cmaOnly = searchCcam2026({ cmaOnly: true, includePhases: false, limit: 50 });
+  assert.equal(cmaOnly.total, 21);
+  assert.ok(cmaOnly.results.every((r) => r.isCma));
+});
+
+test("getOfficialGmeMeta exposes CM 27 and HC threshold comments", () => {
+  const meta = getOfficialGmeMeta();
+  assert.equal(meta.cm["27"], "Post-transplantation d'organe");
+  assert.match(meta.cm["16"], /tumeurs malignes de siège imprécis ou diffus/i);
+  assert.equal(Object.keys(meta.hcCommentsByGn).length, 58);
+  assert.match(meta.hcCommentsByGn["0106"], /1_aff_cereb_et_autres/);
+});
+
+test("auditAndAnalyzeRhs uses official SMR 2026 CM labels and flags CCAM_UNKNOWN", () => {
+  const lines = [
+    serializeSmrFixedLine({
+      finess: "750100042",
+      numSejour: "CM27_STAY",
+      numSemaine: "022026",
+      dateNaissanceIso: "1970-01-01",
+      sexe: "1",
+      dateEntreeIso: "2026-01-05",
+      dateSortieIso: "2026-01-12",
+      typeHospCode: "1",
+      presence: "1111111",
+      avq: "111111",
+      fppc: "Z501",
+      mmp: "Z940",
+      gme: "2702UA1",
+      csarActs: [{ code: "01A0101", intervenant: "11", points: 10, count: 1 }],
+      ccamActs: [{ code: "DEQP003" }, { code: "ZZZZ999" }],
+    }),
+  ];
+  const parsed = parseRhsContent(lines.join("\n"), "cm27_ccam.txt");
+  const summary = auditAndAnalyzeRhs(parsed, {
+    codeRefs: {
+      cim: {},
+      cmaCcam: {},
+      ccamLabels: {
+        DEQP003: "Électrocardiographie sur au moins 12 dérivations",
+      },
+    },
+  });
+
+  const cm27 = summary.cmDistribution.find((c) => c.key === "27");
+  assert.ok(cm27);
+  assert.equal(cm27.label, "CM 27 · Post-transplantation d'organe");
+
+  const ccamIssues = summary.issues.filter((i) => i.ruleId === "CCAM_UNKNOWN");
+  assert.equal(ccamIssues.length, 1);
+  assert.equal(ccamIssues[0].code, "ZZZZ999");
+});
+

@@ -178,6 +178,12 @@ const RULE_META: Record<
     severity: "critique",
     description: "5e caractère hors S/T/U/P (HC) ou I/J/K/L/H (HTP), ou 6e caractère lourdeur hors A/B/C en HC.",
   },
+  CCAM_UNKNOWN: {
+    label: "Acte CCAM inconnu du référentiel 2026",
+    category: "CIM-10 / Profil",
+    severity: "alerte",
+    description: "Code acte CCAM absent du référentiel officiel CCAM descriptive 2026 (8 888 actes).",
+  },
 };
 
 function percentileSorted(sorted: number[], p: number): number {
@@ -304,30 +310,22 @@ function buildDistribution(
 }
 
 const CM_LABELS: Record<string, string> = {
-  "01": "Système nerveux",
-  "02": "Ophtalmologie",
-  "03": "ORL / Stomatologie",
-  "04": "Appareil respiratoire",
-  "05": "Appareil circulatoire",
-  "06": "Appareil digestif",
-  "07": "Système hépatobiliaire",
-  "08": "Ostéo-articulaire",
-  "09": "Peau / Tissus mous",
-  "10": "Endocrino / Nutrition",
-  "11": "Rein / Voies urinaires",
-  "12": "Appareil génital masc.",
-  "13": "Appareil génital fém.",
-  "14": "Grossesse / Accouch.",
-  "15": "Périnatalité",
-  "16": "Sang / Organes héma.",
-  "17": "Affections myéloprolif.",
-  "18": "Maladies infectieuses",
-  "19": "Troubles mentaux",
-  "20": "Addictions",
-  "21": "Intoxications / Trauma.",
-  "22": "Brûlures",
-  "23": "Soins palliatifs / Autres",
-  "90": "Erreurs de groupage",
+  "01": "Affections du système nerveux",
+  "02": "Affections de l’œil",
+  "03": "Affections des oreilles, du nez, de la gorge, de la bouche et des dents",
+  "04": "Affections de l'appareil respiratoire",
+  "05": "Affections de l'appareil circulatoire",
+  "06": "Affections des organes digestifs",
+  "08": "Affections et traumatismes du système ostéoarticulaire",
+  "09": "Affections de la peau, des tissus sous-cutanés et des seins",
+  "10": "Affections endocriniennes, métaboliques et nutritionnelles",
+  "11": "Affections de l’appareil génito-urinaire",
+  "16": "Affections du sang, des organes hématopoïétiques, du système immunitaire et tumeurs malignes de siège imprécis ou diffus",
+  "18": "Certaines maladies infectieuses, virales ou parasitaires",
+  "19": "Troubles mentaux et du comportement",
+  "23": "Autres motifs de recours aux services de santé",
+  "27": "Post-transplantation d'organe",
+  "90": "Erreurs et recueils inclassables",
 };
 
 /**
@@ -871,6 +869,24 @@ export function auditAndAnalyzeRhs(
             message: `Séjour niveau 1 avec code(s) classé(s) CMA : ${hits.join(", ")}.`,
             recommendation: "Testez ces codes dans CIM-10 → Vérificateur CMA pour confirmer l'absence d'exclusion.",
           });
+        }
+      }
+
+      // Contrôle référentiel officiel CCAM 2026
+      if (codeRefs.ccamLabels && ccamSet.size > 0) {
+        const checked7 = new Set<string>();
+        for (const c of ccamSet) {
+          const code7 = c.slice(0, 7).toUpperCase();
+          if (!code7 || checked7.has(code7)) continue;
+          checked7.add(code7);
+          if (!codeRefs.ccamLabels[code7]) {
+            pushIssue(stayIssues, "CCAM_UNKNOWN", {
+              numSejour,
+              code: code7,
+              message: `Code CCAM ${code7} absent du référentiel CCAM 2026.`,
+              recommendation: "Vérifiez la saisie de l'acte dans CSAR(R) → CCAM 2026 (code radié ou faute de frappe).",
+            });
+          }
         }
       }
     }

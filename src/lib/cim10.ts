@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { ChapterNode, CimDetail, CimSearchRow, CimStats } from "./types";
+import { matchCimSubdivisions } from "./cimSubdivisions";
 import { normCode, normSearch } from "./normalize";
+import { getCimSubdivisions } from "./pmsiExtras";
 
 export { normCode, normSearch };
 
@@ -150,7 +152,12 @@ export function getCodeDetail(rawCode: string): CimDetail | null {
       });
     }
   }
-  return { ...detail, children: children.slice(0, 60) };
+  const subdivisions = matchCimSubdivisions(code, getCimSubdivisions());
+  return {
+    ...detail,
+    children: children.slice(0, 60),
+    ...(subdivisions.length > 0 ? { subdivisions } : {}),
+  };
 }
 
 /**

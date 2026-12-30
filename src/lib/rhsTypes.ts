@@ -174,6 +174,7 @@ export interface CimCodeRef {
 export interface RhsCodeRefMap {
   cim: Record<string, CimCodeRef>;
   cmaCcam: Record<string, string>; // code7 -> label
+  ccamLabels?: Record<string, string>; // code7 -> libellé officiel CCAM 2026
 }
 
 export interface DmsStats {
