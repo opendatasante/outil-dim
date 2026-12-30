@@ -1002,6 +1002,7 @@ export function auditAndAnalyzeRhs(
   const grMap = new Map<string, { count: number; days: number; dmsList: number[]; label?: string }>();
   const glMap = new Map<string, { count: number; days: number; dmsList: number[]; label?: string }>();
   const gsMap = new Map<string, { count: number; days: number; dmsList: number[]; label?: string }>();
+  const gmeMap = new Map<string, { count: number; days: number; dmsList: number[]; label?: string }>();
 
   const bump = (
     m: Map<string, { count: number; days: number; dmsList: number[]; label?: string }>,
@@ -1030,6 +1031,7 @@ export function auditAndAnalyzeRhs(
         s.gs === "0" ? "Niv. 0 (HTP / sans sev.)" : `Sévérité ${s.gs}`,
       );
     }
+    if (s.gme) bump(gmeMap, s.gme, s, s.gme);
   }
 
   // Démographie & AVQ
@@ -1293,6 +1295,7 @@ export function auditAndAnalyzeRhs(
     grDistribution: buildDistribution(grMap, stays.length, 12),
     glDistribution: buildDistribution(glMap, stays.length),
     gsDistribution: buildDistribution(gsMap, stays.length),
+    gmeDistribution: buildDistribution(gmeMap, stays.length, 15),
     weeklyActivity,
     hasGmeData: stays.some((s) => Boolean(s.gme)),
     hasGmtData: stays.some((s) => Boolean(s.gmt)),

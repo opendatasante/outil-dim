@@ -656,6 +656,7 @@ export function RhsTemporalModal({
                   activeSlice.current.summaryText}
                 {(activeSlice.kind === "cm" ||
                   activeSlice.kind === "gn" ||
+                  activeSlice.kind === "gme" ||
                   activeSlice.kind === "gl" ||
                   activeSlice.kind === "gs" ||
                   activeSlice.kind === "intensityHc" ||
@@ -713,6 +714,7 @@ export function RhsTemporalModal({
 
             {(activeSlice.kind === "cm" ||
               activeSlice.kind === "gn" ||
+              activeSlice.kind === "gme" ||
               activeSlice.kind === "gl" ||
               activeSlice.kind === "gs" ||
               activeSlice.kind === "intensityHc" ||
@@ -721,6 +723,7 @@ export function RhsTemporalModal({
                 rows={activeSlice.current.rows}
                 showDms={
                   activeSlice.kind === "gn" ||
+                  activeSlice.kind === "gme" ||
                   activeSlice.kind === "intensityHc" ||
                   activeSlice.kind === "intensityHtp"
                 }

@@ -209,6 +209,7 @@ export function RhsDashboardTab() {
   const [hospFilter, setHospFilter] = useState<"ALL" | "HC" | "HTP">("ALL");
   const [cmFilter, setCmFilter] = useState("");
   const [gnFilter, setGnFilter] = useState("");
+  const [gmeFilter, setGmeFilter] = useState("");
   const [severityFilter, setSeverityFilter] = useState<"ALL" | IssueSeverity | "ok">("ALL");
   const [ruleFilter, setRuleFilter] = useState("");
   const [csarRateFilter, setCsarRateFilter] = useState<"ALL" | "ZERO" | "LT1" | "MID" | "HIGH">("ALL");
@@ -563,6 +564,7 @@ export function RhsDashboardTab() {
       if (hospFilter !== "ALL" && s.typeHosp !== hospFilter) return false;
       if (cmFilter && s.cm !== cmFilter) return false;
       if (gnFilter && s.gn !== gnFilter) return false;
+      if (gmeFilter && s.gme !== gmeFilter) return false;
       if (severityFilter !== "ALL" && s.worstSeverity !== severityFilter) return false;
       if (ruleFilter && !s.issues.some((i) => i.ruleId === ruleFilter)) return false;
       if (csarRateFilter !== "ALL") {
@@ -601,6 +603,7 @@ export function RhsDashboardTab() {
     hospFilter,
     cmFilter,
     gnFilter,
+    gmeFilter,
     severityFilter,
     ruleFilter,
     csarRateFilter,
@@ -633,6 +636,7 @@ export function RhsDashboardTab() {
     hospFilter !== "ALL" ||
       cmFilter ||
       gnFilter ||
+      gmeFilter ||
       severityFilter !== "ALL" ||
       ruleFilter ||
       csarRateFilter !== "ALL" ||
@@ -647,6 +651,7 @@ export function RhsDashboardTab() {
     setHospFilter("ALL");
     setCmFilter("");
     setGnFilter("");
+    setGmeFilter("");
     setSeverityFilter("ALL");
     setRuleFilter("");
     setCsarRateFilter("ALL");
@@ -1521,6 +1526,54 @@ export function RhsDashboardTab() {
               />
             </div>
           </div>
+
+          {fullSummary.hasGmeData && (fullSummary.gmeDistribution?.length || 0) > 0 && (
+            <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Top Groupes Médico-Économiques (GME)
+                  </h3>
+                  <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                    {fullSummary.gmeDistribution!.length} GME distinct(s)
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {!shareMeta && (
+                    <span className="hidden text-[11px] text-slate-500 dark:text-slate-400 sm:inline">
+                      Cliquer pour filtrer
+                    </span>
+                  )}
+                  {!shareMeta && fullSummary.stays.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setTemporalMetric("gme")}
+                      title="Explorer l'évolution temporelle des GME"
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-700 dark:hover:text-teal-300"
+                    >
+                      <TrendingUp className="h-3 w-3" />
+                      Évolution
+                    </button>
+                  )}
+                </div>
+              </div>
+              <DistributionBarList
+                rows={fullSummary.gmeDistribution!.slice(0, 10)}
+                activeKey={gmeFilter}
+                showDms
+                barClassName="bg-teal-600 dark:bg-teal-500"
+                onSelect={
+                  shareMeta
+                    ? undefined
+                    : (key) => {
+                        setGmeFilter(key);
+                        setPage(1);
+                        if (key) setSubView("stays");
+                      }
+                }
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -1757,6 +1810,23 @@ export function RhsDashboardTab() {
               <option value="MID">1 – 1,5 actes / j</option>
               <option value="HIGH">&gt; 1,5 actes / j</option>
             </select>
+
+            {gmeFilter && (
+              <span className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+                GME : <span className="font-mono">{gmeFilter}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGmeFilter("");
+                    setPage(1);
+                  }}
+                  aria-label={`Retirer le filtre GME ${gmeFilter}`}
+                  className="ml-0.5 rounded-xs p-0.5 text-teal-700 hover:bg-teal-100 hover:text-teal-900 dark:text-teal-300 dark:hover:bg-teal-900/70"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            )}
 
             {ruleFilter && (
               <span className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">

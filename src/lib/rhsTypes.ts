@@ -296,6 +296,7 @@ export interface RhsDashboardSummary {
   grDistribution: DistributionRow[];
   glDistribution: DistributionRow[];
   gsDistribution: DistributionRow[];
+  gmeDistribution?: DistributionRow[];
   weeklyActivity: WeeklyActivityPoint[];
   hasGmeData: boolean;
   hasGmtData: boolean;

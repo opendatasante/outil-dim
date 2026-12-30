@@ -24,6 +24,7 @@ export type TemporalMetricId =
   | "dms"
   | "cm"
   | "gn"
+  | "gme"
   | "gl"
   | "gs"
   | "weekdayHc"
@@ -145,6 +146,7 @@ export type TemporalSliceData =
   | { kind: "dms"; current: TemporalDmsData; global: TemporalDmsData }
   | { kind: "cm"; current: TemporalDistributionData; global: TemporalDistributionData }
   | { kind: "gn"; current: TemporalDistributionData; global: TemporalDistributionData }
+  | { kind: "gme"; current: TemporalDistributionData; global: TemporalDistributionData }
   | { kind: "gl"; current: TemporalDistributionData; global: TemporalDistributionData }
   | { kind: "gs"; current: TemporalDistributionData; global: TemporalDistributionData }
   | { kind: "weekdayHc"; current: TemporalWeekdayData; global: TemporalWeekdayData }
@@ -196,6 +198,13 @@ export const TEMPORAL_METRIC_META: Record<TemporalMetricId, TemporalMetricMeta> 
     id: "gn",
     title: "Top Groupes Nosologiques (GN)",
     subtitle: "Part des séjours actifs par GN (top 4 global) vs moyenne globale",
+    unit: "pts",
+    basis: "stay",
+  },
+  gme: {
+    id: "gme",
+    title: "Top Groupes Médico-Économiques (GME)",
+    subtitle: "Part des séjours actifs par GME (top 4 global) vs moyenne globale",
     unit: "pts",
     basis: "stay",
   },
@@ -633,6 +642,19 @@ function computeGnDist(stays: RhsStay[], orderedKeys?: string[]): TemporalDistri
     cur.count += 1;
     if (s.calendarDays > 0) cur.dmsList.push(s.calendarDays);
     map.set(s.gn, cur);
+  }
+  const rows = buildRowsFromCounts(map, stays.length, orderedKeys);
+  return { rows: rows.slice(0, 8), total: stays.length };
+}
+
+function computeGmeDist(stays: RhsStay[], orderedKeys?: string[]): TemporalDistributionData {
+  const map = new Map<string, { count: number; dmsList: number[]; label: string }>();
+  for (const s of stays) {
+    if (!s.gme) continue;
+    const cur = map.get(s.gme) || { count: 0, dmsList: [], label: s.gme };
+    cur.count += 1;
+    if (s.calendarDays > 0) cur.dmsList.push(s.calendarDays);
+    map.set(s.gme, cur);
   }
   const rows = buildRowsFromCounts(map, stays.length, orderedKeys);
   return { rows: rows.slice(0, 8), total: stays.length };
@@ -1840,19 +1862,21 @@ export function buildTemporalModel(
     };
   }
 
-  // Distributions: CM, GN, GL, GS, intensityHc, intensityHtp
+  // Distributions: CM, GN, GME, GL, GS, intensityHc, intensityHtp
   const computeDist = (subset: RhsStay[], orderedKeys?: string[]) =>
     metric === "cm"
       ? computeCmDist(subset, orderedKeys)
       : metric === "gn"
         ? computeGnDist(subset, orderedKeys)
-        : metric === "gl"
-          ? computeGlDist(subset, orderedKeys)
-          : metric === "gs"
-            ? computeGsDist(subset, orderedKeys)
-            : metric === "intensityHc"
-              ? computeIntensityDist(subset, "HC", orderedKeys)
-              : computeIntensityDist(subset, "HTP", orderedKeys);
+        : metric === "gme"
+          ? computeGmeDist(subset, orderedKeys)
+          : metric === "gl"
+            ? computeGlDist(subset, orderedKeys)
+            : metric === "gs"
+              ? computeGsDist(subset, orderedKeys)
+              : metric === "intensityHc"
+                ? computeIntensityDist(subset, "HC", orderedKeys)
+                : computeIntensityDist(subset, "HTP", orderedKeys);
 
   const wrapDist = (
     current: TemporalDistributionData,
@@ -1860,6 +1884,7 @@ export function buildTemporalModel(
   ): TemporalSliceData => {
     if (metric === "cm") return { kind: "cm", current, global };
     if (metric === "gn") return { kind: "gn", current, global };
+    if (metric === "gme") return { kind: "gme", current, global };
     if (metric === "gl") return { kind: "gl", current, global };
     if (metric === "gs") return { kind: "gs", current, global };
     if (metric === "intensityHc") return { kind: "intensityHc", current, global };

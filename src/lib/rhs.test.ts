@@ -822,12 +822,13 @@ test("rhsTemporal builds week/month/year buckets for active stays and computes d
   const totalRhsFromBuckets = weekBuckets.reduce((acc, b) => acc + b.rhsCount, 0);
   assert.equal(totalRhsFromBuckets, summary.totalRhs);
 
-  // Verify all 19 metrics (14 charts + 5 KPI stats) build cleanly and deltas match (value - baseline)
+  // Verify all 20 metrics (15 charts + 5 KPI stats) build cleanly and deltas match (value - baseline)
   for (const metric of [
     "conformity",
     "dms",
     "cm",
     "gn",
+    "gme",
     "gl",
     "gs",
     "weekdayHc",
@@ -854,6 +855,11 @@ test("rhsTemporal builds week/month/year buckets for active stays and computes d
         assert.equal(p.delta, expectedDelta, `${metric}/${s.key}/${p.bucketKey}`);
       }
     }
+  }
+
+  // gmeDistribution populated when GME codes exist
+  if (summary.hasGmeData) {
+    assert.ok((summary.gmeDistribution?.length || 0) > 0);
   }
 
   // KPI strip consistency checks

@@ -83,6 +83,7 @@ export function buildAggregatedSharePayload(
       grDistribution: summary.grDistribution,
       glDistribution: summary.glDistribution,
       gsDistribution: summary.gsDistribution,
+      gmeDistribution: summary.gmeDistribution?.slice(0, 12),
       hasGmeData: summary.hasGmeData,
       hasGmtData: summary.hasGmtData,
       valorisation: summary.valorisation,
