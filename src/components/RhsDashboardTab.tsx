@@ -193,7 +193,6 @@ export function RhsDashboardTab() {
   const [gnFilter, setGnFilter] = useState("");
   const [severityFilter, setSeverityFilter] = useState<"ALL" | IssueSeverity | "ok">("ALL");
   const [ruleFilter, setRuleFilter] = useState("");
-  const [heteroOnly, setHeteroOnly] = useState(false);
   const [csarRateFilter, setCsarRateFilter] = useState<"ALL" | "ZERO" | "LT1" | "MID" | "HIGH">("ALL");
   const [searchText, setSearchText] = useState("");
   const [sortField, setSortField] = useState<SortField>("severity");
@@ -201,7 +200,6 @@ export function RhsDashboardTab() {
   const [page, setPage] = useState(1);
   const [expandedStay, setExpandedStay] = useState<string | null>(null);
   const [qualitySevFilter, setQualitySevFilter] = useState<"ALL" | IssueSeverity>("ALL");
-  const [showHeteroDetails, setShowHeteroDetails] = useState(false);
 
   useEffect(() => {
     if (!exportMenuOpen) return;
@@ -239,7 +237,6 @@ export function RhsDashboardTab() {
     setGnFilter("");
     setSeverityFilter("ALL");
     setHospFilter("ALL");
-    setHeteroOnly(false);
     setCsarRateFilter("ALL");
     setSearchText("");
     setCodeRefs(null);
@@ -531,7 +528,6 @@ export function RhsDashboardTab() {
       if (gnFilter && s.gn !== gnFilter) return false;
       if (severityFilter !== "ALL" && s.worstSeverity !== severityFilter) return false;
       if (ruleFilter && !s.issues.some((i) => i.ruleId === ruleFilter)) return false;
-      if (heteroOnly && !s.gmeHeterogeneous) return false;
       if (csarRateFilter !== "ALL") {
         const rate = s.csarActsPerDay ?? 0;
         if (csarRateFilter === "ZERO" && s.csarCount > 0) return false;
@@ -566,17 +562,11 @@ export function RhsDashboardTab() {
     gnFilter,
     severityFilter,
     ruleFilter,
-    heteroOnly,
     csarRateFilter,
     searchText,
     sortField,
     sortAsc,
   ]);
-
-  const heterogeneousStays = useMemo(
-    () => (fullSummary ? fullSummary.stays.filter((s) => s.gmeHeterogeneous) : []),
-    [fullSummary],
-  );
 
   const totalPages = Math.max(1, Math.ceil(filteredStays.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -600,7 +590,6 @@ export function RhsDashboardTab() {
       gnFilter ||
       severityFilter !== "ALL" ||
       ruleFilter ||
-      heteroOnly ||
       csarRateFilter !== "ALL" ||
       searchText.trim(),
   );
@@ -611,7 +600,6 @@ export function RhsDashboardTab() {
     setGnFilter("");
     setSeverityFilter("ALL");
     setRuleFilter("");
-    setHeteroOnly(false);
     setCsarRateFilter("ALL");
     setSearchText("");
     setPage(1);
@@ -1286,29 +1274,6 @@ export function RhsDashboardTab() {
                   </p>
                 </div>
               </div>
-              {(fullSummary.heterogeneousGmeCount ?? 0) > 0 && (
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] dark:border-slate-800">
-                  <span className="text-slate-600 dark:text-slate-300">
-                    Séjours HC à GME hétérogènes :{" "}
-                    <strong className="font-mono text-slate-900 tabular-nums dark:text-slate-100">
-                      {fullSummary.heterogeneousGmeCount}
-                    </strong>
-                  </span>
-                  {!shareMeta && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setHeteroOnly(true);
-                        setPage(1);
-                        setSubView("stays");
-                      }}
-                      className="font-semibold text-teal-700 hover:underline dark:text-teal-400"
-                    >
-                      Filtrer →
-                    </button>
-                  )}
-                </div>
-              )}
             </div>
           </div>
 
@@ -1397,56 +1362,6 @@ export function RhsDashboardTab() {
               </div>
             </div>
           </div>
-
-          {/* Synthèse des principales anomalies */}
-          {fullSummary.quality.byRule.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  Règles qualité déclenchées ({fullSummary.quality.byRule.length})
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setSubView("quality")}
-                  className="text-xs font-medium text-teal-700 hover:underline dark:text-teal-400"
-                >
-                  Détail complet →
-                </button>
-              </div>
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                {fullSummary.quality.byRule.slice(0, 6).map((rule) => (
-                  <div
-                    key={rule.ruleId}
-                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <SeverityLabel severity={rule.severity} />
-                      <span className="truncate font-medium text-slate-800 dark:text-slate-200">
-                        {rule.label}
-                      </span>
-                      <span className="hidden text-slate-500 dark:text-slate-400 sm:inline">
-                        · {rule.category}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-slate-600 tabular-nums dark:text-slate-300">
-                        {rule.stayCount} séj. ({rule.count} occ.)
-                      </span>
-                      {!shareMeta && (
-                        <button
-                          type="button"
-                          onClick={() => jumpToRule(rule.ruleId)}
-                          className="whitespace-nowrap font-semibold text-teal-700 hover:underline dark:text-teal-400"
-                        >
-                          Voir
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       )}
 
@@ -1533,75 +1448,6 @@ export function RhsDashboardTab() {
                   </div>
                 </div>
               ))}
-            </div>
-          )}
-
-          {!shareMeta && heterogeneousStays.length > 0 && (
-            <div className="border-t border-slate-200 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={() => setShowHeteroDetails((v) => !v)}
-                className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs font-semibold text-slate-800 transition hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800/40"
-              >
-                <span className="inline-flex items-center gap-2">
-                  {showHeteroDetails ? (
-                    <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-                  ) : (
-                    <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-                  )}
-                  Détail des séjours HC à GME hétérogènes ({heterogeneousStays.length})
-                </span>
-                <span className="text-[11px] font-normal text-slate-500 dark:text-slate-400">
-                  {showHeteroDetails ? "Masquer" : "Afficher le détail par semaine"}
-                </span>
-              </button>
-              {showHeteroDetails && (
-                <div className="overflow-x-auto border-t border-slate-100 dark:border-slate-800">
-                  <table className="w-full min-w-[640px] text-left text-xs">
-                    <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 dark:bg-slate-800/70 dark:text-slate-300">
-                      <tr>
-                        <th className="px-4 py-2">Séjour</th>
-                        <th className="px-4 py-2">UM</th>
-                        <th className="px-4 py-2 text-right">GME distincts</th>
-                        <th className="px-4 py-2">Répartition GME (RHS &amp; semaines)</th>
-                        <th className="px-4 py-2 text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {heterogeneousStays.map((s) => (
-                        <tr key={s.numSejour} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
-                          <td className="px-4 py-2 font-mono font-semibold text-slate-900 dark:text-slate-100">
-                            {s.numSejour}
-                          </td>
-                          <td className="px-4 py-2 text-slate-600 dark:text-slate-400">{s.um || "—"}</td>
-                          <td className="px-4 py-2 text-right font-mono font-semibold text-slate-900 tabular-nums dark:text-slate-100">
-                            {s.distinctGmeCount ?? s.gmeBreakdown?.length ?? 0}
-                          </td>
-                          <td className="px-4 py-2 font-mono text-[11px] text-slate-700 dark:text-slate-300">
-                            {(s.gmeBreakdown || [])
-                              .map((g) => `${g.gme} (${g.count} RHS : ${g.weeks.join(", ")})`)
-                              .join(" · ")}
-                          </td>
-                          <td className="px-4 py-2 text-right">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSearchText(s.numSejour);
-                                setExpandedStay(s.numSejour);
-                                setPage(1);
-                                setSubView("stays");
-                              }}
-                              className="font-semibold text-teal-700 hover:underline dark:text-teal-400"
-                            >
-                              Ouvrir
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
             </div>
           )}
         </div>
@@ -1697,21 +1543,6 @@ export function RhsDashboardTab() {
               <option value="MID">1 – 1,5 actes / j</option>
               <option value="HIGH">&gt; 1,5 actes / j</option>
             </select>
-
-            <button
-              type="button"
-              onClick={() => {
-                setHeteroOnly((v) => !v);
-                setPage(1);
-              }}
-              className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
-                heteroOnly
-                  ? "border-teal-600 bg-teal-50 text-teal-800 dark:border-teal-500 dark:bg-teal-950/60 dark:text-teal-300"
-                  : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-              }`}
-            >
-              GME hétérogènes ({heterogeneousStays.length})
-            </button>
 
             {ruleFilter && (
               <span className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
@@ -1910,6 +1741,9 @@ function StayRow({
                         <th className="px-3 py-1.5 font-semibold">Semaine</th>
                         <th className="px-3 py-1.5 font-semibold">Présence L→D</th>
                         <th className="px-3 py-1.5 font-semibold">MMP</th>
+                        {stay.records.some((r) => r.gme) && (
+                          <th className="px-3 py-1.5 font-semibold">GME</th>
+                        )}
                         <th className="px-3 py-1.5 text-right font-semibold">AVQ phy/cog</th>
                         <th className="px-3 py-1.5 text-right font-semibold">CSAR (pts)</th>
                       </tr>
@@ -1928,6 +1762,11 @@ function StayRow({
                             <td className="px-3 py-1.5 font-mono text-slate-800 dark:text-slate-200">
                               {r.mmp || "—"}
                             </td>
+                            {stay.records.some((rec) => rec.gme) && (
+                              <td className="px-3 py-1.5 font-mono text-slate-700 dark:text-slate-300">
+                                {r.gme || "—"}
+                              </td>
+                            )}
                             <td className="px-3 py-1.5 text-right font-mono tabular-nums text-slate-600 dark:text-slate-300">
                               {r.avqPhy ?? "—"} / {r.avqCog ?? "—"}
                             </td>
