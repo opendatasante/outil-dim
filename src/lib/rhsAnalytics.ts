@@ -1258,6 +1258,10 @@ export function auditAndAnalyzeRhs(
       : stays.reduce((acc, s) => acc + s.presenceDays, 0) > 0
         ? Math.round((totalCsarActs / stays.reduce((acc, s) => acc + s.presenceDays, 0)) * 10) / 10
         : null;
+  const htpCsarCount = htpStaysList.reduce((acc, s) => acc + s.csarCount, 0);
+  const htpVenueTotal = htpStaysList.reduce((acc, s) => acc + s.presenceDays, 0);
+  const avgCsarActsPerHtpVenue =
+    htpVenueTotal > 0 ? Math.round((htpCsarCount / htpVenueTotal) * 10) / 10 : null;
 
   return {
     totalRhs: validRecords.length,
@@ -1301,6 +1305,7 @@ export function auditAndAnalyzeRhs(
     weeksWithoutCsarCount,
     weeksWithoutCsarPct,
     avgCsarActsPerDay,
+    avgCsarActsPerHtpVenue,
     intensityHcDistribution: buildDistribution(hcIntMap, hcStaysList.length),
     intensityHtpDistribution: buildDistribution(htpIntMap, htpStaysList.length),
     weekdayActivity,

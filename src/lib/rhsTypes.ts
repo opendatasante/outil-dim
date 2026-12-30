@@ -313,6 +313,7 @@ export interface RhsDashboardSummary {
   weeksWithoutCsarCount?: number;
   weeksWithoutCsarPct?: number | null;
   avgCsarActsPerDay?: number | null;
+  avgCsarActsPerHtpVenue?: number | null;
   intensityHcDistribution?: DistributionRow[];
   intensityHtpDistribution?: DistributionRow[];
   weekdayActivity?: WeekdayStat[];

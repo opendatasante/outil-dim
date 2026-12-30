@@ -26,6 +26,14 @@ import {
 } from "./rhsShareLink";
 import { matchCimSubdivisions } from "./cimSubdivisions";
 import { getCimSubdivisions, getOfficialGmeMeta, searchCcam2026 } from "./pmsiExtras";
+import {
+  formatAvqDeltaLabel,
+  formatWeekdayFilterLabel,
+  matchesAvqDeltaFilter,
+  matchesAvqItemFilter,
+  matchesIntensityFilter,
+  matchesWeekdayFilter,
+} from "./rhsClinicalFilters";
 
 test("countPresence counts total and Mon-Fri days accurately", () => {
   assert.deepEqual(countPresence("1111111"), {
@@ -607,6 +615,17 @@ test("sample dataset triggers new quality rules cleanly", () => {
   assert.ok((summary.diagTop?.mmp.length ?? 0) >= 5);
   assert.ok((summary.intensityHcDistribution?.length ?? 0) >= 2);
   assert.ok((summary.intensityHtpDistribution?.length ?? 0) >= 2);
+
+  const htpStays = summary.stays.filter((s) => s.typeHosp === "HTP");
+  const expectedHtpRatio =
+    Math.round(
+      (htpStays.reduce((acc, s) => acc + s.csarCount, 0) /
+        htpStays.reduce((acc, s) => acc + s.presenceDays, 0)) *
+        10,
+    ) / 10;
+  assert.equal(summary.avgCsarActsPerHtpVenue, expectedHtpRatio);
+  const sharePayload = buildAggregatedSharePayload(parsed, summary);
+  assert.equal(sharePayload.summary.avgCsarActsPerHtpVenue, expectedHtpRatio);
 });
 
 test("matchCimSubdivisions matches E119, F10, F10240 (longest key), S7200, and returns empty for A00", () => {
@@ -706,4 +725,71 @@ test("auditAndAnalyzeRhs uses official SMR 2026 CM labels and flags CCAM_UNKNOWN
   assert.equal(ccamIssues.length, 1);
   assert.equal(ccamIssues[0].code, "ZZZZ999");
 });
+
+test("rhsClinicalFilters predicates match auditAndAnalyzeRhs summary counts", () => {
+  const sample = generateSampleRhsFile();
+  const parsed = parseRhsContent(sample.content, sample.fileName);
+  const summary = auditAndAnalyzeRhs(parsed);
+
+  // AVQ intra-stay evolution counts must match exactly
+  const improved = summary.stays.filter((s) => matchesAvqDeltaFilter(s, "improved")).length;
+  const stable = summary.stays.filter((s) => matchesAvqDeltaFilter(s, "stable")).length;
+  const worsened = summary.stays.filter((s) => matchesAvqDeltaFilter(s, "worsened")).length;
+  assert.equal(improved, summary.avqBreakdown?.improved);
+  assert.equal(stable, summary.avqBreakdown?.stable);
+  assert.equal(worsened, summary.avqBreakdown?.worsened);
+  assert.equal(formatAvqDeltaLabel("improved"), "AVQ : En progrès ↓");
+
+  // Intensity HC & HTP distributions must match stay counts
+  for (const row of summary.intensityHcDistribution || []) {
+    const matched = summary.stays.filter((s) =>
+      matchesIntensityFilter(s, { mode: "HC", code: row.key }),
+    ).length;
+    assert.equal(matched, row.count, `HC intensity ${row.key}`);
+  }
+  for (const row of summary.intensityHtpDistribution || []) {
+    const matched = summary.stays.filter((s) =>
+      matchesIntensityFilter(s, { mode: "HTP", code: row.key }),
+    ).length;
+    assert.equal(matched, row.count, `HTP intensity ${row.key}`);
+  }
+
+  // HC entries & exits per weekday must match exactly
+  for (const day of summary.weekdayActivity || []) {
+    const hcEntries = summary.stays.filter((s) =>
+      matchesWeekdayFilter(s, { kind: "hcEntry", dayIndex: day.dayIndex }),
+    ).length;
+    const hcExits = summary.stays.filter((s) =>
+      matchesWeekdayFilter(s, { kind: "hcExit", dayIndex: day.dayIndex }),
+    ).length;
+    assert.equal(hcEntries, day.hcEntries, `HC entries day ${day.dayIndex}`);
+    assert.equal(hcExits, day.hcExits, `HC exits day ${day.dayIndex}`);
+  }
+
+  // HTP venues on Saturday (dayIndex 5) must match weekend stay detection
+  const satHtpStays = summary.stays.filter((s) =>
+    matchesWeekdayFilter(s, { kind: "htpVenue", dayIndex: 5 }),
+  );
+  assert.ok(satHtpStays.length > 0);
+  assert.equal(
+    formatWeekdayFilterLabel({ kind: "htpVenue", dayIndex: 5 }),
+    "Venue HTP : Samedi",
+  );
+  assert.equal(
+    formatWeekdayFilterLabel({ kind: "hcEntry", dayIndex: 0 }),
+    "Entrée HC : Lundi",
+  );
+  assert.equal(
+    formatWeekdayFilterLabel({ kind: "hcExit", dayIndex: 4 }),
+    "Sortie HC : Vendredi",
+  );
+
+  // AVQ item score filter finds matching stays
+  const hab4 = summary.stays.filter((s) =>
+    matchesAvqItemFilter(s, { key: "habillage", score: 4 }),
+  );
+  assert.ok(hab4.length > 0);
+  assert.ok(hab4.every((s) => s.records.some((r) => r.avq.habillage === 4)));
+});
+
 

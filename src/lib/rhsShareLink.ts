@@ -94,6 +94,7 @@ export function buildAggregatedSharePayload(
       weeksWithoutCsarCount: summary.weeksWithoutCsarCount,
       weeksWithoutCsarPct: summary.weeksWithoutCsarPct,
       avgCsarActsPerDay: summary.avgCsarActsPerDay,
+      avgCsarActsPerHtpVenue: summary.avgCsarActsPerHtpVenue,
       intensityHcDistribution: summary.intensityHcDistribution,
       intensityHtpDistribution: summary.intensityHtpDistribution,
       weekdayActivity: summary.weekdayActivity,

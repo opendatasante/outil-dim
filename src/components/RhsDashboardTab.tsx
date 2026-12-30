@@ -22,6 +22,7 @@ import {
   Share2,
   ShieldAlert,
   Upload,
+  X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -38,6 +39,19 @@ import {
   RHS_SNAPSHOT_SCHEMA,
 } from "@/lib/rhsExport";
 import { buildInteractiveDashboardHtmlReport } from "@/lib/rhsInteractiveExport";
+import {
+  AVQ_ITEM_LABELS,
+  type AvqDeltaFilter,
+  type AvqItemFilter,
+  formatAvqDeltaLabel,
+  formatWeekdayFilterLabel,
+  type IntensityFilter,
+  matchesAvqDeltaFilter,
+  matchesAvqItemFilter,
+  matchesIntensityFilter,
+  matchesWeekdayFilter,
+  type WeekdayFilter,
+} from "@/lib/rhsClinicalFilters";
 import { parseRhsContent, SMR_RHS_FIXED_FIELDS } from "@/lib/rhsParser";
 import { generateSampleRhsFile } from "@/lib/rhsSample";
 import {
@@ -194,6 +208,10 @@ export function RhsDashboardTab() {
   const [severityFilter, setSeverityFilter] = useState<"ALL" | IssueSeverity | "ok">("ALL");
   const [ruleFilter, setRuleFilter] = useState("");
   const [csarRateFilter, setCsarRateFilter] = useState<"ALL" | "ZERO" | "LT1" | "MID" | "HIGH">("ALL");
+  const [intensityFilter, setIntensityFilter] = useState<IntensityFilter | null>(null);
+  const [avqItemFilter, setAvqItemFilter] = useState<AvqItemFilter | null>(null);
+  const [avqDeltaFilter, setAvqDeltaFilter] = useState<AvqDeltaFilter>("");
+  const [weekdayFilter, setWeekdayFilter] = useState<WeekdayFilter | null>(null);
   const [searchText, setSearchText] = useState("");
   const [sortField, setSortField] = useState<SortField>("severity");
   const [sortAsc, setSortAsc] = useState(true);
@@ -238,6 +256,10 @@ export function RhsDashboardTab() {
     setSeverityFilter("ALL");
     setHospFilter("ALL");
     setCsarRateFilter("ALL");
+    setIntensityFilter(null);
+    setAvqItemFilter(null);
+    setAvqDeltaFilter("");
+    setWeekdayFilter(null);
     setSearchText("");
     setCodeRefs(null);
     setTarifs(null);
@@ -377,6 +399,11 @@ export function RhsDashboardTab() {
       setGnFilter("");
       setSeverityFilter("ALL");
       setHospFilter("ALL");
+      setCsarRateFilter("ALL");
+      setIntensityFilter(null);
+      setAvqItemFilter(null);
+      setAvqDeltaFilter("");
+      setWeekdayFilter(null);
       setSearchText("");
       setCodeRefs(null);
       setTarifs(null);
@@ -446,6 +473,11 @@ export function RhsDashboardTab() {
           setGnFilter("");
           setSeverityFilter("ALL");
           setHospFilter("ALL");
+          setCsarRateFilter("ALL");
+          setIntensityFilter(null);
+          setAvqItemFilter(null);
+          setAvqDeltaFilter("");
+          setWeekdayFilter(null);
           setSearchText("");
           setCodeRefs(null);
           setTarifs(null);
@@ -535,6 +567,10 @@ export function RhsDashboardTab() {
         if (csarRateFilter === "MID" && !(rate >= 1 && rate <= 1.5)) return false;
         if (csarRateFilter === "HIGH" && !(rate > 1.5)) return false;
       }
+      if (intensityFilter && !matchesIntensityFilter(s, intensityFilter)) return false;
+      if (avqItemFilter && !matchesAvqItemFilter(s, avqItemFilter)) return false;
+      if (avqDeltaFilter && !matchesAvqDeltaFilter(s, avqDeltaFilter)) return false;
+      if (weekdayFilter && !matchesWeekdayFilter(s, weekdayFilter)) return false;
       if (q) {
         const hay = `${s.numSejour} ${s.um} ${s.mmp} ${s.ae} ${s.fppc} ${s.gme} ${s.gmt} ${s.das.join(" ")}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -563,6 +599,10 @@ export function RhsDashboardTab() {
     severityFilter,
     ruleFilter,
     csarRateFilter,
+    intensityFilter,
+    avqItemFilter,
+    avqDeltaFilter,
+    weekdayFilter,
     searchText,
     sortField,
     sortAsc,
@@ -591,6 +631,10 @@ export function RhsDashboardTab() {
       severityFilter !== "ALL" ||
       ruleFilter ||
       csarRateFilter !== "ALL" ||
+      intensityFilter ||
+      avqItemFilter ||
+      avqDeltaFilter ||
+      weekdayFilter ||
       searchText.trim(),
   );
 
@@ -601,6 +645,10 @@ export function RhsDashboardTab() {
     setSeverityFilter("ALL");
     setRuleFilter("");
     setCsarRateFilter("ALL");
+    setIntensityFilter(null);
+    setAvqItemFilter(null);
+    setAvqDeltaFilter("");
+    setWeekdayFilter(null);
     setSearchText("");
     setPage(1);
   };
@@ -1144,80 +1192,80 @@ export function RhsDashboardTab() {
         </span>
       </div>
 
-      {/* KPI Strip — flat single-elevation hairline-divided metrics */}
-      <div className="grid grid-cols-2 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-3 lg:grid-cols-6 lg:divide-x lg:divide-y-0">
-        <div className="p-4">
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Séjours</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums dark:text-slate-100">
-            {fullSummary.totalStays}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-            {fullSummary.hcStays} HC · {fullSummary.htpStays} HTP
-            {fullSummary.inProgressStays > 0 ? ` · ${fullSummary.inProgressStays} en cours` : ""}
-          </p>
-        </div>
-
-        <div className="p-4">
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">RHS &amp; Journées</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums dark:text-slate-100">
-            {fullSummary.totalPresenceDays.toLocaleString("fr-FR")}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-            {fullSummary.totalRhs} RHS · {fullSummary.totalMonFriDays} j lun–ven
-          </p>
-        </div>
-
-        <div className="p-4">
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">DMS globale</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums dark:text-slate-100">
-            {fullSummary.dms.overall.mean.toLocaleString("fr-FR")} <span className="text-sm font-normal text-slate-500">j</span>
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-            Méd. {fullSummary.dms.overall.median.toLocaleString("fr-FR")} j
-            {fullSummary.dms.overall.p25 !== undefined && fullSummary.dms.overall.p75 !== undefined
-              ? ` · IQR ${fullSummary.dms.overall.p25.toLocaleString("fr-FR")}–${fullSummary.dms.overall.p75.toLocaleString("fr-FR")}`
-              : ` · P90 ${fullSummary.dms.overall.p90.toLocaleString("fr-FR")} j`}
-          </p>
-        </div>
-
-        <div className="p-4">
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Qualité du codage</p>
-          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-rose-600 dark:text-rose-400">
-            {fullSummary.quality.criticalCount}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-            critiques · {fullSummary.quality.alertCount} alertes · {fullSummary.quality.infoCount} info
-          </p>
-        </div>
-
-        <div className="p-4">
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Points CSAR / j</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums dark:text-slate-100">
-            {fullSummary.avgCsarPointsPerMonFriDay !== null
-              ? fullSummary.avgCsarPointsPerMonFriDay.toLocaleString("fr-FR")
-              : "—"}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-            {fullSummary.totalCsarActs} actes ({fullSummary.avgCsarActsPerStay.toLocaleString("fr-FR")}/séj.)
-          </p>
-        </div>
-
-        <div className="p-4">
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Valorisation ind.</p>
-          <p className="mt-1 font-mono text-xl font-bold text-teal-700 tabular-nums dark:text-teal-300">
-            {fullSummary.valorisation ? formatEuro(fullSummary.valorisation.totalDaf) : "—"}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-            {fullSummary.valorisation
-              ? `DAF · ${fullSummary.valorisation.pricedStays} séj. (OQN ${formatEuro(fullSummary.valorisation.totalOqn)})`
-              : "GMT absent du fichier"}
-          </p>
-        </div>
-      </div>
-
       {/* === SUB-VIEW 1: OVERVIEW & ANALYTICS === */}
       {subView === "overview" && (
         <div className="space-y-4">
+          {/* KPI Strip — flat single-elevation hairline-divided metrics */}
+          <div className="grid grid-cols-2 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-3 lg:grid-cols-6 lg:divide-x lg:divide-y-0">
+            <div className="p-4">
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Séjours</p>
+              <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums dark:text-slate-100">
+                {fullSummary.totalStays}
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                {fullSummary.hcStays} HC · {fullSummary.htpStays} HTP
+                {fullSummary.inProgressStays > 0 ? ` · ${fullSummary.inProgressStays} en cours` : ""}
+              </p>
+            </div>
+
+            <div className="p-4">
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">RHS &amp; Journées</p>
+              <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums dark:text-slate-100">
+                {fullSummary.totalPresenceDays.toLocaleString("fr-FR")}
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                {fullSummary.totalRhs} RHS · {fullSummary.totalMonFriDays} j lun–ven
+              </p>
+            </div>
+
+            <div className="p-4">
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">DMS globale</p>
+              <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums dark:text-slate-100">
+                {fullSummary.dms.overall.mean.toLocaleString("fr-FR")} <span className="text-sm font-normal text-slate-500">j</span>
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                Méd. {fullSummary.dms.overall.median.toLocaleString("fr-FR")} j
+                {fullSummary.dms.overall.p25 !== undefined && fullSummary.dms.overall.p75 !== undefined
+                  ? ` · IQR ${fullSummary.dms.overall.p25.toLocaleString("fr-FR")}–${fullSummary.dms.overall.p75.toLocaleString("fr-FR")}`
+                  : ` · P90 ${fullSummary.dms.overall.p90.toLocaleString("fr-FR")} j`}
+              </p>
+            </div>
+
+            <div className="p-4">
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Qualité du codage</p>
+              <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-rose-600 dark:text-rose-400">
+                {fullSummary.quality.criticalCount}
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                critiques · {fullSummary.quality.alertCount} alertes · {fullSummary.quality.infoCount} info
+              </p>
+            </div>
+
+            <div className="p-4">
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Points CSAR / j</p>
+              <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums dark:text-slate-100">
+                {fullSummary.avgCsarPointsPerMonFriDay !== null
+                  ? fullSummary.avgCsarPointsPerMonFriDay.toLocaleString("fr-FR")
+                  : "—"}
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                {fullSummary.totalCsarActs} actes ({fullSummary.avgCsarActsPerStay.toLocaleString("fr-FR")}/séj.)
+              </p>
+            </div>
+
+            <div className="p-4">
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Valorisation ind.</p>
+              <p className="mt-1 font-mono text-xl font-bold text-teal-700 tabular-nums dark:text-teal-300">
+                {fullSummary.valorisation ? formatEuro(fullSummary.valorisation.totalDaf) : "—"}
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                {fullSummary.valorisation
+                  ? `DAF · ${fullSummary.valorisation.pricedStays} séj. (OQN ${formatEuro(fullSummary.valorisation.totalOqn)})`
+                  : "GMT absent du fichier"}
+              </p>
+            </div>
+          </div>
+
           <div className="grid gap-4 lg:grid-cols-12">
             <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:col-span-7">
               <div className="mb-3 flex items-center justify-between gap-2">
@@ -1235,7 +1283,7 @@ export function RhsDashboardTab() {
               />
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:col-span-5">
+            <div className="flex flex-col rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:col-span-5">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   Conformité des séjours
@@ -1248,31 +1296,13 @@ export function RhsDashboardTab() {
                   Voir l&apos;audit →
                 </button>
               </div>
-              <SeverityRingChart
-                clean={fullSummary.quality.cleanStays}
-                infoOnly={fullSummary.quality.infoOnlyStays}
-                alertOnly={fullSummary.quality.alertOnlyStays}
-                critical={fullSummary.quality.criticalStays}
-              />
-              <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-center text-xs dark:border-slate-800">
-                <div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Âge moyen</p>
-                  <p className="font-mono font-semibold text-slate-900 tabular-nums dark:text-slate-100">
-                    {fullSummary.avgAge !== null ? `${fullSummary.avgAge.toLocaleString("fr-FR")} ans` : "—"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">AVQ phy. / cog.</p>
-                  <p className="font-mono font-semibold text-slate-900 tabular-nums dark:text-slate-100">
-                    {fullSummary.avgAvqPhy !== null ? fullSummary.avgAvqPhy.toLocaleString("fr-FR") : "—"} / {fullSummary.avgAvqCog !== null ? fullSummary.avgAvqCog.toLocaleString("fr-FR") : "—"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">DAS / RHS</p>
-                  <p className="font-mono font-semibold text-slate-900 tabular-nums dark:text-slate-100">
-                    {fullSummary.avgDasPerRhs.toLocaleString("fr-FR")}
-                  </p>
-                </div>
+              <div className="flex flex-1 items-center justify-center py-2">
+                <SeverityRingChart
+                  clean={fullSummary.quality.cleanStays}
+                  infoOnly={fullSummary.quality.infoOnlyStays}
+                  alertOnly={fullSummary.quality.alertOnlyStays}
+                  critical={fullSummary.quality.criticalStays}
+                />
               </div>
             </div>
           </div>
@@ -1459,11 +1489,61 @@ export function RhsDashboardTab() {
           summary={fullSummary}
           isShareView={Boolean(shareMeta)}
           onFilterCode={(code) => {
+            setHospFilter("ALL");
+            setIntensityFilter(null);
+            setAvqItemFilter(null);
+            setAvqDeltaFilter("");
+            setWeekdayFilter(null);
+            setRuleFilter("");
             setSearchText(code);
             setPage(1);
             setSubView("stays");
           }}
           onFilterRule={jumpToRule}
+          onFilterIntensity={(f) => {
+            setHospFilter("ALL");
+            setAvqItemFilter(null);
+            setAvqDeltaFilter("");
+            setWeekdayFilter(null);
+            setRuleFilter("");
+            setSearchText("");
+            setIntensityFilter(f);
+            setPage(1);
+            setSubView("stays");
+          }}
+          onFilterAvqItem={(f) => {
+            setHospFilter("ALL");
+            setIntensityFilter(null);
+            setAvqDeltaFilter("");
+            setWeekdayFilter(null);
+            setRuleFilter("");
+            setSearchText("");
+            setAvqItemFilter(f);
+            setPage(1);
+            setSubView("stays");
+          }}
+          onFilterAvqDelta={(f) => {
+            setHospFilter("ALL");
+            setIntensityFilter(null);
+            setAvqItemFilter(null);
+            setWeekdayFilter(null);
+            setRuleFilter("");
+            setSearchText("");
+            setAvqDeltaFilter(f);
+            setPage(1);
+            setSubView("stays");
+          }}
+          onFilterWeekday={(f) => {
+            setHospFilter("ALL");
+            setIntensityFilter(null);
+            setAvqItemFilter(null);
+            setAvqDeltaFilter("");
+            setRuleFilter("");
+            setSearchText("");
+            setWeekdayFilter(f);
+            setPage(1);
+            setSubView("stays");
+          }}
         />
       )}
 
@@ -1547,6 +1627,85 @@ export function RhsDashboardTab() {
             {ruleFilter && (
               <span className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
                 Règle : {ruleFilter}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRuleFilter("");
+                    setPage(1);
+                  }}
+                  aria-label={`Retirer le filtre règle ${ruleFilter}`}
+                  className="ml-0.5 rounded-xs p-0.5 text-teal-700 hover:bg-teal-100 hover:text-teal-900 dark:text-teal-300 dark:hover:bg-teal-900/70"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            )}
+
+            {intensityFilter && (
+              <span className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+                Intensité {intensityFilter.mode} : {intensityFilter.code}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIntensityFilter(null);
+                    setPage(1);
+                  }}
+                  aria-label={`Retirer le filtre intensité ${intensityFilter.mode} ${intensityFilter.code}`}
+                  className="ml-0.5 rounded-xs p-0.5 text-teal-700 hover:bg-teal-100 hover:text-teal-900 dark:text-teal-300 dark:hover:bg-teal-900/70"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            )}
+
+            {avqItemFilter && (
+              <span className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+                {AVQ_ITEM_LABELS[avqItemFilter.key]} = {avqItemFilter.score}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAvqItemFilter(null);
+                    setPage(1);
+                  }}
+                  aria-label={`Retirer le filtre ${AVQ_ITEM_LABELS[avqItemFilter.key]} score ${avqItemFilter.score}`}
+                  className="ml-0.5 rounded-xs p-0.5 text-teal-700 hover:bg-teal-100 hover:text-teal-900 dark:text-teal-300 dark:hover:bg-teal-900/70"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            )}
+
+            {avqDeltaFilter && (
+              <span className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+                {formatAvqDeltaLabel(avqDeltaFilter)}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAvqDeltaFilter("");
+                    setPage(1);
+                  }}
+                  aria-label="Retirer le filtre évolution AVQ"
+                  className="ml-0.5 rounded-xs p-0.5 text-teal-700 hover:bg-teal-100 hover:text-teal-900 dark:text-teal-300 dark:hover:bg-teal-900/70"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            )}
+
+            {weekdayFilter && (
+              <span className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+                {formatWeekdayFilterLabel(weekdayFilter)}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWeekdayFilter(null);
+                    setPage(1);
+                  }}
+                  aria-label={`Retirer le filtre ${formatWeekdayFilterLabel(weekdayFilter)}`}
+                  className="ml-0.5 rounded-xs p-0.5 text-teal-700 hover:bg-teal-100 hover:text-teal-900 dark:text-teal-300 dark:hover:bg-teal-900/70"
+                >
+                  <X className="h-3 w-3" />
+                </button>
               </span>
             )}
 
