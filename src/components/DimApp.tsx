@@ -7,6 +7,7 @@ import {
   Euro,
   FolderTree,
   GitBranch,
+  History,
   Loader2,
   Search,
   ShieldCheck,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChapterBrowser } from "./ChapterBrowser";
+import { CimHistoryView } from "./CimHistoryView";
 import { CmaChecker } from "./CmaChecker";
 import { CodeDetailPanel } from "./CodeDetailPanel";
 import { CsarFgTab } from "./CsarFgTab";
@@ -23,17 +25,19 @@ import { SmrGmeTab } from "./SmrGmeTab";
 import { ThemeToggle } from "./ThemeProvider";
 import { normCode } from "@/lib/normalize";
 import { useLocalStorage } from "@/lib/useLocalStorage";
-import type { ChapterNode, CimDetail, CimSearchRow, CimStats } from "@/lib/types";
+import type { ChapterNode, CimDetail, CimHistoryData, CimSearchRow, CimStats } from "@/lib/types";
 
 type TabKey = "cim" | "gme" | "csar" | "dashboard" | "search" | "tree" | "cma" | "eco";
-type CimSubTab = "search" | "tree" | "cma";
+type CimSubTab = "search" | "tree" | "cma" | "history";
 
 export function DimApp({
   initialStats,
   initialChapters,
+  initialHistory,
 }: {
   initialStats: CimStats;
   initialChapters: ChapterNode[];
+  initialHistory: CimHistoryData;
 }) {
   const [tab, setTab] = useLocalStorage<TabKey>("dim:tab", "cim");
   const [cimSub, setCimSub] = useLocalStorage<CimSubTab>("dim:cim:subtab", "search");
@@ -261,7 +265,9 @@ export function DimApp({
                 Outil DIM
               </h1>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {initialStats.totalCodes.toLocaleString("fr-FR")} codes CIM-10 2027 · ClaML 2019 · SMR/GME 2026
+                {initialStats.totalCodes.toLocaleString("fr-FR")} codes CIM-10{" "}
+                {initialStats.versions?.libcimYear ?? "2027"} · ClaML{" "}
+                {initialStats.versions?.clamlYear ?? "2025"} · SMR/GME 2026
               </p>
             </div>
           </div>
@@ -313,6 +319,7 @@ export function DimApp({
                     ["search", "Recherche", Search],
                     ["tree", "Arborescence", FolderTree],
                     ["cma", "Vérificateur CMA", ShieldCheck],
+                    ["history", "Historique", History],
                   ] as const
                 ).map(([key, label, Icon]) => (
                   <button
@@ -572,6 +579,13 @@ export function DimApp({
             onChangeMmp={setCmaMmp}
             onChangeAe={setCmaAe}
             onChangeDasText={setCmaDasText}
+            onSelectCode={(c) => void openCodeModal(c)}
+          />
+        )}
+
+        {cimSub === "history" && (
+          <CimHistoryView
+            history={initialHistory}
             onSelectCode={(c) => void openCodeModal(c)}
           />
         )}

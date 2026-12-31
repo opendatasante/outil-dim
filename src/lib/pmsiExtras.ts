@@ -200,6 +200,113 @@ export function getCsarBundle(): CsarBundle {
   return cachedCsar;
 }
 
+export interface CsarHistoryVersion {
+  id: string;
+  family: "csar" | "csarr";
+  label: string;
+  date: string;
+  format: string;
+  count: number;
+}
+
+export interface CsarHistoryNote {
+  title: string;
+  items: string[];
+}
+
+export interface CsarHistoryCodeItem {
+  code: string;
+  chapter: string;
+  label: string;
+}
+
+export interface CsarHistoryLabelDiff {
+  code: string;
+  chapter: string;
+  before: string;
+  after: string;
+}
+
+export interface CsarHistoryIntervenantDiff {
+  code: string;
+  chapter: string;
+  label: string;
+  added: { code: string; label: string }[];
+  removed: { code: string; label: string }[];
+}
+
+export interface CsarHistoryTagDiff {
+  code: string;
+  chapter: string;
+  label: string;
+  added: string[];
+  removed: string[];
+}
+
+export interface CsarHistoryValidityOrExcl {
+  code: string;
+  chapter: string;
+  label: string;
+  before?: string;
+  after: string;
+  kind: "exclusion" | "fin_validite";
+}
+
+export interface CsarHistoryTranscodeMod {
+  code: string;
+  chapter: string;
+  label: string;
+  detail: string;
+}
+
+export interface CsarHistoryTransition {
+  id: string;
+  family: "csar" | "csarr";
+  fromLabel: string;
+  toLabel: string;
+  sourceComparison: string;
+  methodNote: string;
+  summary: {
+    added: number;
+    removed: number;
+    labelChanged: number;
+    intervenantChanged: number;
+    modChanged: number;
+    relatedChanged: number;
+    validityOrExclusion: number;
+    transcodageModAdded: number;
+    transcodagePairsDelta: number;
+  };
+  officialNotes: CsarHistoryNote[];
+  added: CsarHistoryCodeItem[];
+  removed: CsarHistoryCodeItem[];
+  labelChanged: CsarHistoryLabelDiff[];
+  intervenantChanged: CsarHistoryIntervenantDiff[];
+  modChanged: CsarHistoryTagDiff[];
+  relatedChanged: CsarHistoryTagDiff[];
+  validityOrExclusion: CsarHistoryValidityOrExcl[];
+  transcodageModAdded: CsarHistoryTranscodeMod[];
+}
+
+export interface CsarHistoryData {
+  generatedAt: string;
+  directory: string;
+  versions: CsarHistoryVersion[];
+  transitions: CsarHistoryTransition[];
+}
+
+let cachedCsarHistory: CsarHistoryData | null = null;
+
+export function getCsarHistory(): CsarHistoryData {
+  if (cachedCsarHistory) return cachedCsarHistory;
+  const p = path.join(DATA_DIR, "csar_history.json");
+  if (!fs.existsSync(p)) {
+    return { generatedAt: "", directory: "data/input/CSARR-CSAR/", versions: [], transitions: [] };
+  }
+  cachedCsarHistory = JSON.parse(fs.readFileSync(p, "utf8")) as CsarHistoryData;
+  return cachedCsarHistory;
+}
+
 export function getGmeRefBundle(): GmeRefBundle {
   if (cachedGme) return cachedGme;
   cachedGme = JSON.parse(
