@@ -296,6 +296,7 @@ export interface RhsDashboardSummary {
   grDistribution: DistributionRow[];
   glDistribution: DistributionRow[];
   gsDistribution: DistributionRow[];
+  gmeDistribution?: DistributionRow[];
   weeklyActivity: WeeklyActivityPoint[];
   hasGmeData: boolean;
   hasGmtData: boolean;
@@ -313,6 +314,7 @@ export interface RhsDashboardSummary {
   weeksWithoutCsarCount?: number;
   weeksWithoutCsarPct?: number | null;
   avgCsarActsPerDay?: number | null;
+  avgCsarActsPerHtpVenue?: number | null;
   intensityHcDistribution?: DistributionRow[];
   intensityHtpDistribution?: DistributionRow[];
   weekdayActivity?: WeekdayStat[];

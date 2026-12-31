@@ -258,14 +258,14 @@ const AVQ_ITEM_META: { key: AvqItemKey; label: string; group: "physique" | "cogn
   { key: "relation", label: "Relation", group: "cognitif" },
 ];
 
-const HC_INTENSITY_LABELS: Record<string, string> = {
+export const HC_INTENSITY_LABELS: Record<string, string> = {
   S: "S — Réadaptation standard",
   T: "T — Réadaptation intensive",
   U: "U — Sans réadaptation / très faible",
   P: "P — Pédiatrique",
 };
 
-const HTP_INTENSITY_LABELS: Record<string, string> = {
+export const HTP_INTENSITY_LABELS: Record<string, string> = {
   I: "I — Intensité faible / évaluation",
   J: "J — Intensité modérée",
   K: "K — Intensité soutenue",
@@ -309,7 +309,7 @@ function buildDistribution(
   return limit ? rows.slice(0, limit) : rows;
 }
 
-const CM_LABELS: Record<string, string> = {
+export const CM_LABELS: Record<string, string> = {
   "01": "Affections du système nerveux",
   "02": "Affections de l’œil",
   "03": "Affections des oreilles, du nez, de la gorge, de la bouche et des dents",
@@ -1002,6 +1002,7 @@ export function auditAndAnalyzeRhs(
   const grMap = new Map<string, { count: number; days: number; dmsList: number[]; label?: string }>();
   const glMap = new Map<string, { count: number; days: number; dmsList: number[]; label?: string }>();
   const gsMap = new Map<string, { count: number; days: number; dmsList: number[]; label?: string }>();
+  const gmeMap = new Map<string, { count: number; days: number; dmsList: number[]; label?: string }>();
 
   const bump = (
     m: Map<string, { count: number; days: number; dmsList: number[]; label?: string }>,
@@ -1030,6 +1031,7 @@ export function auditAndAnalyzeRhs(
         s.gs === "0" ? "Niv. 0 (HTP / sans sev.)" : `Sévérité ${s.gs}`,
       );
     }
+    if (s.gme) bump(gmeMap, s.gme, s, s.gme);
   }
 
   // Démographie & AVQ
@@ -1258,6 +1260,10 @@ export function auditAndAnalyzeRhs(
       : stays.reduce((acc, s) => acc + s.presenceDays, 0) > 0
         ? Math.round((totalCsarActs / stays.reduce((acc, s) => acc + s.presenceDays, 0)) * 10) / 10
         : null;
+  const htpCsarCount = htpStaysList.reduce((acc, s) => acc + s.csarCount, 0);
+  const htpVenueTotal = htpStaysList.reduce((acc, s) => acc + s.presenceDays, 0);
+  const avgCsarActsPerHtpVenue =
+    htpVenueTotal > 0 ? Math.round((htpCsarCount / htpVenueTotal) * 10) / 10 : null;
 
   return {
     totalRhs: validRecords.length,
@@ -1289,6 +1295,7 @@ export function auditAndAnalyzeRhs(
     grDistribution: buildDistribution(grMap, stays.length, 12),
     glDistribution: buildDistribution(glMap, stays.length),
     gsDistribution: buildDistribution(gsMap, stays.length),
+    gmeDistribution: buildDistribution(gmeMap, stays.length, 15),
     weeklyActivity,
     hasGmeData: stays.some((s) => Boolean(s.gme)),
     hasGmtData: stays.some((s) => Boolean(s.gmt)),
@@ -1301,6 +1308,7 @@ export function auditAndAnalyzeRhs(
     weeksWithoutCsarCount,
     weeksWithoutCsarPct,
     avgCsarActsPerDay,
+    avgCsarActsPerHtpVenue,
     intensityHcDistribution: buildDistribution(hcIntMap, hcStaysList.length),
     intensityHtpDistribution: buildDistribution(htpIntMap, htpStaysList.length),
     weekdayActivity,
