@@ -460,107 +460,172 @@ export function RhsClinicalAnalysisView({
     <div className="space-y-4">
       {/* Compact clinical & activity control strip */}
       <div className="grid grid-cols-2 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-3 lg:grid-cols-7 lg:divide-x lg:divide-y-0">
-        <div className="p-3.5">
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Âge moyen</p>
-          <p className="mt-1 font-mono text-lg font-bold text-slate-900 tabular-nums dark:text-slate-100">
-            {summary.avgAge !== null ? (
-              <>
-                {summary.avgAge.toLocaleString("fr-FR")}{" "}
-                <span className="text-xs font-normal text-slate-500">ans</span>
-              </>
-            ) : (
-              "—"
-            )}
-          </p>
-          <p className="text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-            {summary.femalePct !== null && summary.malePct !== null
-              ? `${Math.round(summary.femalePct)}% F · ${Math.round(summary.malePct)}% H`
-              : "Profil patients"}
-          </p>
-        </div>
+        {(
+          [
+            {
+              metric: "kpiAge" as const,
+              title: "Âge moyen",
+              tooltip: "Explorer l'évolution temporelle de l'âge moyen",
+              value:
+                summary.avgAge !== null ? (
+                  <>
+                    {summary.avgAge.toLocaleString("fr-FR")}{" "}
+                    <span className="text-xs font-normal text-slate-500">ans</span>
+                  </>
+                ) : (
+                  "—"
+                ),
+              valueClass: "text-slate-900 dark:text-slate-100",
+              sub:
+                summary.femalePct !== null && summary.malePct !== null
+                  ? `${Math.round(summary.femalePct)}% F · ${Math.round(summary.malePct)}% H`
+                  : "Profil patients",
+            },
+            {
+              metric: "kpiEntriesExits" as const,
+              title: "Entrées / Sorties",
+              tooltip: "Explorer l'évolution temporelle des entrées et sorties",
+              value: (
+                <>
+                  {summary.entriesCount ?? "—"} <span className="text-xs font-normal text-slate-400">/</span> {summary.exitsCount ?? "—"}
+                </>
+              ),
+              valueClass: "text-slate-900 dark:text-slate-100",
+              sub: `${summary.inProgressStays} en cours`,
+            },
+            {
+              metric: "kpiDmsIqr" as const,
+              title: "DMS P25–P75",
+              tooltip: "Explorer l'évolution temporelle de la médiane et de l'IQR DMS",
+              value: (
+                <>
+                  {(summary.dms.overall.p25 ?? summary.dms.overall.min).toLocaleString("fr-FR")}–{(summary.dms.overall.p75 ?? summary.dms.overall.p90).toLocaleString("fr-FR")}{" "}
+                  <span className="text-xs font-normal text-slate-500">j</span>
+                </>
+              ),
+              valueClass: "text-slate-900 dark:text-slate-100",
+              sub: `Min ${summary.dms.overall.min} · Max ${summary.dms.overall.max} j`,
+            },
+            {
+              metric: "kpiCsarActs" as const,
+              title: "Actes CSAR / j",
+              tooltip: "Explorer l'évolution temporelle des actes CSAR par jour (HC) et par venue (HTP)",
+              value: (
+                <>
+                  {summary.avgCsarActsPerDay !== null && summary.avgCsarActsPerDay !== undefined
+                    ? summary.avgCsarActsPerDay.toLocaleString("fr-FR")
+                    : "—"}
+                  {summary.avgCsarActsPerHtpVenue !== null && summary.avgCsarActsPerHtpVenue !== undefined && (
+                    <>
+                      {" "}
+                      <span className="text-xs font-normal text-slate-400">/</span>{" "}
+                      {summary.avgCsarActsPerHtpVenue.toLocaleString("fr-FR")}
+                    </>
+                  )}
+                </>
+              ),
+              valueClass: "text-slate-900 dark:text-slate-100",
+              sub:
+                summary.avgCsarActsPerHtpVenue !== null && summary.avgCsarActsPerHtpVenue !== undefined
+                  ? "HC (lun–ven) · HTP / venue"
+                  : "moy. lun–ven (HC)",
+            },
+            {
+              metric: "kpiNoCsar" as const,
+              title: "Semaines sans CSAR",
+              tooltip: "Explorer l'évolution temporelle des semaines sans acte CSAR",
+              value:
+                summary.weeksWithoutCsarPct !== null && summary.weeksWithoutCsarPct !== undefined
+                  ? `${summary.weeksWithoutCsarPct.toLocaleString("fr-FR")}%`
+                  : "0%",
+              valueClass:
+                (summary.weeksWithoutCsarCount || 0) > 0
+                  ? "text-amber-600 dark:text-amber-400"
+                  : "text-emerald-600 dark:text-emerald-400",
+              sub: `${summary.weeksWithoutCsarCount || 0} RHS sans acte`,
+            },
+            {
+              metric: "kpiJpMismatch" as const,
+              title: "Écarts JP / nuitées",
+              tooltip: "Explorer l'évolution temporelle des écarts JP / nuitées",
+              value: String(summary.jpMismatchCount ?? 0),
+              valueClass:
+                (summary.jpMismatchCount || 0) > 0
+                  ? "text-amber-600 dark:text-amber-400"
+                  : "text-emerald-600 dark:text-emerald-400",
+              sub: "séjours HC complets",
+              ruleId: (summary.jpMismatchCount || 0) > 0 ? "HC_JP_MISMATCH" : undefined,
+            },
+            {
+              metric: "kpiHtpWeekend" as const,
+              title: "HTP le week-end",
+              tooltip: "Explorer l'évolution temporelle des présences HTP le week-end",
+              value: String(summary.hdjWeekendRhsCount ?? 0),
+              valueClass:
+                (summary.hdjWeekendRhsCount || 0) > 0
+                  ? "text-rose-600 dark:text-rose-400"
+                  : "text-emerald-600 dark:text-emerald-400",
+              sub: "RHS sam. / dim.",
+              ruleId: (summary.hdjWeekendRhsCount || 0) > 0 ? "HDJ_WEEKEND" : undefined,
+            },
+          ] as const
+        ).map((kpi) => {
+          const canTemporal = !isShareView && Boolean(onOpenTemporal) && summary.stays.length > 0;
+          const canJumpRule =
+            !isShareView && Boolean(onFilterRule) && "ruleId" in kpi && Boolean(kpi.ruleId);
 
-        <div className="p-3.5">
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Entrées / Sorties</p>
-          <p className="mt-1 font-mono text-lg font-bold text-slate-900 tabular-nums dark:text-slate-100">
-            {summary.entriesCount ?? "—"} <span className="text-xs font-normal text-slate-400">/</span> {summary.exitsCount ?? "—"}
-          </p>
-          <p className="text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-            {summary.inProgressStays} en cours
-          </p>
-        </div>
+          if (!canTemporal && !canJumpRule) {
+            return (
+              <div key={kpi.metric} className="p-3.5">
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{kpi.title}</p>
+                <p className={`mt-1 font-mono text-lg font-bold tabular-nums ${kpi.valueClass}`}>
+                  {kpi.value}
+                </p>
+                <p className="text-[11px] text-slate-500 tabular-nums dark:text-slate-400">{kpi.sub}</p>
+              </div>
+            );
+          }
 
-        <div className="p-3.5">
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">DMS P25–P75</p>
-          <p className="mt-1 font-mono text-lg font-bold text-slate-900 tabular-nums dark:text-slate-100">
-            {(summary.dms.overall.p25 ?? summary.dms.overall.min).toLocaleString("fr-FR")}–{(summary.dms.overall.p75 ?? summary.dms.overall.p90).toLocaleString("fr-FR")} <span className="text-xs font-normal text-slate-500">j</span>
-          </p>
-          <p className="text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-            Min {summary.dms.overall.min} · Max {summary.dms.overall.max} j
-          </p>
-        </div>
-
-        <div className="p-3.5">
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Actes CSAR / j</p>
-          <p className="mt-1 font-mono text-lg font-bold text-slate-900 tabular-nums dark:text-slate-100">
-            {summary.avgCsarActsPerDay !== null && summary.avgCsarActsPerDay !== undefined
-              ? summary.avgCsarActsPerDay.toLocaleString("fr-FR")
-              : "—"}
-            {summary.avgCsarActsPerHtpVenue !== null && summary.avgCsarActsPerHtpVenue !== undefined && (
-              <>
-                {" "}
-                <span className="text-xs font-normal text-slate-400">/</span>{" "}
-                {summary.avgCsarActsPerHtpVenue.toLocaleString("fr-FR")}
-              </>
-            )}
-          </p>
-          <p className="text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-            {summary.avgCsarActsPerHtpVenue !== null && summary.avgCsarActsPerHtpVenue !== undefined
-              ? "HC (lun–ven) · HTP / venue"
-              : "moy. lun–ven (HC)"}
-          </p>
-        </div>
-
-        <div className="p-3.5">
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Semaines sans CSAR</p>
-          <p className={`mt-1 font-mono text-lg font-bold tabular-nums ${(summary.weeksWithoutCsarCount || 0) > 0 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
-            {summary.weeksWithoutCsarPct !== null && summary.weeksWithoutCsarPct !== undefined
-              ? `${summary.weeksWithoutCsarPct.toLocaleString("fr-FR")}%`
-              : "0%"}
-          </p>
-          <p className="text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-            {summary.weeksWithoutCsarCount || 0} RHS sans acte
-          </p>
-        </div>
-
-        <button
-          type="button"
-          disabled={isShareView || !onFilterRule || !(summary.jpMismatchCount || 0)}
-          onClick={() => onFilterRule?.("HC_JP_MISMATCH")}
-          className="p-3.5 text-left transition enabled:hover:bg-slate-50 dark:enabled:hover:bg-slate-800/40"
-        >
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Écarts JP / nuitées</p>
-          <p className={`mt-1 font-mono text-lg font-bold tabular-nums ${(summary.jpMismatchCount || 0) > 0 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
-            {summary.jpMismatchCount ?? 0}
-          </p>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            séjours HC complets
-          </p>
-        </button>
-
-        <button
-          type="button"
-          disabled={isShareView || !onFilterRule || !(summary.hdjWeekendRhsCount || 0)}
-          onClick={() => onFilterRule?.("HDJ_WEEKEND")}
-          className="p-3.5 text-left transition enabled:hover:bg-slate-50 dark:enabled:hover:bg-slate-800/40"
-        >
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">HTP le week-end</p>
-          <p className={`mt-1 font-mono text-lg font-bold tabular-nums ${(summary.hdjWeekendRhsCount || 0) > 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}`}>
-            {summary.hdjWeekendRhsCount ?? 0}
-          </p>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            RHS sam. / dim.
-          </p>
-        </button>
+          return (
+            <div
+              key={kpi.metric}
+              className="group flex flex-col justify-between transition hover:bg-slate-50/90 dark:hover:bg-slate-800/50"
+            >
+              <button
+                type="button"
+                onClick={() => onOpenTemporal?.(kpi.metric)}
+                disabled={!canTemporal}
+                title={canTemporal ? kpi.tooltip : undefined}
+                className="flex-1 p-3.5 pb-1.5 text-left focus:outline-none focus-visible:bg-teal-50/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-500 disabled:cursor-default dark:focus-visible:bg-teal-950/30"
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <p className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    {kpi.title}
+                  </p>
+                  {canTemporal && (
+                    <TrendingUp className="h-3 w-3 shrink-0 text-slate-300 transition group-hover:text-teal-600 dark:text-slate-600 dark:group-hover:text-teal-400" />
+                  )}
+                </div>
+                <p className={`mt-1 font-mono text-lg font-bold tabular-nums ${kpi.valueClass}`}>
+                  {kpi.value}
+                </p>
+              </button>
+              <div className="flex items-center justify-between gap-1 px-3.5 pb-3 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                <span className="truncate">{kpi.sub}</span>
+                {canJumpRule && "ruleId" in kpi && kpi.ruleId && (
+                  <button
+                    type="button"
+                    onClick={() => onFilterRule?.(kpi.ruleId!)}
+                    className="shrink-0 font-semibold text-teal-700 hover:underline dark:text-teal-400"
+                    title="Filtrer les séjours concernés"
+                  >
+                    Voir →
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {/* Activité par jour de la semaine */}

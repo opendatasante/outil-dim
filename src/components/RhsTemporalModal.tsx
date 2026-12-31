@@ -89,6 +89,23 @@ function formatValue(val: number, unit: TemporalUnit): string {
   return `${val.toLocaleString("fr-FR")} ${unit}`;
 }
 
+function isKpiTimelineKind(kind: string): boolean {
+  return (
+    kind === "kpiStays" ||
+    kind === "kpiDays" ||
+    kind === "kpiQuality" ||
+    kind === "kpiCsar" ||
+    kind === "kpiValorisation" ||
+    kind === "kpiAge" ||
+    kind === "kpiEntriesExits" ||
+    kind === "kpiDmsIqr" ||
+    kind === "kpiCsarActs" ||
+    kind === "kpiNoCsar" ||
+    kind === "kpiJpMismatch" ||
+    kind === "kpiHtpWeekend"
+  );
+}
+
 function KpiTimelineBarChart({
   data,
   selectedIdx,
@@ -113,6 +130,9 @@ function KpiTimelineBarChart({
         return `${(val / 1000).toLocaleString("fr-FR", { maximumFractionDigits: val < 10000 ? 1 : 0 })}k`;
       }
       return `${Math.round(val)}`;
+    }
+    if (data.unit === "pts") {
+      return `${val.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}%`;
     }
     return val.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
   };
@@ -262,7 +282,7 @@ function MountainDeltaChart({
   const visibleSeries = series.filter((s) => !hiddenKeys.has(s.key));
   const width = 780;
   const height = 136;
-  const padLeft = 72;
+  const padLeft = 80;
   const padRight = 16;
   const padTop = 16;
   const padBottom = 16;
@@ -282,11 +302,12 @@ function MountainDeltaChart({
       if (unit === "pts") return 10;
       if (unit === "€") return 5000;
       if (unit === "nb") return 10;
+      if (unit === "ans") return 5;
       return 2;
     }
     if (unit === "pts") return Math.max(5, Math.ceil(m * 1.15));
     if (unit === "€") return Math.max(500, Math.ceil((m * 1.15) / 500) * 500);
-    if (unit === "séj." || unit === "nb") return Math.max(1, Math.ceil(m * 1.15));
+    if (unit === "séj." || unit === "nb" || unit === "ans") return Math.max(1, Math.ceil(m * 1.15));
     return Math.max(1, Math.ceil(m * 1.2 * 10) / 10);
   }, [visibleSeries, unit]);
 
@@ -312,13 +333,13 @@ function MountainDeltaChart({
 
   return (
     <div className="relative select-none">
-      <div className="pointer-events-none absolute left-1.5 top-2 z-10 w-[64px] whitespace-nowrap text-right font-mono text-[10px] text-slate-400 tabular-nums dark:text-slate-500">
+      <div className="pointer-events-none absolute left-1.5 top-2 z-10 w-[72px] whitespace-nowrap text-right font-mono text-[10px] text-slate-400 tabular-nums dark:text-slate-500">
         {formatAxisNumber(maxAbsDelta, unit)}
       </div>
-      <div className="pointer-events-none absolute left-1.5 top-1/2 z-10 w-[64px] -translate-y-1/2 whitespace-nowrap text-right font-mono text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+      <div className="pointer-events-none absolute left-1.5 top-1/2 z-10 w-[72px] -translate-y-1/2 whitespace-nowrap text-right font-mono text-[10px] font-semibold text-slate-500 dark:text-slate-400">
         0 (moy.)
       </div>
-      <div className="pointer-events-none absolute bottom-2 left-1.5 z-10 w-[64px] whitespace-nowrap text-right font-mono text-[10px] text-slate-400 tabular-nums dark:text-slate-500">
+      <div className="pointer-events-none absolute bottom-2 left-1.5 z-10 w-[72px] whitespace-nowrap text-right font-mono text-[10px] text-slate-400 tabular-nums dark:text-slate-500">
         {formatAxisNumber(-maxAbsDelta, unit)}
       </div>
 
@@ -648,11 +669,8 @@ export function RhsTemporalModal({
                       ? ` · moy. ${activeSlice.current.avgPerRhs.toLocaleString("fr-FR")} DAS/RHS`
                       : ""
                   }`}
-                {(activeSlice.kind === "kpiStays" ||
-                  activeSlice.kind === "kpiDays" ||
-                  activeSlice.kind === "kpiQuality" ||
-                  activeSlice.kind === "kpiCsar" ||
-                  activeSlice.kind === "kpiValorisation") &&
+                {isKpiTimelineKind(activeSlice.kind) &&
+                  "summaryText" in activeSlice.current &&
                   activeSlice.current.summaryText}
                 {(activeSlice.kind === "cm" ||
                   activeSlice.kind === "gn" ||
@@ -738,13 +756,9 @@ export function RhsTemporalModal({
               />
             )}
 
-            {(activeSlice.kind === "kpiStays" ||
-              activeSlice.kind === "kpiDays" ||
-              activeSlice.kind === "kpiQuality" ||
-              activeSlice.kind === "kpiCsar" ||
-              activeSlice.kind === "kpiValorisation") && (
+            {isKpiTimelineKind(activeSlice.kind) && "items" in activeSlice.current && (
               <KpiTimelineBarChart
-                data={activeSlice.current}
+                data={activeSlice.current as TemporalKpiTimelineData}
                 selectedIdx={selectedIdx}
                 isGlobalMode={isGlobalMode}
                 onSelectIndex={(idx) => {
@@ -832,7 +846,7 @@ export function RhsTemporalModal({
                 />
 
                 {/* Synchronized full-width slider aligned with mountain chart gutter */}
-                <div className="space-y-1.5" style={{ paddingLeft: "calc(72 / 780 * 100% - 8px)", paddingRight: "calc(16 / 780 * 100% - 8px)" }}>
+                <div className="space-y-1.5" style={{ paddingLeft: "calc(80 / 780 * 100% - 8px)", paddingRight: "calc(16 / 780 * 100% - 8px)" }}>
                   <input
                     type="range"
                     min={0}

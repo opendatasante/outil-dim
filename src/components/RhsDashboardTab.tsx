@@ -1168,13 +1168,13 @@ export function RhsDashboardTab() {
             shareMeta
               ? ([
                   ["overview", "Synthèse & Analytics", BarChart3],
-                  ["quality", `Qualité du codage (${fullSummary.quality.totalIssues})`, ShieldAlert],
                   ["clinical", "AVQ & Clinique", Activity],
+                  ["quality", `Qualité du codage (${fullSummary.quality.totalIssues})`, ShieldAlert],
                 ] as const)
               : ([
                   ["overview", "Synthèse & Analytics", BarChart3],
-                  ["quality", `Qualité du codage (${fullSummary.quality.totalIssues})`, ShieldAlert],
                   ["clinical", "AVQ & Clinique", Activity],
+                  ["quality", `Qualité du codage (${fullSummary.quality.totalIssues})`, ShieldAlert],
                   ["stays", `Séjours (${filteredStays.length})`, FileText],
                 ] as const)
           ).map(([key, label, Icon]) => (
