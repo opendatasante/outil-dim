@@ -6,6 +6,7 @@ import {
   BarChart3,
   BookOpen,
   Euro,
+  FileText,
   FolderTree,
   GitBranch,
   History,
@@ -22,6 +23,7 @@ import { CimHistoryView } from "./CimHistoryView";
 import { CmaChecker } from "./CmaChecker";
 import { CodeDetailPanel } from "./CodeDetailPanel";
 import { CsarFgTab } from "./CsarFgTab";
+import { NoticesHistoryView } from "./NoticesHistoryView";
 import { RhsDashboardTab } from "./RhsDashboardTab";
 import { SmrGmeTab } from "./SmrGmeTab";
 import { ThemeToggle } from "./ThemeProvider";
@@ -29,7 +31,7 @@ import { normCode } from "@/lib/normalize";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import type { ChapterNode, CimDetail, CimHistoryData, CimSearchRow, CimStats } from "@/lib/types";
 
-type TabKey = "cim" | "gme" | "csar" | "ccam" | "dashboard" | "search" | "tree" | "cma" | "eco";
+type TabKey = "cim" | "gme" | "csar" | "ccam" | "notices" | "dashboard" | "search" | "tree" | "cma" | "eco";
 type CimSubTab = "search" | "tree" | "cma" | "history";
 
 export function DimApp({
@@ -282,6 +284,7 @@ export function DimApp({
                   ["gme", "GME / GMT", Euro],
                   ["csar", "CSAR(R)", ArrowRightLeft],
                   ["ccam", "CCAM", BookOpen],
+                  ["notices", "Notices", FileText],
                   ["dashboard", "Dashboard RHS", BarChart3],
                 ] as const
               ).map(([key, label, Icon]) => {
@@ -600,6 +603,8 @@ export function DimApp({
         {tab === "csar" && <CsarFgTab />}
 
         {tab === "ccam" && <CcamCatalogView />}
+
+        {tab === "notices" && <NoticesHistoryView />}
 
         {tab === "dashboard" && <RhsDashboardTab />}
       </main>
