@@ -32,7 +32,6 @@ import {
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import { CsarPointsSimulator } from "./CsarPointsSimulator";
 import { CsarHistoryView } from "./CsarHistoryView";
-import { CcamCatalogView } from "./CcamCatalogView";
 import type {
   CsarAct,
   CsarChapter,
@@ -43,7 +42,7 @@ import type {
   CsarModulateurRef,
 } from "@/lib/pmsiExtras";
 
-type SubTab = "csar" | "simulator" | "modulateurs" | "history" | "ccam";
+type SubTab = "csar" | "simulator" | "modulateurs" | "history";
 type ActTypeFilter = "" | "E" | "S" | "M" | "P";
 
 const TYPE_META: Record<string, { label: string; badge: string }> = {
@@ -76,6 +75,13 @@ function splitDescription(text: string): string[] {
 export function CsarFgTab() {
   const [sub, setSub] = useLocalStorage<SubTab>("dim:csar:subtab", "csar");
   const [simLines, setSimLines] = useLocalStorage<SimLine[]>(SIM_LINES_KEY, []);
+
+  // Repli si localStorage contenait encore l'ancien sous-onglet "ccam"
+  useEffect(() => {
+    if ((sub as string) === "ccam") {
+      setSub("csar");
+    }
+  }, [sub, setSub]);
   const [lastAdded, setLastAdded] = useState<{ code: string; label: string; count: number } | null>(null);
   const addedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -291,7 +297,6 @@ export function CsarFgTab() {
               ["simulator", "Simulateur de points", Calculator],
               ["modulateurs", "Modulateurs & Transcodage", SlidersHorizontal],
               ["history", "Historique", History],
-              ["ccam", "CCAM 2026", BookOpen],
             ] as const
           ).map(([key, label, Icon]) => (
             <button
@@ -1265,9 +1270,6 @@ export function CsarFgTab() {
           <CsarHistoryView history={csarHistory} onSelectCode={jumpToCode} />
         )
       )}
-
-      {/* Sub-tab 5: Référentiel CCAM 2026 */}
-      {sub === "ccam" && <CcamCatalogView />}
     </div>
   );
 }

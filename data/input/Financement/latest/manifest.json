@@ -1,0 +1,47 @@
+{
+  "generatedAt": "2026-12-31",
+  "directory": "data/input/Financement",
+  "activeVersions": {
+    "tarifsSmr": "2026",
+    "noticeSmr": "2026 (N° ATIH-35-2-2026)",
+    "noticeIfaq": "2026 (N° ATIH-197-5-2026)"
+  },
+  "files": [
+    {
+      "latestFile": "data/input/Financement/latest/financement_smr_annexes_tarifaires.xlsx",
+      "sourceArchive": "data/input/Financement/2026/financement_smr_2026_annexes_tarifaires.xlsx",
+      "role": "Annexes tarifaires SMR 2026 (DAF, OQN, Transport, Coef Géo, SÉGUR, PTS)",
+      "sizeKB": 495.4
+    },
+    {
+      "latestFile": "data/input/Financement/latest/financement_smr_annexes_tarifaires.json",
+      "sourceArchive": "data/input/Financement/2026/financement_smr_2026_annexes_tarifaires.json",
+      "role": "Compagnon JSON ouvert — Annexes tarifaires SMR 2026",
+      "sizeKB": 1638.9
+    },
+    {
+      "latestFile": "data/input/Financement/latest/financement_smr_notice_technique.pdf",
+      "sourceArchive": "data/input/Financement/2026/financement_smr_2026_notice_technique_35_2_2026.pdf",
+      "role": "Notice technique SMR 2026 (N° ATIH-35-2-2026)",
+      "sizeKB": 1803.2
+    },
+    {
+      "latestFile": "data/input/Financement/latest/financement_smr_notice_technique.txt",
+      "sourceArchive": "data/input/Financement/2026/financement_smr_2026_notice_technique_35_2_2026.txt",
+      "role": "Compagnon texte UTF-8 — Notice technique SMR 2026",
+      "sizeKB": 12.1
+    },
+    {
+      "latestFile": "data/input/Financement/latest/financement_ifaq_notice_technique.pdf",
+      "sourceArchive": "data/input/Financement/2026/financement_ifaq_2026_notice_technique_197_5_2026.pdf",
+      "role": "Notice technique IFAQ 2026 (N° ATIH-197-5-2026)",
+      "sizeKB": 754.3
+    },
+    {
+      "latestFile": "data/input/Financement/latest/financement_ifaq_notice_technique.txt",
+      "sourceArchive": "data/input/Financement/2026/financement_ifaq_2026_notice_technique_197_5_2026.txt",
+      "role": "Compagnon texte UTF-8 — Notice technique IFAQ 2026",
+      "sizeKB": 52.1
+    }
+  ]
+}

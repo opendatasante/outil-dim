@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Clock,
   Download,
   FileCode2,
   FileJson,
@@ -75,11 +76,12 @@ import {
   WeeklyActivityChart,
 } from "./RhsCharts";
 import { RhsClinicalAnalysisView } from "./RhsClinicalAnalysisView";
+import { RhsOngoingTab } from "./RhsOngoingTab";
 import { RhsShareModal } from "./RhsShareModal";
 import { RhsTemporalModal } from "./RhsTemporalModal";
 import type { TemporalMetricId } from "@/lib/rhsTemporal";
 
-type SubView = "overview" | "quality" | "clinical" | "stays";
+type SubView = "overview" | "quality" | "clinical" | "ongoing" | "stays";
 type SortField = "severity" | "numSejour" | "dms" | "days" | "avq" | "csar" | "issues";
 
 const PAGE_SIZE = 20;
@@ -354,6 +356,7 @@ export function RhsDashboardTab() {
       const cimSet = new Set<string>();
       const ccamSet = new Set<string>();
       const gmtSet = new Set<string>();
+      const gnSet = new Set<string>();
       for (const r of res.records) {
         if (r.parseError) continue;
         if (r.fppc) cimSet.add(r.fppc);
@@ -362,8 +365,9 @@ export function RhsDashboardTab() {
         for (const d of r.das) cimSet.add(d);
         for (const c of r.ccamActs) ccamSet.add(c.code);
         if (r.gmt) gmtSet.add(r.gmt);
+        if (r.gme && r.gme.length >= 4) gnSet.add(r.gme.slice(0, 4));
       }
-      if (cimSet.size === 0 && ccamSet.size === 0 && gmtSet.size === 0) return;
+      if (cimSet.size === 0 && ccamSet.size === 0 && gmtSet.size === 0 && gnSet.size === 0) return;
 
       setValidatingCodes(true);
       try {
@@ -374,6 +378,7 @@ export function RhsDashboardTab() {
             cimCodes: Array.from(cimSet),
             ccamCodes: Array.from(ccamSet),
             gmtCodes: Array.from(gmtSet),
+            gnCodes: Array.from(gnSet),
           }),
         });
         if (!resp.ok) return;
@@ -382,6 +387,7 @@ export function RhsDashboardTab() {
           cim: data.cim || {},
           cmaCcam: data.cmaCcam || {},
           ccamLabels: data.ccamLabels || {},
+          gnThresholds: data.gnThresholds || {},
         });
         setTarifs(data.gmtTarifs || null);
       } catch {
@@ -1175,6 +1181,7 @@ export function RhsDashboardTab() {
                   ["overview", "Synthèse & Analytics", BarChart3],
                   ["clinical", "AVQ & Clinique", Activity],
                   ["quality", `Qualité du codage (${fullSummary.quality.totalIssues})`, ShieldAlert],
+                  ["ongoing", `En cours (${fullSummary.inProgressStays})`, Clock],
                   ["stays", `Séjours (${filteredStays.length})`, FileText],
                 ] as const)
           ).map(([key, label, Icon]) => (
@@ -1231,21 +1238,23 @@ export function RhsDashboardTab() {
                 },
                 {
                   metric: "dms" as const,
-                  title: "DMS globale",
-                  tooltip: "Explorer l'évolution temporelle de la DMS",
-                  enabled: !shareMeta && fullSummary.stays.length > 0,
-                  value: (
-                    <>
-                      {fullSummary.dms.overall.mean.toLocaleString("fr-FR")}{" "}
-                      <span className="text-sm font-normal text-slate-500">j</span>
-                    </>
-                  ),
+                  title: "DMS (terminés)",
+                  tooltip: "Explorer l'évolution temporelle de la DMS des séjours terminés (sorties)",
+                  enabled: !shareMeta && fullSummary.stays.length > 0 && fullSummary.dms.overall.count > 0,
+                  value:
+                    fullSummary.dms.overall.count > 0 ? (
+                      <>
+                        {fullSummary.dms.overall.mean.toLocaleString("fr-FR")}{" "}
+                        <span className="text-sm font-normal text-slate-500">j</span>
+                      </>
+                    ) : (
+                      "—"
+                    ),
                   valueClass: "text-2xl text-slate-900 dark:text-slate-100",
-                  sub: `Méd. ${fullSummary.dms.overall.median.toLocaleString("fr-FR")} j${
-                    fullSummary.dms.overall.p25 !== undefined && fullSummary.dms.overall.p75 !== undefined
-                      ? ` · IQR ${fullSummary.dms.overall.p25.toLocaleString("fr-FR")}–${fullSummary.dms.overall.p75.toLocaleString("fr-FR")}`
-                      : ` · P90 ${fullSummary.dms.overall.p90.toLocaleString("fr-FR")} j`
-                  }`,
+                  sub:
+                    fullSummary.dms.overall.count > 0
+                      ? `Méd. ${fullSummary.dms.overall.median.toLocaleString("fr-FR")} j · ${fullSummary.dms.overall.count} sorties`
+                      : "Aucun séjour terminé",
                 },
                 {
                   metric: "kpiQuality" as const,
@@ -2005,6 +2014,20 @@ export function RhsDashboardTab() {
             )}
           </div>
         </div>
+      )}
+
+      {subView === "ongoing" && !shareMeta && (
+        <RhsOngoingTab
+          summary={fullSummary}
+          codeRefs={codeRefs}
+          onOpenStay={(numSejour) => {
+            resetFilters();
+            setSearchText(numSejour);
+            setExpandedStay(numSejour);
+            setPage(1);
+            setSubView("stays");
+          }}
+        />
       )}
 
       <RhsShareModal

@@ -4,6 +4,7 @@ import {
   Activity,
   ArrowRightLeft,
   BarChart3,
+  BookOpen,
   Euro,
   FolderTree,
   GitBranch,
@@ -15,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CcamCatalogView } from "./CcamCatalogView";
 import { ChapterBrowser } from "./ChapterBrowser";
 import { CimHistoryView } from "./CimHistoryView";
 import { CmaChecker } from "./CmaChecker";
@@ -27,7 +29,7 @@ import { normCode } from "@/lib/normalize";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import type { ChapterNode, CimDetail, CimHistoryData, CimSearchRow, CimStats } from "@/lib/types";
 
-type TabKey = "cim" | "gme" | "csar" | "dashboard" | "search" | "tree" | "cma" | "eco";
+type TabKey = "cim" | "gme" | "csar" | "ccam" | "dashboard" | "search" | "tree" | "cma" | "eco";
 type CimSubTab = "search" | "tree" | "cma" | "history";
 
 export function DimApp({
@@ -279,6 +281,7 @@ export function DimApp({
                   ["cim", "CIM-10", Search],
                   ["gme", "GME / GMT", Euro],
                   ["csar", "CSAR(R)", ArrowRightLeft],
+                  ["ccam", "CCAM", BookOpen],
                   ["dashboard", "Dashboard RHS", BarChart3],
                 ] as const
               ).map(([key, label, Icon]) => {
@@ -595,6 +598,8 @@ export function DimApp({
         {(tab === "gme" || tab === "eco") && <SmrGmeTab />}
 
         {tab === "csar" && <CsarFgTab />}
+
+        {tab === "ccam" && <CcamCatalogView />}
 
         {tab === "dashboard" && <RhsDashboardTab />}
       </main>

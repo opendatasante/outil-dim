@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getIndexMap, normCode } from "@/lib/cim10";
-import { getCcam2026Map, getCmaCcamList } from "@/lib/pmsiExtras";
+import { getCcam2026Map, getCmaCcamList, getGnThresholdsMap } from "@/lib/pmsiExtras";
 import { normCcamCode } from "@/lib/pmsiLogic";
 import { getSmrTarifs } from "@/lib/smrTarifs";
-import type { CimCodeRef, RhsCodeRefMap } from "@/lib/rhsTypes";
+import type { CimCodeRef, GnThresholdRef, RhsCodeRefMap } from "@/lib/rhsTypes";
 
 interface ValidateCodesBody {
   cimCodes?: string[];
   ccamCodes?: string[];
   gmtCodes?: string[];
+  gnCodes?: string[];
 }
 
 /**
@@ -37,6 +38,16 @@ export async function POST(req: NextRequest) {
 
   const gmtInput = Array.isArray(body.gmtCodes)
     ? Array.from(new Set(body.gmtCodes.map((c) => String(c || "").trim().toUpperCase()).filter(Boolean))).slice(0, 1000)
+    : [];
+
+  const gnInput = Array.isArray(body.gnCodes)
+    ? Array.from(
+        new Set(
+          body.gnCodes
+            .map((c) => String(c || "").trim().replace(/\D/g, "").slice(0, 4))
+            .filter((c) => c.length === 4),
+        ),
+      ).slice(0, 500)
     : [];
 
   const cim: Record<string, CimCodeRef> = {};
@@ -117,10 +128,19 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  const gnThresholds: Record<string, GnThresholdRef> = {};
+  if (gnInput.length > 0) {
+    const allThresholds = getGnThresholdsMap();
+    for (const gn of gnInput) {
+      if (allThresholds[gn]) gnThresholds[gn] = allThresholds[gn];
+    }
+  }
+
   const payload: RhsCodeRefMap & { gmtTarifs: typeof gmtTarifs } = {
     cim,
     cmaCcam,
     ccamLabels,
+    gnThresholds,
     gmtTarifs,
   };
   return NextResponse.json(payload);

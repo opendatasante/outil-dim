@@ -202,7 +202,7 @@ export const TEMPORAL_METRIC_META: Record<TemporalMetricId, TemporalMetricMeta> 
   dms: {
     id: "dms",
     title: "Distribution de la durée de séjour (DMS)",
-    subtitle: "DMS moyenne des séjours actifs sur la période vs moyenne globale",
+    subtitle: "DMS moyenne des séjours terminés (sorties sur la période) vs moyenne globale",
     unit: "j",
     basis: "stay",
   },
@@ -349,7 +349,7 @@ export const TEMPORAL_METRIC_META: Record<TemporalMetricId, TemporalMetricMeta> 
   kpiDmsIqr: {
     id: "kpiDmsIqr",
     title: "DMS P25–P75 (IQR)",
-    subtitle: "Évolution de la médiane et de l'écart interquartile des séjours actifs vs global",
+    subtitle: "Évolution de la médiane et de l'écart interquartile des séjours terminés (sorties) vs global",
     unit: "j",
     basis: "stay",
   },
@@ -602,6 +602,22 @@ function groupActiveDataByBucket(
     out.set(key, { stays: Array.from(v.stayMap.values()), records: v.records });
   }
   return out;
+}
+
+function groupCompletedByExitBucket(
+  stays: RhsStay[],
+  granularity: TemporalGranularity,
+): Map<string, RhsStay[]> {
+  const map = new Map<string, RhsStay[]>();
+  for (const s of stays) {
+    if (s.inProgress || !s.exitDate) continue;
+    const key = isoDateToBucketKey(s.exitDate, granularity);
+    if (!key) continue;
+    const list = map.get(key);
+    if (list) list.push(s);
+    else map.set(key, [s]);
+  }
+  return map;
 }
 
 function computeConformity(stays: RhsStay[]): TemporalConformityData {
@@ -1028,7 +1044,9 @@ export function buildTemporalModel(
   }
 
   if (metric === "dms") {
-    const global = computeDms(stays);
+    const completedStays = stays.filter((s) => !s.inProgress && Boolean(s.exitDate));
+    const completedByExit = groupCompletedByExitBucket(stays, granularity);
+    const global = computeDms(completedStays);
     const globalData: TemporalSliceData = { kind: "dms", current: global, global };
     const series: TemporalMountainSeries[] = [
       {
@@ -1060,7 +1078,7 @@ export function buildTemporalModel(
       },
     ];
     for (const b of buckets) {
-      const slice = computeDms(grouped.get(b.key)?.stays || []);
+      const slice = computeDms(completedByExit.get(b.key) || []);
       slicesByBucket[b.key] = { kind: "dms", current: slice, global };
       const vals = [slice.overallMean, slice.hcMean, slice.htpMean];
       const counts = [
@@ -2248,10 +2266,12 @@ export function buildTemporalModel(
       };
     };
 
-    const g = calcIqr(stays);
+    const completedStays = stays.filter((s) => !s.inProgress && Boolean(s.exitDate));
+    const completedByExit = groupCompletedByExitBucket(stays, granularity);
+    const g = calcIqr(completedStays);
     const perBucket = buckets.map((b) => ({
       b,
-      ...calcIqr(grouped.get(b.key)?.stays || []),
+      ...calcIqr(completedByExit.get(b.key) || []),
     }));
 
     const items: TemporalKpiBarItem[] = perBucket.map((x) => ({
@@ -2349,8 +2369,8 @@ export function buildTemporalModel(
           ...global,
           summaryText:
             x.count > 0
-              ? `IQR ${x.p25.toLocaleString("fr-FR")}–${x.p75.toLocaleString("fr-FR")} j · Méd. ${x.median.toLocaleString("fr-FR")} j · Min ${x.min} · Max ${x.max} j`
-              : "Aucun séjour avec DMS valide sur cette période",
+              ? `${x.count} sortie(s) · IQR ${x.p25.toLocaleString("fr-FR")}–${x.p75.toLocaleString("fr-FR")} j · Méd. ${x.median.toLocaleString("fr-FR")} j · Min ${x.min} · Max ${x.max} j`
+              : "Aucune sortie avec DMS valide sur cette période",
         },
       };
     }

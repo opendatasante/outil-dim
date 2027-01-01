@@ -884,7 +884,7 @@ export function auditAndAnalyzeRhs(
               numSejour,
               code: code7,
               message: `Code CCAM ${code7} absent du référentiel CCAM 2026.`,
-              recommendation: "Vérifiez la saisie de l'acte dans CSAR(R) → CCAM 2026 (code radié ou faute de frappe).",
+              recommendation: "Vérifiez la saisie de l'acte dans l'onglet CCAM (code radié ou faute de frappe).",
             });
           }
         }
@@ -973,11 +973,15 @@ export function auditAndAnalyzeRhs(
   const htpStaysList = stays.filter((s) => s.typeHosp === "HTP");
   const seancesStaysList = stays.filter((s) => s.typeHosp === "SEANCES");
 
-  const dmsOverallVals = stays.filter((s) => s.calendarDays > 0).map((s) => s.calendarDays);
-  const dmsHcVals = hcStaysList.filter((s) => s.calendarDays > 0).map((s) => s.calendarDays);
-  const dmsHtpVals = htpStaysList.filter((s) => s.calendarDays > 0).map((s) => s.calendarDays);
+  const completedStays = stays.filter((s) => !s.inProgress && Boolean(s.exitDate));
+  const completedHcStays = completedStays.filter((s) => s.typeHosp === "HC");
+  const completedHtpStays = completedStays.filter((s) => s.typeHosp === "HTP");
 
-  // Histogramme DMS
+  const dmsOverallVals = completedStays.filter((s) => s.calendarDays > 0).map((s) => s.calendarDays);
+  const dmsHcVals = completedHcStays.filter((s) => s.calendarDays > 0).map((s) => s.calendarDays);
+  const dmsHtpVals = completedHtpStays.filter((s) => s.calendarDays > 0).map((s) => s.calendarDays);
+
+  // Histogramme DMS (séjours terminés uniquement)
   const bins = [
     { label: "1 j", min: 0, max: 1, hc: 0, htp: 0, total: 0 },
     { label: "2–7 j", min: 2, max: 7, hc: 0, htp: 0, total: 0 },
@@ -987,7 +991,7 @@ export function auditAndAnalyzeRhs(
     { label: "61–90 j", min: 61, max: 90, hc: 0, htp: 0, total: 0 },
     { label: "> 90 j", min: 91, max: 99999, hc: 0, htp: 0, total: 0 },
   ];
-  for (const s of stays) {
+  for (const s of completedStays) {
     if (s.calendarDays <= 0) continue;
     const bin = bins.find((b) => s.calendarDays >= b.min && s.calendarDays <= b.max);
     if (!bin) continue;
@@ -1014,7 +1018,7 @@ export function auditAndAnalyzeRhs(
     const cur = m.get(key) || { count: 0, days: 0, dmsList: [], label };
     cur.count += 1;
     cur.days += s.presenceDays;
-    if (s.calendarDays > 0) cur.dmsList.push(s.calendarDays);
+    if (!s.inProgress && s.exitDate && s.calendarDays > 0) cur.dmsList.push(s.calendarDays);
     m.set(key, cur);
   };
 
@@ -1272,6 +1276,7 @@ export function auditAndAnalyzeRhs(
     htpStays: htpStaysList.length,
     seancesStays: seancesStaysList.length,
     inProgressStays: stays.filter((s) => s.inProgress).length,
+    completedStaysCount: completedStays.length,
     totalPresenceDays: stays.reduce((acc, s) => acc + s.presenceDays, 0),
     totalMonFriDays: stays.reduce((acc, s) => acc + s.monFriDays, 0),
     dms: {

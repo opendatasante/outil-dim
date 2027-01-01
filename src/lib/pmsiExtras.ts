@@ -82,6 +82,7 @@ export interface CsarModulateurRef {
 }
 
 import type { CsarGnSpeRule } from "./csarLogic";
+import type { GnThresholdRef } from "./rhsTypes";
 export type { CsarGnSpeRule };
 export { evaluateActGnSpe } from "./csarLogic";
 
@@ -480,4 +481,85 @@ export function getOfficialGmeMeta(): OfficialGmeMeta {
   }
   cachedOfficialGmeMeta = { cm: raw.cm || {}, hcCommentsByGn };
   return cachedOfficialGmeMeta;
+}
+
+let cachedGnThresholds: Record<string, GnThresholdRef> | null = null;
+
+export function getGnThresholdsMap(): Record<string, GnThresholdRef> {
+  if (cachedGnThresholds) return cachedGnThresholds;
+  const p = path.join(REF_DIR, "ref_gme_2026.json");
+  if (!fs.existsSync(p)) {
+    cachedGnThresholds = {};
+    return cachedGnThresholds;
+  }
+  const raw = JSON.parse(fs.readFileSync(p, "utf8")) as {
+    gn?: Record<string, string>;
+    seuils_hc?: Record<
+      string,
+      {
+        P?: boolean;
+        S?: boolean;
+        T?: boolean;
+        U?: boolean;
+        seuil_sej_spe?: number | null;
+        seuil_jour_spe?: number | null;
+        seuil_sej_glob?: number | null;
+        seuil_jour_glob?: number | null;
+        commentaire?: string;
+      }
+    >;
+    seuils_hdj?: Record<
+      string,
+      {
+        H?: boolean;
+        I?: boolean;
+        J?: boolean;
+        K?: boolean;
+        L?: boolean;
+        seuil_haut?: number | null;
+        seuil_bas?: number | null;
+      }
+    >;
+  };
+
+  const out: Record<string, GnThresholdRef> = {};
+  const allGns = new Set([
+    ...Object.keys(raw.gn || {}),
+    ...Object.keys(raw.seuils_hc || {}),
+    ...Object.keys(raw.seuils_hdj || {}),
+  ]);
+  for (const gn of allGns) {
+    const hcRow = raw.seuils_hc?.[gn];
+    const hdjRow = raw.seuils_hdj?.[gn];
+    out[gn] = {
+      gn,
+      label: raw.gn?.[gn],
+      hc: hcRow
+        ? {
+            P: Boolean(hcRow.P),
+            S: Boolean(hcRow.S),
+            T: Boolean(hcRow.T),
+            U: Boolean(hcRow.U),
+            seuilSejSpe: typeof hcRow.seuil_sej_spe === "number" ? hcRow.seuil_sej_spe : null,
+            seuilJourSpe: typeof hcRow.seuil_jour_spe === "number" ? hcRow.seuil_jour_spe : null,
+            seuilSejGlob: typeof hcRow.seuil_sej_glob === "number" ? hcRow.seuil_sej_glob : null,
+            seuilJourGlob: typeof hcRow.seuil_jour_glob === "number" ? hcRow.seuil_jour_glob : null,
+            commentaire: (hcRow.commentaire || "").trim() || undefined,
+          }
+        : null,
+      hdj: hdjRow
+        ? {
+            H: Boolean(hdjRow.H),
+            I: Boolean(hdjRow.I),
+            J: Boolean(hdjRow.J),
+            K: Boolean(hdjRow.K),
+            L: Boolean(hdjRow.L),
+            seuilHaut: typeof hdjRow.seuil_haut === "number" ? hdjRow.seuil_haut : null,
+            seuilBas: typeof hdjRow.seuil_bas === "number" ? hdjRow.seuil_bas : null,
+          }
+        : null,
+    };
+  }
+  cachedGnThresholds = out;
+  return cachedGnThresholds;
 }

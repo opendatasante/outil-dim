@@ -654,7 +654,9 @@ export function RhsTemporalModal({
                 {activeSlice.kind === "conformity" &&
                   `${activeSlice.current.total} séj. (global : ${activeSlice.global.total})`}
                 {activeSlice.kind === "dms" &&
-                  `Moy. ${activeSlice.current.overallMean.toLocaleString("fr-FR")} j · Méd. ${activeSlice.current.overallMedian.toLocaleString("fr-FR")} j (global : ${activeSlice.global.overallMean.toLocaleString("fr-FR")} j)`}
+                  (activeSlice.current.total > 0
+                    ? `${activeSlice.current.total} sortie(s) · Moy. ${activeSlice.current.overallMean.toLocaleString("fr-FR")} j · Méd. ${activeSlice.current.overallMedian.toLocaleString("fr-FR")} j (global : ${activeSlice.global.overallMean.toLocaleString("fr-FR")} j)`
+                    : `Aucune sortie sur cette période (global : ${activeSlice.global.overallMean.toLocaleString("fr-FR")} j)`)}
                 {activeSlice.kind === "avq" &&
                   `Phy. ${activeSlice.current.avgPhy !== null ? `${activeSlice.current.avgPhy.toLocaleString("fr-FR")}/16` : "—"} · Cog. ${activeSlice.current.avgCog !== null ? `${activeSlice.current.avgCog.toLocaleString("fr-FR")}/8` : "—"} · ${activeSlice.current.rhsCount} RHS`}
                 {activeSlice.kind === "weekdayHc" &&

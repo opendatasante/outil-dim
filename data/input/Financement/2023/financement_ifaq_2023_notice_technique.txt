@@ -1,0 +1,4 @@
+# Extraction texte non disponible automatiquement
+# Document : Notice technique IFAQ 2023 — Financement à la qualité
+# Motif : les polices intégrées du PDF source ne comportent pas de table ToUnicode exploitable par Ghostscript.
+# Pages estimées : 15
