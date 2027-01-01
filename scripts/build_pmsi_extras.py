@@ -17,6 +17,7 @@ from collections import defaultdict
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INPUT_DIR = os.path.join(ROOT, "data", "input")
 ASSOC_DIR = os.path.join(INPUT_DIR, "fichiers_associes_provisoire_050126")
+CSAR_LATEST_DIR = os.path.join(INPUT_DIR, "CSARR-CSAR", "latest")
 OUT_DIR = os.path.join(ROOT, "data", "generated")
 
 NS_MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
@@ -162,8 +163,8 @@ def _parse_code_list(raw: str) -> list[str]:
 
 
 def build_csar_ref() -> dict:
-    csar_path = os.path.join(ASSOC_DIR, "CSAR_infos.xlsx")
-    v2027_path = os.path.join(INPUT_DIR, "v2027_fichier_associe_CSAR.xlsx")
+    csar_path = os.path.join(CSAR_LATEST_DIR, "csar_infos.xlsx")
+    v2027_path = os.path.join(CSAR_LATEST_DIR, "csar_fichier_associe.xlsx")
 
     # Données complémentaires 2026 (pondérations / transcodage CSARR détaillé avec intervenants)
     detail_rows = read_xlsx_sheet(csar_path, "transcodage_CSAR_détail")
@@ -171,7 +172,7 @@ def build_csar_ref() -> dict:
     interv_rows = read_xlsx_sheet(csar_path, "transcodage_intervenants")
     mod_2026_rows = read_xlsx_sheet(csar_path, "modulateur_modalite_extension")
 
-    # Référentiel officiel CSAR 2027 (v2027_fichier_associe_CSAR.xlsx)
+    # Référentiel officiel CSAR 2027 (data/input/CSARR-CSAR/latest/csar_fichier_associe.xlsx)
     actes_2027 = read_xlsx_sheet(v2027_path, "actes")
     defs_2027 = read_xlsx_sheet(v2027_path, "def_acte_CSAR")
     mod_listes_2027 = read_xlsx_sheet(v2027_path, "mod_listes")
@@ -182,11 +183,11 @@ def build_csar_ref() -> dict:
     tc_mod_2027 = read_xlsx_sheet(v2027_path, "transcodage_modulateurs")
 
     pond_rows = read_xlsx_sheet(
-        os.path.join(INPUT_DIR, "ACTES_ponderations_CSAR_transcodage.xlsx"),
+        os.path.join(CSAR_LATEST_DIR, "csar_actes_ponderations_transcodage.xlsx"),
         "pond_csar_transcode",
     )
     spe_rows = read_xlsx_sheet(
-        os.path.join(INPUT_DIR, "ACTES_listes_SPE_CSAR_transcodage_26012026.xlsx"),
+        os.path.join(CSAR_LATEST_DIR, "csar_actes_listes_spe_transcodage.xlsx"),
         "Liste_gn_spe_csar",
     )
 
@@ -481,7 +482,7 @@ def build_csar_ref() -> dict:
         })
 
     return {
-        "source": "v2027_fichier_associe_CSAR.xlsx + CSAR_infos.xlsx + transcodage 2026",
+        "source": "CSARR-CSAR/latest (CSAR 2027 + transcodage & pondérations 2026)",
         "deadlineCsarr": "2027-06-27",
         "actsCount": len(acts),
         "chapters": CSAR_CHAPTERS,
@@ -577,7 +578,7 @@ def build_gme_ref() -> dict:
 
     # 4. Actes spéciaux CSAR par GN (résumé compact)
     spe_rows = read_xlsx_sheet(
-        os.path.join(INPUT_DIR, "ACTES_listes_SPE_CSAR_transcodage_26012026.xlsx"),
+        os.path.join(CSAR_LATEST_DIR, "csar_actes_listes_spe_transcodage.xlsx"),
         "Liste_gn_spe_csar",
     )
     spe_by_gn: dict[str, list[str]] = defaultdict(list)
@@ -595,7 +596,7 @@ def build_gme_ref() -> dict:
                     spe_by_gn[gn].append(f"{code} · {lib}")
 
     return {
-        "source": "GN_liste_tests.xlsx, GR_infos.xlsx, GL_infos.xlsx, ACTES_listes_SPE_CSAR_transcodage_26012026.xlsx",
+        "source": "GN_liste_tests.xlsx, GR_infos.xlsx, GL_infos.xlsx, CSARR-CSAR/latest/csar_actes_listes_spe_transcodage.xlsx",
         "gnTests": gn_tests,
         "grThresholds": gr_thresholds,
         "glRules": gl_rules,

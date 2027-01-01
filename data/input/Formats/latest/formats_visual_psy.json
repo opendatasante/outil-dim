@@ -1,0 +1,280 @@
+{
+  "id": "psy-visual-2026",
+  "year": "2026",
+  "family": "visual",
+  "champ": "psy",
+  "title": "Formats Visual Psychiatrie 2026 (Qualité DGF/OQN)",
+  "originalName": "formats_visual_psy_2026.xlsx",
+  "sourceFile": "data/input/Formats/2026/visual/formats_visual_psy_2026.xlsx",
+  "sha256": "b1b08b82dfec6528e555085fd083b449f8f1570aa5e43d8442e188612d27d9e1",
+  "sizeBytes": 24688,
+  "sheetCount": 2,
+  "fieldCount": 19,
+  "sheets": [
+    {
+      "name": "Visual Qualité - PSY DGF",
+      "key": "visual qualite psy dgf",
+      "isIntro": false,
+      "formatCode": "",
+      "recordLength": "",
+      "applicability": "",
+      "sector": "PSY - DAF",
+      "delimited": true,
+      "meta": [
+        "VISUAL Qualité | Délimiteur \";\"",
+        "PSY - DAF",
+        "RPSA"
+      ],
+      "fieldCount": 14,
+      "fields": [
+        {
+          "label": "FINESS",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro FINESS de l'établissement"
+        },
+        {
+          "label": "NUMSEJOUR",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro de séjour"
+        },
+        {
+          "label": "NUMADMINSEJOUR",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro adminitratif de séjour"
+        },
+        {
+          "label": "IPP",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro d'identification permanent du patient"
+        },
+        {
+          "label": "TESTQUAL",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Nom du tableau OVALIDE concerné par le séjour"
+        },
+        {
+          "label": "R3A",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": ""
+        },
+        {
+          "label": "FINESS",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro FINESS de l'établissement"
+        },
+        {
+          "label": "NUMORDRE",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro ordre"
+        },
+        {
+          "label": "MODELEGALDESOINS",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Mode légal de soins"
+        },
+        {
+          "label": "DATEACTE",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Date de l'acte"
+        },
+        {
+          "label": "NATUREACTE",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Nature de l'acte"
+        },
+        {
+          "label": "LIEUACTE",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Lieu de l'acte"
+        },
+        {
+          "label": "IPP",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro d'identification permanent du patient"
+        },
+        {
+          "label": "TESTQUAL",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Nom du tableau OVALIDE concerné par le séjour"
+        }
+      ],
+      "rawLines": []
+    },
+    {
+      "name": "Visual Qualité - PSY OQN",
+      "key": "visual qualite psy oqn",
+      "isIntro": false,
+      "formatCode": "",
+      "recordLength": "",
+      "applicability": "",
+      "sector": "PSY - OQN",
+      "delimited": true,
+      "meta": [
+        "VISUAL Qualité | Délimiteur \";\"",
+        "PSY - OQN"
+      ],
+      "fieldCount": 5,
+      "fields": [
+        {
+          "label": "FINESS",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro FINESS de l'établissement"
+        },
+        {
+          "label": "NUMSEJOUR",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro de séjour"
+        },
+        {
+          "label": "NUMADMINSEJOUR",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro adminitratif de séjour"
+        },
+        {
+          "label": "IPP",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro d'identification permanent du patient"
+        },
+        {
+          "label": "TESTQUAL",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Nom du tableau OVALIDE concerné par le séjour"
+        }
+      ],
+      "rawLines": []
+    }
+  ]
+}

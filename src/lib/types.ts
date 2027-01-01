@@ -75,6 +75,101 @@ export interface CimStats {
   cmaUniqueLists: number;
   secIntentCount: number;
   cmDistribution: Record<string, number>;
+  versions?: {
+    libcimYear: string;
+    clamlYear: string;
+    pmsiPdfYear: string;
+  };
+}
+
+export interface CimHistoryVersion {
+  year: string;
+  label: string;
+  format: string;
+  count: number;
+}
+
+export interface CimHistoryAdded {
+  norm: string;
+  code: string;
+  label: string;
+  chapter: string;
+  chapterLabel?: string;
+  usage?: string;
+  fr?: boolean;
+  mco?: string;
+  ssr?: string;
+  psy?: string;
+  note?: string;
+}
+
+export interface CimHistoryRemoved {
+  norm: string;
+  code: string;
+  label: string;
+  chapter: string;
+  chapterLabel?: string;
+}
+
+export interface CimHistoryLabelChange {
+  norm: string;
+  code: string;
+  chapter: string;
+  before: string;
+  after: string;
+}
+
+export interface CimHistoryUsageChange {
+  norm: string;
+  code: string;
+  label: string;
+  chapter: string;
+  before: string;
+  after: string;
+}
+
+export interface CimHistoryRubricDiff {
+  kind: string;
+  added: string[];
+  removed: string[];
+}
+
+export interface CimHistoryRubricChange {
+  norm: string;
+  code: string;
+  label: string;
+  chapter: string;
+  changes: CimHistoryRubricDiff[];
+}
+
+export interface CimHistoryTransition {
+  id: string;
+  fromYear: string;
+  toYear: string;
+  title: string;
+  sourceComparison: string;
+  methodNote: string;
+  oldCount: number;
+  newCount: number;
+  summary: {
+    added: number;
+    removed: number;
+    labelChanged: number;
+    usageChanged: number;
+    rubricChanged: number;
+  };
+  officialNotes: { title: string; items: string[] }[];
+  added: CimHistoryAdded[];
+  removed: CimHistoryRemoved[];
+  labelChanged: CimHistoryLabelChange[];
+  usageChanged: CimHistoryUsageChange[];
+  rubricChanged: CimHistoryRubricChange[];
+}
+
+export interface CimHistoryData {
+  generatedAt: string;
+  versions: CimHistoryVersion[];
+  transitions: CimHistoryTransition[];
 }
 
 export interface CmaCheckItem {
@@ -95,4 +190,3 @@ export interface CmaCcamCheckItem {
   label: string;
   isCma: boolean;
 }
-

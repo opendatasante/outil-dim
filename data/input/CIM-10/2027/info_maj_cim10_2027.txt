@@ -1,0 +1,32 @@
+            
+            
+                                               
+                                               
+                                               
+                      Modifications de la CIM-10 introduites en 2027 
+                                               
+           Pour l’année 2027, l’ATIH édite une version actualisée complète de la liste analytique du volume 1 de 
+           la CIM-10-FR à usage PMSI. Cette version est consultable et téléchargeable sur le site Internet de 
+           l’ATIH.  
+           La présente note décrit les mises à jour introduites.  
+            
+              1.  Modifications apportées par l’ATIH 
+            
+           Pour les besoins de la réforme du financement de la dialyse, sont ajoutés les codes à usage PMSI 
+           suivants : 
+            
+           Z49.3 Prise en charge forfaitisée de dialyse 
+           Z49.4 Dialyse en situation de repli 
+           Z49.5 Dialyse en situation de transition 
+            
+           Pour les besoins de la réforme du financement de la radiothérapie, est ajoutée l’extension de code à 
+           usage PMSI suivante : 
+            
+           Z51.02 Prise en charge forfaitisée de radiothérapie 
+           A l’exclusion de : Z51.00 Préparation à une radiothérapie 
+                                       Z51.01 Séance d’irradiation 
+            
+                                                                                 
+             
+                                                                                  
+            

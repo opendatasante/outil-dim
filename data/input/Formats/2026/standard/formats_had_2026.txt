@@ -1,0 +1,870 @@
+# Formats PMSI HAD 2026 (RPSS, FICHCOMP, FICHSUP, VID-HOSP…)
+# Année : 2026 | Famille : Formats de recueil | Champ : HAD
+# Source : data/input/Formats/2026/standard/formats_had_2026.xlsx (origine : formats_had_2026_0.xlsx)
+# Feuilles : 24 | Champs structurés : 690
+
+================================================================================
+## Présentation — Ce document décrit les formats des fichiers HAD applicables à partir du 1er mars 2024 et également de manière rétroactive pour l'ensemble des formats à l'exception des séjours.
+  > Objet de ce document
+  > Ce document décrit les formats des fichiers HAD applicables à partir du 1er mars 2024 et également de manière rétroactive pour l’ensemble des formats à l’exception des séjours.
+  > Pour les résumés par sous-séquence (RPSS), le format change en 2024 : H1F (pour ex-DGF) et H1G (pour ex-OQN)
+Objet de ce document
+Ce document décrit les formats des fichiers HAD applicables à partir du 1er mars 2024 et également de manière rétroactive pour l'ensemble des formats à l'exception des séjours.
+Pour les résumés par sous-séquence (RPSS), le format change en 2024 : H1F (pour ex-DGF) et H1G (pour ex-OQN)
+Pour le reste des formats, l'ensemble des enregistrements fournis aux logiciels d'anonymisation et de transmission PMSI devront être au nouveau format pour l'ensemble des données transmises à partir de la période de transmission M3 (sauf si une autre date de mise en oeuvre est spécifiquement mentionnée pour un type de recueil).
+Les modifications apportées par rapport aux formats précédents sont représentées sur fond jaune. Les informations sur fond orange sont les formats inchangés mais importants à retenir.
+Une notice technique décrivant les nouveautés 2024 du recueil et du traitement de l'information médicalisée, dans l'ensemble des champs d'activité (MCO, HAD, SSR et PSY) des établissements de santé complète ce document.
+Pour chacun des formats décrits, il sera précisé au début de chaque feuille le nom du recueil, ainsi que le secteur concerné (ex-DG ou ex-OQN ou les 2).
+Fichiers type FICHCOMP(.csv)
+Les fichiers de type FICHCOMP (.csv) sont des fichiers csv, avec séparateur point virgule, la première ligne devant obligatoirement contenir le nom des colonnes . Attention à respecter strictement le nom de ces colonnes, pour éviter un rejet au niveau du logiciel de transmission sur ePMSI.
+Ces fichiers FICHCOMP (.csv) peuvent être mis en œuvre tout au long de l'année, et leur format peut évoluer également toute l'année.Ce document sera donc mis à jour au fur et à mesure de l'année lorsqu'un nouveau recueil FICHCOMP (.csv) sera demandé, ou lorsqu'une mise à jour de format surviendra.
+Conventions de lecture
+Chaque variable des différents fichiers est décrite par un certain nombre de paramètres listés en colonne. Vous trouverez ci-dessous la signification de certaines colonnes ainsi que certaines conventions de lecture des variables de ces colonnes :
+Libellé : nom de la variable
+Taille : nombre de caractères
+Début : première position du champ dans les lignes du fichier
+Fin : dernière position du champ dans les lignes du fichier
+Colonne obligatoire : - O : Valeure obligatoire - F : Valeure facultative - C : Valeure conditionnelle (les conditions sont précisées dans la colonne "conditions")
+Type de données : - Date - N : Numérique - A : Alphanumérique - A* : Alphanumérique (accepte les espaces) - A** : Alphanumérique (accepte les espaces est certains autres caractères présents dans certaines classifications par exemple : "-")
+Précision type de données : Précise le format attendu (format de la date, entier numérique, liste, …), le référentiel utilisé pour compléter la variable, le caractère fixe de la variable,…
+Cadrage/Remplissage : Pour une donnée qui ne remplit pas tout l'espace définit dans le format (nombre de caractère < taille) Si le type de donnée est alphanumérique ou date, alors cadrer la variable à gauche et remplir les caractères non utilisés à droite par des espaces (Gauche/Espace) Si le type de donnée est numérique, alors cadrer la variable à droite et remplir les caractères non utilisés à gauche par des « 0 » (Droite/Zéro) Pour une donnée facultative qui est manquante, les mêmes règles sont applicables, ce qui revient à remplir les caractères manquants par des espaces ou des zéro en fonction du type de données Pour une donnée obligatoire qui remplit nécessairement tout l'espace : NA/NA (non applicable) Les exceptions seront précisées explicitement
+Modalités : précision sur les valeurs attendues (valeurs possibles, valeur par défaut, dépendance entre variable)
+Historique de mise à jour
+Objet | Onglet | Date
+Changement du format vidhosp V016 - nombre de prestations à 4 caracteres | VIDHOSP | A partir de M1 2026
+
+================================================================================
+## RPSS non groupé ex-DGF [format H0F] — 190 car.
+  > RPSS non groupé - uniquement ex-DGF
+  > Nombre de caractères attendus pour un enregistrement = 190 + (8*n1) + (8*n2) + (8*n3) + (23*nZA)
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro de version du format du RPSS;1;3;3;Valeur fixe;O;;H0F;
+Numéro FINESS d'inscription ePMSI;4;12;9;Référentiel FINESS e-PMSI (Plage);O;;;
+Numéro FINESS de l'établissement (code géographique);13;21;9;FINESS Géographique;O;;;
+Numéro d'identification permanent du patient;22;41;20;;O;;;
+Numéro de séjour en HAD;42;61;20;;O;;;
+Date de naissance;62;69;8;JJMMAAAA;O;;;
+Sexe;70;70;1;Liste;O;;1 = homme, 2= femme, 3 = indéterminé;
+Code postal du lieu de résidence du patient ou du lieu des soins;71;75;5;CP (Hexaposte) ou 99 + Codes géographiques Pays (Insee);O;;;
+Type de lieu de domicile du patient;76;76;1;Liste;O;;1 : Domicile personnel du patient, 2 : Autre domicile, 3 : Établissement d'hébergement pour personnes âgées dépendantes (EHPAD), 4 : Patient hébergé en établissement médicosocial hors EHPAD, 5 : Patient hébergé en établissement social, 6 : Domicile personnel du patient ou autre domicile (codes 1 ou 2 ou 5) avec intervention concomitante d'un SSIAD ou d'un SPASAD;
+Numéro FINESS ESMS;77;85;9;FINESS Géographique;C;;FINESS géographique de l'établissement social ou l'établissement médico-social ou le patient est hébergé;Obligatoire si type de lieu = 3, 4 ou 5
+Date d'entrée du séjour;86;93;8;JJMMAAAA;O;;;
+Mode d'entrée;94;94;1;Liste;O;;6 : mutation, 7 : transfert définitif, 8 : domicile;
+Provenance;95;95;1;Liste;C;;1 : MCO, 2 : SMR, 3 : SLD, 4 : Psychiatrie, 6 : HAD, 7 : Structure d'hébergement médicosociale, 8 : SSIAD, 9 : adressé par le médecin traitant;Obligatoire si "Mode d'entrée dans l'unité médicale" est 6 ou 7
+Date de sortie du séjour;96;103;8;JJMMAAAA;C;;;Obligatoire si séjour terminé
+Mode de sortie;104;104;1;Liste;C;;6 : mutation, 7 : transfert définitif, 8 : domicile, 9 : Décès;Obligatoire si séjour terminé
+Destination;105;105;1;Liste;C;;1 : MCO, 2 : SMR, 3 : SLD, 4 : Psychiatrie, 6 : HAD, 7 : Structure d'hébergement médicosociale, 8 : SSIAD, 9 : adressé par le médecin traitant;Obligatoire si "Mode de sortie de l'unité médicale" est 6 ou 7
+Numéro de séquence dans le séjour complet;106;109;4;Entier;O;;;
+Date de début de séquence;110;117;8;JJMMAAAA;O;;;
+Date de fin de séquence;118;125;8;JJMMAAAA;C;;;Si séquence terminée
+Mode de prise en charge principal (MPP);126;127;2;Liste des MPP;O;;Chapitre VII du GM HAD /paragraphe 6 - Liste 3 : Récapitulatif des intitulés et des positions d'enregistrement des modes de prise en charge;
+Mode de prise en charge associé (MPA);128;129;2;Liste des MPA;O;;Chapitre VII du GM HAD /paragraphe 6 - Liste 3 : Récapitulatif des intitulés et des positions d'enregistrement des modes de prise en charge "00" s'il n'existe pas de MPA;Il existe des règles d'association MPP/MPA (Chapitre VII du GM HAD / paragraphe 3 : Tableaux croisés des associations de modes de prise en charge principal et associé)
+Mode de prise en charge associé documentaire 1;130;131;2;Liste des MPD;O;;Chapitre VII du GM HAD /paragraphe 6 - Liste 3 : Récapitulatif des intitulés et des positions d'enregistrement des modes de prise en charge "00" s'il n'existe pas de MPD;
+Mode de prise en charge associé documentaire 2;132;133;2;Liste des MPD;O;;;
+Mode de prise en charge associé documentaire 3;134;135;2;Liste des MPD;O;;;
+Mode de prise en charge associé documentaire 4;136;137;2;Liste des MPD;O;;;
+Mode de prise en charge associé documentaire 5;138;139;2;Liste des MPD;O;;;
+Indice de Karnofsky;140;142;3;Entier;O;;[010-100];
+Passage par une structure des urgences ​;143;143;1;Liste;F;;5 : Structure des Urgences de l'EG, U : Urgences d'une autre EG, V : 5 et U;
+Type d'autorisation;144;145;2;;F;;Vide autorisé ou 00 : Socle 01 : Réadaptation 02 : Ante Post partum 03 : enfant < 3 ans;
+Nature du séjour;146;147;2;Liste;O;;Doit être codée obligatoirement dans la 1ere séquence, puis impérativement reportée dans tous les RPSS de toutes les séquences suivantes : 01 : Soins de la petite enfance, 02 : Antepartum, 03 : Postpartum, 04 : Soins palliatifs, 05 : Surveillance, 06 : Rééducation orthopédique, 07 : Soins ponctuels, 08 : Soins complexes;
+Confirmation de codage;148;148;1;Liste;C;;1 : Oui;Obligatoire si situation de codage le nécessite (Chapitre VII du GM HAD / paragraphe 3 : Tableaux croisés des associations de modes de prise en charge principal et associé)
+Nombre de diagnostics DCMPP (n1);149;149;1;Entier;O;;[0-9];
+Nombre de diagnostics DCMPA (n2);150;150;1;Entier;O;;[0-9], supérieur ou égal à 1 si le MPA renseigné est différent de 00;
+Nombre de diagnostics associés (n3);151;152;2;Entier;O;;[00-99];
+Cotation dépendance AVQ, habillage/toilette;153;153;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, locomotion;154;154;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, alimentation;155;155;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, continence;156;156;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, comportement;157;157;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, relation;158;158;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Numéro de sousséquence;159;162;4;Entier;O;;;
+Date de début de sousséquence;163;170;8;JJMMAAAA;O;;;
+Date de fin de sousséquence;171;178;8;JJMMAAAA;O;;;
+Dernière sousséquence du séjour;179;179;1;Liste;O;;1 : Oui, 2 : Non;
+Nombre de zones d'actes CCAM (NZa);180;182;3;Entier;O;;;
+Diagnostic principal;183;190;8;CIM10-PMSI-FR;O;;;
+Diagnostic DCMPP n°1;;;8;CIM10-PMSI-FR;O;;;Le nombre de DCMPP doit coincider avec la variable n1
+Diagnostic DCMPP n°2;;;8;;;;;
+Diagnostic DCMPP n° n1;;;8;CIM10-PMSI-FR;C;;;
+Diagnostic DCMPA n°1;;;8;CIM10-PMSI-FR;O;;;Le nombre de DCMPA doit coincider avec la variable n2
+Diagnostic DCMPA n° n2;;;8;CIM10-PMSI-FR;C;;;
+DA n° 1;;;8;CIM10-PMSI-FR;O;;;Le nombre de DA doit coincider avec la variable n3
+DA n° n3;;;8;CIM10-PMSI-FR;C;;;
+Acte CCAM n° 1 — Date de réalisation;;;8;JJMMAAAA;O;;;Signalement si non renseigné
+Code CCAM;;;7;CCAM;O;;;
+Extension PMSI;;;3;CCAM;C;;;Si l'extension existe alors obligatoire
+Code de la phase;;;1;CCAM;O;;;
+Code de l'activité;;;1;CCAM;O;;;
+Extension documentaire;;;1;CCAM;C;;;
+Nombre de réalisations;;;2;Entier;O;;;
+Acte CCAM n° NbZa — Date de réalisation;;;8;JJMMAAAA;O;;;Signalement si non renseigné
+Code CCAM;;;7;CCAM;O;;;
+Extension PMSI;;;3;CCAM;C;;;Si l'extension existe alors obligatoire
+Code de la phase;;;1;CCAM;O;;;
+Code de l'activité;;;1;CCAM;O;;;
+Extension documentaire;;;1;CCAM;C;;;
+Nombre de réalisations;;;2;Entier;O;;;
+
+================================================================================
+## RPSS groupé ex-DGF [format H1F] — 190 car.
+  > RPSS groupé - uniquement ex-DGF
+  > Nombre de caractères attendus pour un enregistrement = 190 + (8*n1) + (8*n2) + (8*n3) + (23*nZA) + 31 + ((Nt-1)*21)
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro de version du format du RPSS;1;3;3;Valeur fixe;O;;H1F;
+Numéro FINESS d'inscription ePMSI;4;12;9;Référentiel FINESS e-PMSI (Plage);O;;;
+Numéro FINESS de l'établissement (code géographique);13;21;9;FINESS Géographique;O;;;
+Numéro d'identification permanent du patient;22;41;20;;O;;;
+Numéro de séjour en HAD;42;61;20;;O;;;
+Date de naissance;62;69;8;JJMMAAAA;O;;;
+Sexe;70;70;1;Liste;O;;1 = homme, 2= femme, 3 = indéterminé;
+Code postal du lieu de résidence du patient ou du lieu des soins;71;75;5;CP (Hexaposte) ou 99 + Codes géographiques Pays (Insee);O;;;
+Type de lieu de domicile du patient;76;76;1;Liste;O;;1 : Domicile personnel du patient, 2 : Autre domicile, 3 : Établissement d'hébergement pour personnes âgées dépendantes (EHPAD), 4 : Patient hébergé en établissement médicosocial hors EHPAD, 5 : Patient hébergé en établissement social, 6 : Domicile personnel du patient ou autre domicile (codes 1 ou 2 ou 5) avec intervention concomitante d'un SSIAD ou d'un SPASAD;
+Numéro FINESS ESMS;77;85;9;FINESS Géographique;C;;FINESS géographique de l'établissement social ou l'établissement médico-social ou le patient est hébergé;Obligatoire si type de lieu = 3, 4 ou 5
+Date d'entrée du séjour;86;93;8;JJMMAAAA;O;;;
+Mode d'entrée;94;94;1;Liste;O;;6 : mutation, 7 : transfert définitif, 8 : domicile;
+Provenance;95;95;1;Liste;C;;1 : MCO, 2 : SMR, 3 : SLD, 4 : Psychiatrie, 6 : HAD, 7 : Structure d'hébergement médicosociale, 8 : SSIAD, 9 : adressé par le médecin traitant;Obligatoire si "Mode d'entrée dans l'unité médicale" est 6 ou 7
+Date de sortie du séjour;96;103;8;JJMMAAAA;C;;;Obligatoire si séjour terminé
+Mode de sortie;104;104;1;Liste;C;;6 : mutation, 7 : transfert définitif, 8 : domicile, 9 : Décès;Obligatoire si séjour terminé
+Destination;105;105;1;Liste;C;;1 : MCO, 2 : SMR, 3 : SLD, 4 : Psychiatrie, 6 : HAD, 7 : Structure d'hébergement médicosociale, 8 : SSIAD, 9 : adressé par le médecin traitant;Obligatoire si "Mode de sortie de l'unité médicale" est 6 ou 7
+Numéro de séquence dans le séjour complet;106;109;4;Entier;O;;;
+Date de début de séquence;110;117;8;JJMMAAAA;O;;;
+Date de fin de séquence;118;125;8;JJMMAAAA;C;;;Si séquence terminée
+Mode de prise en charge principal (MPP);126;127;2;Liste des MPP;O;;Chapitre VII du GM HAD /paragraphe 6 - Liste 3 : Récapitulatif des intitulés et des positions d'enregistrement des modes de prise en charge;
+Mode de prise en charge associé (MPA);128;129;2;Liste des MPA;O;;Chapitre VII du GM HAD /paragraphe 6 - Liste 3 : Récapitulatif des intitulés et des positions d'enregistrement des modes de prise en charge "00" s'il n'existe pas de MPA;Il existe des règles d'association MPP/MPA (Chapitre VII du GM HAD / paragraphe 3 : Tableaux croisés des associations de modes de prise en charge principal et associé)
+Mode de prise en charge associé documentaire 1;130;131;2;Liste des MPD;O;;Chapitre VII du GM HAD /paragraphe 6 - Liste 3 : Récapitulatif des intitulés et des positions d'enregistrement des modes de prise en charge "00" s'il n'existe pas de MPD;
+Mode de prise en charge associé documentaire 2;132;133;2;Liste des MPD;O;;;
+Mode de prise en charge associé documentaire 3;134;135;2;Liste des MPD;O;;;
+Mode de prise en charge associé documentaire 4;136;137;2;Liste des MPD;O;;;
+Mode de prise en charge associé documentaire 5;138;139;2;Liste des MPD;O;;;
+Indice de Karnofsky;140;142;3;Entier;O;;[010-100];
+Passage par une structure des urgences ​;143;143;1;Liste;F;;5 : Structure des Urgences de l'EG, U : Urgences d'une autre EG, V : 5 et U;
+Type d'autorisation;144;145;2;;F;;Vide autorisé ou 00 : Socle 01 : Réadaptation 02 : Ante Post partum 03 : enfant < 3 ans;
+Nature du séjour;146;147;2;Liste;O;;Doit être codée obligatoirement dans la 1ere séquence, puis impérativement reportée dans tous les RPSS de toutes les séquences suivantes : 01 : Soins de la petite enfance, 02 : Antepartum, 03 : Postpartum, 04 : Soins palliatifs, 05 : Surveillance, 06 : Rééducation orthopédique, 07 : Soins ponctuels, 08 : Soins complexes;
+Confirmation de codage;148;148;1;Liste;C;;1 : Oui;Obligatoire si situation de codage le nécessite (Chapitre VII du GM HAD / paragraphe 3 : Tableaux croisés des associations de modes de prise en charge principal et associé)
+Nombre de diagnostics DCMPP (n1);149;149;1;Entier;O;;[0-9];
+Nombre de diagnostics DCMPA (n2);150;150;1;Entier;O;;[0-9], supérieur ou égal à 1 si le MPA renseigné est différent de 00;
+Nombre de diagnostics associés (n3);151;152;2;Entier;O;;[00-99];
+Cotation dépendance AVQ, habillage/toilette;153;153;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, locomotion;154;154;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, alimentation;155;155;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, continence;156;156;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, comportement;157;157;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, relation;158;158;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Numéro de sousséquence;159;162;4;Entier;O;;;
+Date de début de sousséquence;163;170;8;JJMMAAAA;O;;;
+Date de fin de sousséquence;171;178;8;JJMMAAAA;O;;;
+Dernière sousséquence du séjour;179;179;1;Liste;O;;1 : Oui, 2 : Non;
+Nombre de zones d'actes CCAM (NZa);180;182;3;Entier;O;;;
+Diagnostic principal;183;190;8;CIM10-PMSI-FR;O;;;
+Diagnostic DCMPP n°1;191;198;8;CIM10-PMSI-FR;O;;;Le nombre de DCMPP doit coincider avec la variable n1
+Diagnostic DCMPP n°2;;;8;;;;;
+Diagnostic DCMPP n° n1;;;8;CIM10-PMSI-FR;C;;;
+Diagnostic DCMPA n°1;;;8;CIM10-PMSI-FR;O;;;Le nombre de DCMPA doit coincider avec la variable n2
+Diagnostic DCMPA n° n2;;;8;CIM10-PMSI-FR;C;;;
+DA n° 1;;;8;CIM10-PMSI-FR;O;;;Le nombre de DA doit coincider avec la variable n3
+DA n° n3;;;8;CIM10-PMSI-FR;C;;;
+Acte CCAM n° 1 — Date de réalisation;;;8;JJMMAAAA;O;;;Signalement si non renseigné
+Code CCAM;;;7;CCAM;O;;;
+Extension PMSI;;;3;CCAM;C;;;Si l'extension existe alors obligatoire
+Code de la phase;;;1;CCAM;O;;;
+Code de l'activité;;;1;CCAM;O;;;
+Extension documentaire;;;1;CCAM;C;;;
+Nombre de réalisations;;;2;Entier;O;;;
+Acte CCAM n° NbZa — Date de réalisation;;;8;JJMMAAAA;O;;;Signalement si non renseigné
+Code CCAM;;;7;CCAM;O;;;
+Extension PMSI;;;3;CCAM;C;;;Si l'extension existe alors obligatoire
+Code de la phase;;;1;CCAM;O;;;
+Code de l'activité;;;1;CCAM;O;;;
+Extension documentaire;;;1;CCAM;C;;;
+Nombre de réalisations;;;2;Entier;O;;;
+Groupage — Version de la classification;;;2;Renvoi de la Fonction Groupage;O;;;
+Code retour;;;3;Renvoi de la Fonction Groupage;O;;;
+Numéro du groupe homogène de prise en charge (GHPC);;;4;Liste GHPC;O;;;
+Nombre de zones tarifaires (GHT) Nt (1 à 4);;;1;Entier;O;;[1-4];
+Zone tarifaire n°1 — N° GHT;;;2;Liste GHT;O;;;
+Date de début;;;8;JJMMAAAA;O;;;
+Date de fin;;;8;JJMMAAAA;O;;;
+Nombre de jours;;;3;Entier;O;;;
+Zone tarifaire n°Nt — N° GHT;;;2;Liste GHT;O;;;
+Date de début;;;8;JJMMAAAA;O;;;
+Date de fin;;;8;JJMMAAAA;O;;;
+Nombre de jours;;;3;Entier;O;;;
+
+================================================================================
+## RPSS non groupé ex-OQN [format H0G] — 190 car.
+  > RPSS non groupé - uniquement ex-OQN
+  > Nombre de caractères attendus pour un enregistrement = 190 + (8*n1) + (8*n2) + (8*n3) + (23*nZA)
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro de version du format du RPSS;1;3;3;Valeur fixe;O;;H0G;
+Numéro FINESS d'inscription ePMSI;4;12;9;Référentiel FINESS e-PMSI (Plage);O;;;
+Numéro FINESS de l'établissement (code géographique);13;21;9;FINESS Géographique;O;;;
+Numéro d'identification permanent du patient;22;41;20;;O;;;
+Numéro d'entrée;42;50;9;Entier;O;;;
+N° de facture;51;59;9;Entier;O;;;
+Séjour facturable à l'assurance maladie;60;60;1;Liste;O;;0, 1, 2, 3;
+Motif de la non facturation à l'assurance maladie;61;61;1;Liste;C;;1, 2, 3, 4, 5, 6, 7, 8, 9, E;
+Date de naissance;62;69;8;JJMMAAAA;O;;;
+Sexe;70;70;1;Liste;O;;1 = homme, 2= femme, 3 = indéterminé;
+Code postal du lieu de résidence du patient ou du lieu des soins;71;75;5;CP (Hexaposte) ou 99 + Codes géographiques Pays (Insee);O;;;
+Type de lieu de domicile du patient;76;76;1;Liste;O;;1 : Domicile personnel du patient, 2 : Autre domicile, 3 : Établissement d'hébergement pour personnes âgées dépendantes (EHPAD), 4 : Patient hébergé en établissement médicosocial hors EHPAD, 5 : Patient hébergé en établissement social, 6 : Domicile personnel du patient ou autre domicile (codes 1 ou 2 ou 5) avec intervention concomitante d'un SSIAD ou d'un SPASAD;
+Numéro FINESS ESMS;77;85;9;FINESS Géographique;C;;FINESS géographique de l'établissement social ou l'établissement médico-social ou le patient est hébergé;Obligatoire si type de lieu = 3, 4 ou 5
+Date d'entrée du séjour;86;93;8;JJMMAAAA;O;;;
+Mode d'entrée;94;94;1;Liste;O;;6 : mutation, 7 : transfert définitif, 8 : domicile;
+Provenance;95;95;1;Liste;C;;1 : MCO, 2 : SMR, 3 : SLD, 4 : Psychiatrie, 6 : HAD, 7 : Structure d'hébergement médicosociale, 8 : SSIAD, 9 : adressé par le médecin traitant;Obligatoire si "Mode d'entrée dans l'unité médicale" est 6 ou 7
+Date de sortie du séjour;96;103;8;JJMMAAAA;C;;;Obligatoire si séjour terminé
+Mode de sortie;104;104;1;Liste;C;;6 : mutation, 7 : transfert définitif, 8 : domicile, 9 : Décès;Obligatoire si séjour terminé
+Destination;105;105;1;Liste;C;;1 : MCO, 2 : SMR, 3 : SLD, 4 : Psychiatrie, 6 : HAD, 7 : Structure d'hébergement médicosociale, 8 : SSIAD, 9 : adressé par le médecin traitant;Obligatoire si "Mode de sortie de l'unité médicale" est 6 ou 7
+Numéro de séquence dans le séjour complet;106;109;4;Entier;O;;;
+Date de début de séquence;110;117;8;JJMMAAAA;O;;;
+Date de fin de séquence;118;125;8;JJMMAAAA;C;;;Si séquence terminée
+Mode de prise en charge principal (MPP);126;127;2;Liste des MPP;O;;Chapitre VII du GM HAD /paragraphe 6 - Liste 3 : Récapitulatif des intitulés et des positions d'enregistrement des modes de prise en charge;
+Mode de prise en charge associé (MPA);128;129;2;Liste des MPA;O;;Chapitre VII du GM HAD /paragraphe 6 - Liste 3 : Récapitulatif des intitulés et des positions d'enregistrement des modes de prise en charge "00" s'il n'existe pas de MPA;Il existe des règles d'association MPP/MPA (Chapitre VII du GM HAD / paragraphe 3 : Tableaux croisés des associations de modes de prise en charge principal et associé)
+Mode de prise en charge associé documentaire 1;130;131;2;Liste des MPD;O;;Chapitre VII du GM HAD /paragraphe 6 - Liste 3 : Récapitulatif des intitulés et des positions d'enregistrement des modes de prise en charge "00" s'il n'existe pas de MPD;
+Mode de prise en charge associé documentaire 2;132;133;2;Liste des MPD;O;;;
+Mode de prise en charge associé documentaire 3;134;135;2;Liste des MPD;O;;;
+Mode de prise en charge associé documentaire 4;136;137;2;Liste des MPD;O;;;
+Mode de prise en charge associé documentaire 5;138;139;2;Liste des MPD;O;;;
+Indice de Karnofsky;140;142;3;Entier;O;;[010-100];
+Passage par une structure des urgences ​;143;143;1;Liste;F;;5 : Structure des Urgences de l'EG, U : Urgences d'une autre EG, V : 5 et U;
+Type d'autorisation;144;145;2;;F;;Vide autorisé ou 00 : Socle 01 : Réadaptation 02 : Ante Post partum 03 : enfant < 3 ans;
+Nature du séjour;146;147;2;Liste;O;;Doit être codée obligatoirement dans la 1ere séquence, puis impérativement reportée dans tous les RPSS de toutes les séquences suivantes : 01 : Soins de la petite enfance, 02 : Antepartum, 03 : Postpartum, 04 : Soins palliatifs, 05 : Surveillance, 06 : Rééducation orthopédique, 07 : Soins ponctuels, 08 : Soins complexes;
+Confirmation de codage;148;148;1;Liste;C;;1 : Oui;Obligatoire si situation de codage le nécessite (Chapitre VII du GM HAD / paragraphe 3 : Tableaux croisés des associations de modes de prise en charge principal et associé)
+Nombre de diagnostics DCMPP (n1);149;149;1;Entier;O;;[0-9];
+Nombre de diagnostics DCMPA (n2);150;150;1;Entier;O;;[0-9], supérieur ou égal à 1 si le MPA renseigné est différent de 00;
+Nombre de diagnostics associés (n3);151;152;2;Entier;O;;[00-99];
+Cotation dépendance AVQ, habillage/toilette;153;153;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, locomotion;154;154;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, alimentation;155;155;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, continence;156;156;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, comportement;157;157;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, relation;158;158;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Numéro de sousséquence;159;162;4;Entier;O;;;
+Date de début de sousséquence;163;170;8;JJMMAAAA;O;;;
+Date de fin de sousséquence;171;178;8;JJMMAAAA;O;;;
+Dernière sousséquence du séjour;179;179;1;Liste;O;;1 : Oui, 2 : Non;
+Nombre de zones d'actes CCAM (NZa);180;182;3;Entier;O;;;
+Diagnostic principal;183;190;8;CIM10-PMSI-FR;O;;;
+Diagnostic DCMPP n°1;;;8;CIM10-PMSI-FR;O;;;Le nombre de DCMPP doit coincider avec la variable n1
+Diagnostic DCMPP n°2;;;8;;;;;
+Diagnostic DCMPP n° n1;;;8;CIM10-PMSI-FR;C;;;
+Diagnostic DCMPA n°1;;;8;CIM10-PMSI-FR;O;;;Le nombre de DCMPA doit coincider avec la variable n2
+Diagnostic DCMPA n° n2;;;8;CIM10-PMSI-FR;C;;;
+DA n° 1;;;8;CIM10-PMSI-FR;O;;;Le nombre de DA doit coincider avec la variable n3
+DA n° n3;;;8;CIM10-PMSI-FR;C;;;
+Acte CCAM n° 1 — Date de réalisation;;;8;JJMMAAAA;O;;;Signalement si non renseigné
+Code CCAM;;;7;CCAM;O;;;
+Extension PMSI;;;3;CCAM;C;;;Si l'extension existe alors obligatoire
+Code de la phase;;;1;CCAM;O;;;
+Code de l'activité;;;1;CCAM;O;;;
+Extension documentaire;;;1;CCAM;C;;;
+Nombre de réalisations;;;2;Entier;O;;;
+Acte CCAM n° NbZa — Date de réalisation;;;8;JJMMAAAA;O;;;Signalement si non renseigné
+Code CCAM;;;7;CCAM;O;;;
+Extension PMSI;;;3;CCAM;C;;;Si l'extension existe alors obligatoire
+Code de la phase;;;1;CCAM;O;;;
+Code de l'activité;;;1;CCAM;O;;;
+Extension documentaire;;;1;CCAM;C;;;
+Nombre de réalisations;;;2;Entier;O;;;
+
+================================================================================
+## RPSS groupé ex-OQN [format H1G] — 190 car.
+  > RPSS groupé uniquement ex-OQN
+  > Nombre de caractères attendus pour un enregistrement = 190 + (8*n1) + (8*n2) + (8*n3) + (23*nZA) + 31 + ((Nt-1)*21)
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro de version du format du RPSS;1;3;3;Valeur fixe;O;;H1G;
+Numéro FINESS d'inscription ePMSI;4;12;9;Référentiel FINESS e-PMSI (Plage);O;;;
+Numéro FINESS de l'établissement (code géographique);13;21;9;FINESS Géographique;O;;;
+Numéro d'identification permanent du patient;22;41;20;;O;;;
+Numéro d'entrée;42;50;9;Entier;O;;;
+N° de facture;51;59;9;Entier;O;;;
+Séjour facturable à l'assurance maladie;60;60;1;Liste;O;;0, 1, 2, 3;
+Motif de la non facturation à l'assurance maladie;61;61;1;Liste;C;;1, 2, 3, 4, 5, 6, 7, 8, 9, E;
+Date de naissance;62;69;8;JJMMAAAA;O;;;
+Sexe;70;70;1;Liste;O;;1 = homme, 2= femme, 3 = indéterminé;
+Code postal du lieu de résidence du patient ou du lieu des soins;71;75;5;CP (Hexaposte) ou 99 + Codes géographiques Pays (Insee);O;;;
+Type de lieu de domicile du patient;76;76;1;Liste;O;;1 : Domicile personnel du patient, 2 : Autre domicile, 3 : Établissement d'hébergement pour personnes âgées dépendantes (EHPAD), 4 : Patient hébergé en établissement médicosocial hors EHPAD, 5 : Patient hébergé en établissement social, 6 : Domicile personnel du patient ou autre domicile (codes 1 ou 2 ou 5) avec intervention concomitante d'un SSIAD ou d'un SPASAD;
+Numéro FINESS ESMS;77;85;9;FINESS Géographique;C;;FINESS géographique de l'établissement social ou l'établissement médico-social ou le patient est hébergé;Obligatoire si type de lieu = 3, 4 ou 5
+Date d'entrée du séjour;86;93;8;JJMMAAAA;O;;;
+Mode d'entrée;94;94;1;Liste;O;;6 : mutation, 7 : transfert définitif, 8 : domicile;
+Provenance;95;95;1;Liste;C;;1 : MCO, 2 : SMR, 3 : SLD, 4 : Psychiatrie, 6 : HAD, 7 : Structure d'hébergement médicosociale, 8 : SSIAD, 9 : adressé par le médecin traitant;Obligatoire si "Mode d'entrée dans l'unité médicale" est 6 ou 7
+Date de sortie du séjour;96;103;8;JJMMAAAA;C;;;Obligatoire si séjour terminé
+Mode de sortie;104;104;1;Liste;C;;6 : mutation, 7 : transfert définitif, 8 : domicile, 9 : Décès;Obligatoire si séjour terminé
+Destination;105;105;1;Liste;C;;1 : MCO, 2 : SMR, 3 : SLD, 4 : Psychiatrie, 6 : HAD, 7 : Structure d'hébergement médicosociale, 8 : SSIAD, 9 : adressé par le médecin traitant;Obligatoire si "Mode de sortie de l'unité médicale" est 6 ou 7
+Numéro de séquence dans le séjour complet;106;109;4;Entier;O;;;
+Date de début de séquence;110;117;8;JJMMAAAA;O;;;
+Date de fin de séquence;118;125;8;JJMMAAAA;C;;;Si séquence terminée
+Mode de prise en charge principal (MPP);126;127;2;Liste des MPP;O;;Chapitre VII du GM HAD /paragraphe 6 - Liste 3 : Récapitulatif des intitulés et des positions d'enregistrement des modes de prise en charge;
+Mode de prise en charge associé (MPA);128;129;2;Liste des MPA;O;;Chapitre VII du GM HAD /paragraphe 6 - Liste 3 : Récapitulatif des intitulés et des positions d'enregistrement des modes de prise en charge "00" s'il n'existe pas de MPA;Il existe des règles d'association MPP/MPA (Chapitre VII du GM HAD / paragraphe 3 : Tableaux croisés des associations de modes de prise en charge principal et associé)
+Mode de prise en charge associé documentaire 1;130;131;2;Liste des MPD;O;;Chapitre VII du GM HAD /paragraphe 6 - Liste 3 : Récapitulatif des intitulés et des positions d'enregistrement des modes de prise en charge "00" s'il n'existe pas de MPD;
+Mode de prise en charge associé documentaire 2;132;133;2;Liste des MPD;O;;;
+Mode de prise en charge associé documentaire 3;134;135;2;Liste des MPD;O;;;
+Mode de prise en charge associé documentaire 4;136;137;2;Liste des MPD;O;;;
+Mode de prise en charge associé documentaire 5;138;139;2;Liste des MPD;O;;;
+Indice de Karnofsky;140;142;3;Entier;O;;[010-100];
+Passage par une structure des urgences ​;143;143;1;Liste;F;;5 : Structure des Urgences de l'EG, U : Urgences d'une autre EG, V : 5 et U;
+Type d'autorisation;144;145;2;;F;;Vide autorisé ou 00 : Socle 01 : Réadaptation 02 : Ante Post partum 03 : enfant < 3 ans;
+Nature du séjour;146;147;2;Liste;O;;Doit être codée obligatoirement dans la 1ere séquence, puis impérativement reportée dans tous les RPSS de toutes les séquences suivantes : 01 : Soins de la petite enfance, 02 : Antepartum, 03 : Postpartum, 04 : Soins palliatifs, 05 : Surveillance, 06 : Rééducation orthopédique, 07 : Soins ponctuels, 08 : Soins complexes;
+Confirmation de codage;148;148;1;Liste;C;;1 : Oui;Obligatoire si situation de codage le nécessite (Chapitre VII du GM HAD / paragraphe 3 : Tableaux croisés des associations de modes de prise en charge principal et associé)
+Nombre de diagnostics DCMPP (n1);149;149;1;Entier;O;;[0-9];
+Nombre de diagnostics DCMPA (n2);150;150;1;Entier;O;;[0-9], supérieur ou égal à 1 si le MPA renseigné est différent de 00;
+Nombre de diagnostics associés (n3);151;152;2;Entier;O;;[00-99];
+Cotation dépendance AVQ, habillage/toilette;153;153;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, locomotion;154;154;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, alimentation;155;155;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, continence;156;156;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, comportement;157;157;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Cotation dépendance AVQ, relation;158;158;1;Grille de dépendance AVQ-PMSI-HAD;O;;1 : "Indépendance complète ou modifiée", 2 : "Supervision ou arrangement", 3 : "Assistance partielle", 4 : "Assitance totale";
+Numéro de sousséquence;159;162;4;Entier;O;;;
+Date de début de sousséquence;163;170;8;JJMMAAAA;O;;;
+Date de fin de sousséquence;171;178;8;JJMMAAAA;O;;;
+Dernière sousséquence du séjour;179;179;1;Liste;O;;1 : Oui, 2 : Non;
+Nombre de zones d'actes CCAM (NZa);180;182;3;Entier;O;;;
+Diagnostic principal;183;190;8;CIM10-PMSI-FR;O;;;
+Diagnostic DCMPP n°1;;;8;CIM10-PMSI-FR;O;;;Le nombre de DCMPP doit coincider avec la variable n1
+Diagnostic DCMPP n°2;;;8;;;;;
+Diagnostic DCMPP n° n1;;;8;CIM10-PMSI-FR;C;;;
+Diagnostic DCMPA n°1;;;8;CIM10-PMSI-FR;O;;;Le nombre de DCMPA doit coincider avec la variable n2
+Diagnostic DCMPA n° n2;;;8;CIM10-PMSI-FR;C;;;
+DA n° 1;;;8;CIM10-PMSI-FR;O;;;Le nombre de DA doit coincider avec la variable n3
+DA n° n3;;;8;CIM10-PMSI-FR;C;;;
+Acte CCAM n° 1 — Date de réalisation;;;8;JJMMAAAA;O;;;Signalement si non renseigné
+Code CCAM;;;7;CCAM;O;;;
+Extension PMSI;;;3;CCAM;C;;;Si l'extension existe alors obligatoire
+Code de la phase;;;1;CCAM;O;;;
+Code de l'activité;;;1;CCAM;O;;;
+Extension documentaire;;;1;CCAM;C;;;
+Nombre de réalisations;;;2;Entier;O;;;
+Acte CCAM n° NbZa — Date de réalisation;;;8;JJMMAAAA;O;;;Signalement si non renseigné
+Code CCAM;;;7;CCAM;O;;;
+Extension PMSI;;;3;CCAM;C;;;Si l'extension existe alors obligatoire
+Code de la phase;;;1;CCAM;O;;;
+Code de l'activité;;;1;CCAM;O;;;
+Extension documentaire;;;1;CCAM;C;;;
+Nombre de réalisations;;;2;Entier;O;;;
+Groupage — Version de la classification;;;2;Renvoi de la Fonction Groupage;O;;;
+Code retour;;;3;Renvoi de la Fonction Groupage;O;;;
+Numéro du groupe homogène de prise en charge (GHPC);;;4;Liste GHPC;O;;;
+Nombre de zones tarifaires (GHT) Nt (1 à 4);;;1;Entier;O;;;
+Zone tarifaire n°1 — N° GHT;;;2;Liste GHT;O;;;
+Date de début;;;8;JJMMAAAA;O;;;
+Date de fin;;;8;JJMMAAAA;O;;;
+Nombre de jours;;;3;Entier;O;;;
+Zone tarifaire n°Nt — N° GHT;;;2;Liste GHT;O;;;
+Date de début;;;8;JJMMAAAA;O;;;
+Date de fin;;;8;JJMMAAAA;O;;;
+Nombre de jours;;;3;Entier;O;;;
+
+================================================================================
+## Conventions — 28 car.
+  > Fichier des Conventions
+  > ex-DG/ex-OQN
+  > Nombre de caractères attendus pour un enregistrement = 28
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+N° FINESS de l'ESMS, du SSIAD ou du SPASAD;1;9;9;FINESS Géographique;O;;Tous les Numéro FINESS ESMS présents dans les RPSS doivent être présents dans ce fichier;
+Type d'établissement;10;11;2;Liste des types d'ESMS + Liste complémentaire;O;;Liste de l'annexe 2 de la CIRCULAIRE N DGOS/R4/DGCS/2013/107 du 18 mars 2013 relative à l'intervention des établissements d'hospitalisation à domicile dans les établissements d'hébergement à caractère social ou médico-social ET 32 : Autre établissement social, 33 : Intervention conjointe avec un SSIAD ou un SPASAD;
+Code forfait de soins;12;12;1;Liste;O;;0 : sans forfait de soins, 1 : avec forfait de soins;
+Date de début de la convention;13;20;8;JJMMAAAA;O;;;
+Date de fin de la convention;21;28;8;JJMMAAAA;F;;;
+
+================================================================================
+## FICHCOMP(.csv) art. 50 TMSC
+  > Fichcomp(.csv) art. 50 TMSC (traitements médicamenteux systémiques du cancer)
+  > ex-DG / ex-OQN
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS d'inscription ePMSI — finess_pmsi;;;9;Référentiel FINESS e-PMSI (Plage);O;;;
+Numéro de séjour en HAD ( ex-DGF) Numéro d'entrée ( ex-OQN ) — num_admin;;;<=20;;O;;ex-DGF sur 20 caractères ex-OQN sur 9 caractères;
+ID Exp — id_exp;;;5;Valeur fixe;O;;N9908;
+N°ordre — id_ord;;;1;Valeur fixe;O;;1;
+Numéro FINESS MCO — finess_mco;;;9;;O;;Finess de l'ES MCO partenaire avec lequel l'ES HAD a conventionné (finess géographique);
+Date d'administation — date_admin;;;8;JJMMAAAA;O;;Date d'administration des TSMC;
+
+================================================================================
+## FICHCOMP(.csv) méd immuno
+  > Fichomp(.csv) médicaments immunothérapie (csv séparateur point virgule) | Fichier 1/1
+  > ex-DG
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS d'inscription ePMSI — finess_pmsi;;;9;Référentiel FINESS e-PMSI (Plage);O;;;
+Numéro de séjour en HAD — numadmin;;;<=20;;O;;;
+ID Exp — id_exp;;;5;Valeur fixe;O;;N9907;
+N°ordre — id_ord;;;1;Valeur fixe;O;;1;
+
+================================================================================
+## FICHSUP Evaluations anticipées — 42 car.
+  > FICHSUP | Evaluations anticipées pour les patients résidant en EHPAD
+  > ex-DG/ex-OQN
+  > Nombre de caractères attendus pour un enregistrement = 42
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS d'inscription ePMSI;1;9;9;Référentiel FINESS e-PMSI (Plage);O;;;
+Numéro FINESS géographique;10;18;9;Référentiel FINESS;O;;;
+Type de fichier;19;21;3;Valeur fixe;O;;G77;
+Année;22;25;4;AAAA;O;;;
+Période;26;27;2;MM;O;;;
+Nombre de patients en EHPAD;28;32;5;Entier;O;;Un patient ne peut être compté qu'une seule fois quelque soit le nombre d'évaluations dont il a fait l'objet. Le compteur est remis à zéro en début d'année (transmission M1);
+Nombre de patients dans les autres ESMS (hors EHPAD);33;37;5;Entier;O;;;
+Nombre de patients dans les établissements sociaux;38;42;5;Entier;O;;;
+
+================================================================================
+## VID-HOSP — A partir de M1 2026
+  > VID-HOSP V016 pour 2026 | A partir de M1 2026
+  > ex-DGF
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+N° immatriculation assuré;1;13;13;;O;;;A prendre sur l'attestation de droits, la carte Vitale ou la prise en charge.
+Clé du N° immatriculation;14;15;2;;O;;;A prendre sur l'attestation de droits, la carte Vitale ou la prise en charge.. Clé à contrôler après la saisie annexe 5
+Code Grand Régime;16;17;2;;O;;;A prendre sur l'attestation de droits, la carte Vitale ou la prise en charge. Voir codification annexe 2
+Code gestion;18;19;2;;O;;;Reporter l'information figurant dans la zone « régime obligatoire » de la carte vitale
+Date de naissance du bénéficiaire;20;27;8;;O;;;Indiquer ici la date de naissance du bénéficiaire. ATTENTION format différent de B2 JJMMAAAA
+Sexe du bénéficiaire;28;28;1;;O;;;1 = homme, 2 = femme, 3 =indéterminé (autorisé à partir de M3 2023)
+N° administratif de séjour;29;48;20;;O;;;
+N° format VID-HOSP;49;52;4;;O;;;V016
+N° FINESS d'inscription e-PMSI;53;61;9;;O;;;
+N° immatriculation individuel;62;74;13;;F;;;A renseigner si l'information est présente sur la carte Vitale, l'attestation Clé à contrôler après la saisie, cf. annexe 5 de la norme B2
+Clé du N° immatriculation individuel;75;76;2;;F;;;A prendre sur le même support que le n° immatriculation. Clé à contrôler après la saisie, cf. annexe 5 de la norme B2
+Justification d'exonération ou de modulation du ticket modérateur;77;77;1;;O;;;Précise et justifie l'exonération ou la modulation du ticket modérateur appliqué aux soins facturés. Cf. codification annexe 9. Cette justification vaut pour la totalité de la facture, sauf indication contraire au niveau de la ligne dans le type 3 (position 64) ou le Type 4 (position 54) en Norme CP.
+Code de prise en charge du forfait journalier;78;78;1;;F;;;
+Nature d'assurance;79;80;2;;O;;;10 : maladie / 13 : maladie régime local Alsace-Moselle / 30 : maternité / 41 : accident du travail / 90 : prévention maladie
+Type de contrat;81;82;2;;F;;;Indiquer le type de contrat codification fournie par la caisse. 85 : sortants du dispositif CMUC (géré par un organisme obligatoire) 87 : sortants du dispositif CMUC (géré par un organisme complémentaire) 88 : aide à la mutualisation (panier de biens = panier CMUC) 89 : bénéficiaire de la CMU complémentaire (en cours), quel que soit le gestionnaire
+Séjour facturable à l'assurance maladie;83;83;1;;O;;;
+Motif de la non facturation à l'assurance maladie;84;84;1;;N;;;Valeurs acceptées {' ',1, 2, 3, 4, 5, 6, 7, 8, 9, E}
+Facturation du 18 €;85;85;1;;O;;;Participation forfaitaire de 18€ en cas de réalisation d'actes coûteux au cours de la prise en charge
+Nombre de venues de la facture;86;89;4;;O;;;
+Montant à facturer au titre du TM;90;99;10;;O;;;
+Montant à facturer au titre du FJ;100;109;10;;O;;;
+Montant total du séjour remboursable pour l'AMO (i.e. hors prestations annexes);110;119;10;;O;;;
+Montant lié à la majoration au parcours de soins;120;123;4;;O;;;
+Montant base remboursement;124;133;10;;O;;;
+Taux de remboursement;134;138;5;;O;;;
+Patient bénéficiaire de la CMU;139;139;1;;F;;;0 : Non | 1 : Oui, laisser à vide si pas d'information
+N° administratif de séjour de la mère;140;159;20;;F;;;A renseigner pour tous les nouveau-nés dont la mère est hospitalisée dans l'établissement
+Hospitalisation d'un nouveau-né auprès de la mère;160;160;1;;F;;;1 pour oui laisser à vide sinon
+Hospitalisation pour prélèvement d'organes;161;161;1;;F;;;non utilisé pour les séjours après mars 2023
+Date de l'hospitalisation;162;169;8;;O;;;Date du début de l'hospitalisation quel que soit l'établissement (en cas de transfert par exemple). ATTENTION format différent de B2 JJMMAAAA
+Montant total du séjour remboursable pour l'AMC;170;179;10;;O;;;Dans le cas d'un séjour normal, il doit correspondre au montant du reste à charge patient hors prestations annexes. Il doit être renseigné même si le patient n'a pas d'assurance complémentaire.
+Code participation assuré;180;180;1;;F;;;
+N° d'entrée;181;189;9;;O;;;N° attribué par l'établissement
+Rang de naissance;190;190;1;;F;;;
+Rang du bénéficiaire;191;193;3;;F;;;Valeur 000 pour le régime général. A prendre sur l'attestation de droits ou la prise en charge pour autres régimes si présent
+N° caisse gestionnaire;194;196;3;;O;;;A prendre sur l'attestation de droits, la carte Vitale ou la prise en charge. Voir codification annexe 3
+N° centre gestionnaire;197;200;4;;O;;;A prendre sur l'attestation de droits, la carte Vitale ou la prise en charge. Pour le RSI : cadrage du numéro de centre à gauche, le 4ème caractère doit être renseigné par un 0 en position 57
+Filler;201;230;30;;F;;;Réservé pour usage futur ,
+Confirmation de la prise en charge dans le cadre du dispositif des soins urgents;231;231;1;;;;;1 pour oui laisser à vide sinon
+Numéro accident du travail ou date d'accident de droit commun;232;240;9;;F;;;L'organisme obligatoire peut selon conventions régler directement la part de l'organisme complémentaire à l'établissement ou à l'assuré ou transmettre l'image de son décompte à l'organisme complémentaire. Lorsque l'établissement pratique un tiers payant sur la part complémentaire, il doit obligatoirement positionner le n° de l'organisme complémentaire, cadré à droite, et complété par des zéros à gauche, ou le top mutualiste «M » en position 128, la zone étant complétée par des blancs.
+N° d'organisme complémentaire;241;250;10;;F;;;L'organisme obligatoire peut selon conventions régler directement la part de l'organisme complémentaire à l'établissement ou à l'assuré ou transmettre l'image de son décompte à l'organisme complémentaire. Lorsque l'établissement pratique un tiers payant sur la part complémentaire, il doit obligatoirement positionner le n° de l'organisme complémentaire, cadré à droite, et complété par des zéros à gauche, ou le top mutualiste «M » en position 128, la zone étant complétée par des blancs.
+Nature de la pièce justificative des droits;251;251;1;;O;;;Voir codification en annexe 8 - JUSTIFICATION DES DROITS AMO
+Prise en charge établie le;252;259;8;;F;;;Obligatoire si l'établissement a indiqué qu'il possède une prise en charge. Indiquer la date de prise en charge par l'organisme d'Assurance maladie.ATTENTION format différent de B2 JJMMAAAA
+Attestation de droits, carte Vitale ou prise en charge valable à compter du.;260;267;8;;F;;;Obligatoire si l'établissement a indiqué que l'assuré a présenté une attestation de droits, une carte Vitale ou une prise en charge. Indiquer la date de validité de cette attestation. ATTENTION format différent de B2 JJMMAAAA
+Délivrée par;268;270;3;;F;;;Code de l'organisme ayant délivré l'attestation de droits, la carte Vitale ou la prise en charge. (A prendre sur l'attestation de droits, la carte Vitale ou la prise en charge)
+Régime de prestation de l'assuré;271;273;3;;F;;;A reprendre sur la prise en charge ou laisser à 000. Cette information est obligatoire, en cas de présence de types 2B/2C, pour les bénéficiaires relevant de la subsistance « F212 », au sens du décret du 22.12.1967 (ex : bénéficiaires hospitalisés MECS, …)
+Top éclatement des flux par l'établissement;274;274;1;;F;;;Valeur « F » : éclatement du flux à la source par l'établissement. La part AMC est transmise sur une facture distincte (hors CMU uniquement). A blanc : Pas d'éclatement à la source.
+Date d'entrée;275;282;8;;O;;;Date d'entrée de l'hospitalisé dans l'établissement qui présente la facture (ou date de début de facturation). ATTENTION format différent de B2 JJMMAAAA
+Date de sortie;283;290;8;;O;;;Indiquer la date de sortie réelle si tel est le cas, ou la date limite de facturation s'il s'agit d'une facturation partielle. ATTENTION format différent de B2 JJMMAAAA
+Montant total du séjour facturé au patient;291;298;8;;N;;;Indicateur Simphonie Montant facturé au titre de la part patient
+Rejet AMO;299;299;1;;O;;;Indicateur Simphonie Nombre de fois où FT AMO a été rejetée (0 à 9)
+Date de facturation AMO;300;307;8;;N;;;Indicateur Simphonie Date de l'envoi de la FT AMO
+Date de facturation AMC;308;315;8;;N;;;Indicateur Simphonie Date de l'envoi de la FT AMC
+Date de facturation patient;316;323;8;;N;;;Indicateur Simphonie Date de l'envoi de la FT patient
+Date de paiement AMO;324;331;8;;N;;;Indicateur Simphonie Date à laquelle la FT AMO est payée en totalité (statut S16)
+Date de paiement AMC;332;339;8;;N;;;Indicateur Simphonie Date à laquelle la FT AMC est payée en totalité (statut S16)
+Date de paiement patient;340;347;8;;N;;;Indicateur Simphonie Date à laquelle la FT patient est payée en totalité (statut S16)
+Statut FT AMO;348;348;1;;O;;;0 : avant FT validée (statut S2 à S5) 1 : FT validée (statut S6 à S12, S14, S19, et S20) 2 : FT en NiNi (statut S13) 3 : FT payée (S15+S16+S17+S18) 9 : sans objet
+Statut FT AMC;349;349;1;;O;;;0 : avant FT validée (statut S2 à S5) 1 : FT validée (statut S6 à S12, S14, S19, et S20) 2 : FT en NiNi (statut S13) 3 : FT payée (S15+S16+S17+S18) 9 : sans objet
+Statut FT patient;350;350;1;;O;;;0 : avant FT validée (statut S2 à S5) 1 : FT validée (statut S6 à S12, S14, S19, et S20) 2 : FT en NiNi (statut S13) 3 : FT payée (S15+S16+S17+S18) 9 : sans objet
+Pays d'assurance social;351;353;3;;O;;;Code INSEE à 5 chiffres, sans les deux premiers chiffres 99. Ou bien code ISO ISO 3166-1 Alpha-3. Pour renseigner cette donnée, il est important de prendre en compte le contexte assurantiel du patient (et non son pays d'origine). Par exemple, un patient français peut avoir une assurance étrangère (anglaise, américaine ou autre…). De même, un patient américain peut avoir une assurance anglaise ou autre. Le code pays à renseigner est bien le code pays de l'assurance du patient. » Mettre 000 ou laisser à blanc quand l'information n'est pas disponible.
+Numéro d'identification permanent du patient (IPP);354;373;20;;O;;;
+Identifiant national de santé (INS);374;388;15;;;;;13+2
+ART51;389;389;1;;F;;;1 si séjour, actes ou consultations externes relevant d'expérimentatione article 51, vide sinon
+Complément au numéro de titre de recette;390;395;6;;F;;;Obligatoire pour le receveur des hôpitaux publics. Complément au numéro de titre de recette (position 30-38 du type 2 CP).
+Top déclaration de médecin traitant;396;396;1;;F;;;Valeur « O » si le bénéficiaire a déclaré un médecin traitant. Valeur « N » si le bénéficiaire n'a pas déclaré de médecin traitant. A blanc dans les autres situations.
+Nom du médecin traitant ou du praticien qui a orienté le patient;397;421;25;;F;;;A renseigner pour les factures médecins : Obligatoire si le patient est orienté.
+Prénom du médecin traitant ou du praticien qui a orienté le patient;422;436;15;;F;;;A renseigner pour les factures médecins : Obligatoire si le patient est orienté.
+Indicateur du parcours de soins;437;437;1;;F;;;Valeurs possibles dans le cadre du parcours de soins : Cf. annexe 25.
+CMUC en gestion unique;438;438;1;;F;;;0 : Non | 1 : Oui, laisser à vide si pas d'information ou non applicable
+Établissement de Transfert;439;452;14;;F;;;N° FINESS de l'établissement destinataire en cas de transfert > 48h
+Établissement de Retour;453;466;14;;F;;;N° FINESS de l'établissement de transfert lorsque le patient revient dans l'établissement d'origine
+Nombre de disciplines de prestations (N);467;470;4;;F;;;peut être =0
+DMT n°1: Discipline de prestations (ex DMT);471;473;3;;O;;;
+Mode de traitement;474;475;2;;O;;;
+Date de début de séjour;476;483;8;;O;;;ATTENTION format différent de B2 JJMMAAAA
+Date de fin de séjour;484;491;8;;O;;;ATTENTION format différent de B2 JJMMAAAA
+Quantite;492;494;3;;O;;;Durée de séjour en MCO et HAD / Nombre de jours de présence en SMR et PSY
+Prix unitaire;495;501;7;;O;;;5+2
+Base de remboursement;502;509;8;;O;;;6+2
+Taux applicable à la prestation;510;512;3;;O;;;
+Montant remboursable par la caisse;513;520;8;;O;;;6+2
+DMT n° N: Discipline de prestations (ex DMT);;;3;;O;;;
+Mode de traitement;;;2;;O;;;
+Date de début de séjour;;;8;;O;;;ATTENTION format différent de B2 JJMMAAAA
+Date de fin de séjour;;;8;;O;;;ATTENTION format différent de B2 JJMMAAAA
+Quantite;;;3;;O;;;Durée de séjour en MCO et HAD / Nombre de jours de présence en SMR et PSY
+Prix unitaire;;;7;;O;;;5+2
+Base de remboursement;;;8;;O;;;6+2
+Taux applicable à la prestation;;;3;;O;;;
+Montant remboursable par la caisse;;;8;;O;;;6+2
+
+================================================================================
+## FICHCOMP LES — 105 car.
+  > FICHCOMP « LES » Liste en sus
+  > ex-DG
+  > Nombre de caractères attendus pour un enregistrement = 105
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS d'inscription ePMSI;1;9;9;Référentiel FINESS e-PMSI (Plage);O;;;
+Type de prestation;10;11;2;Valeur fixe;O;;06;
+Numéro administratif local de séjour;12;31;20;;O;;;
+Date d'administration;32;39;8;JJMMAAAA;O;;;
+Code UCD;40;54;15;UCD inscrits sur la liste en sus en application de l'article L162-22-7 du CSP;O;;Préférer l'utilisation d'un code UCD sur 13 caractères plutôt que 7;
+Nombre administré éventuellement fractionnaire (7+3);55;64;10;7+3 (3 décimales);O;;;
+Prix d'achat multiplié par le nombre administré (7+3);65;74;10;7+3 (3 décimales);O;;Prix en euros;
+Validation initiale de la prescription par un centre de référence ou de compétence;75;75;1;Liste;C;;1 : Oui, 2 : Non;Si médicament "orphelin"
+Indication;76;82;7;Code indication issu de la liste en sus;O;;Lettre "I", puis 6 chiffres;
+Filler;83;105;23;;F;;;
+
+================================================================================
+## FICHCOMP MED AP-AC ex-DGF — 105 car.
+  > FICHCOMP AP-AC (AP :Autorisation d’accès précoce et AC : Autorisation d’accès compassionnel )
+  > ex-DGF
+  > Nombre de caractères attendus pour un enregistrement = 105
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS d'inscription ePMSI;1;9;9;Référentiel FINESS e-PMSI (Plage);O;;;
+Type de prestation;10;11;2;Valeur fixe;O;;09;
+Numéro administratif local de séjour;12;31;20;;O;;;
+Date d'administration;32;39;8;JJMMAAAA;O;;;
+Code UCD;40;54;15;UCD inscrits sur la liste accès précoce ou accès compassionnel;O;;Préférer l'utilisation d'un code UCD sur 13 caractères plutôt que 7;
+Nombre administré éventuellement fractionnaire (7+3);55;64;10;7+3 (3 décimales);O;;;
+Prix d'achat multiplié par le nombre administré (7+3);65;74;10;7+3 (3 décimales);O;;Prix en euros;
+Validation initiale de la prescription par un centre de référence ou de compétence;75;75;1;Liste;C;;1 : Oui, 2 : Non;Si médicament "orphelin"
+Indication;76;82;7;Code indication accès précoce ou accès compassionnel;O;;;
+Filler;83;105;23;;F;;;
+
+================================================================================
+## FICHCOMP MED AP-AC ex-OQN — 103 car.
+  > FICHCOMP AP-AC
+  > ex-OQN
+  > Nombre de caractères attendus pour un enregistrement = 103
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS d'inscription ePMSI;1;9;9;Référentiel FINESS e-PMSI (Plage);O;;;
+Type de prestation;10;11;2;Valeur fixe;O;;09;
+Numéro d'entrée;12;20;9;Entier;O;;;
+Numéro de facture;21;29;9;Entier;O;;;
+Date d'administration;30;37;8;JJMMAAAA;O;;;
+Code UCD;38;52;15;UCD inscrits sur la liste accès précoce ou accès compassionnel;O;;Préférer l'utilisation d'un code UCD sur 13 caractères plutôt que 7;
+Nombre administré éventuellement fractionnaire (7+3);53;62;10;7+3 (3 décimales);O;;;
+Prix d'achat multiplié par le nombre administré (7+3);63;72;10;7+3 (3 décimales);O;;Prix en euros;
+Validation initiale de la prescription par un centre de référence ou de compétence;73;73;1;Liste;C;;1 : Oui, 2 : Non;Si médicament "orphelin"
+Indication;74;80;7;Code indication accès précoce ou accès compassionnel;O;;;
+Filler;81;103;23;;F;;;
+
+================================================================================
+## FICHCOMP MCHL ex-DGF — 105 car.
+  > FICHCOMP « médicaments coûteux hors liste et hors AP-AC »
+  > ex-DGF
+  > Nombre de caractères attendus pour un enregistrement = 105
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS d'inscription ePMSI;1;9;9;Référentiel FINESS e-PMSI (Plage);O;;;
+Type de prestation;10;11;2;Valeur fixe;O;;11;
+Numéro de séjour en HAD;12;31;20;;O;;;
+Date d'administration;32;39;8;JJMMAAAA;O;;;
+Code UCD;40;54;15;UCD inscrits sur la liste médicaments coûteux hors liste et hors AP-AC;O;;Préférer l'utilisation d'un code UCD sur 13 caractères plutôt que 7;
+Nombre administré éventuellement fractionnaire (7+3);55;64;10;7+3 (3 décimales);O;;;
+Prix d'achat multiplié par le nombre administré (7+3);65;74;10;7+3 (3 décimales);O;;Prix en euros;
+Validation initiale de la prescription par un centre de référence ou de compétence;75;75;1;Liste;C;;1 : Oui, 2 : Non;Si médicament "orphelin"
+Filler;76;105;30;;F;;;
+
+================================================================================
+## FICHCOMP MCHL ex-OQN — 103 car.
+  > FICHCOMP « médicaments coûteux hors liste et hors P-AC »
+  > ex-OQN
+  > Nombre de caractères attendus pour un enregistrement = 103
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS d'inscription ePMSI;1;9;9;Référentiel FINESS e-PMSI (Plage);O;;;
+Type de prestation;10;11;2;Valeur fixe;O;;11;
+Numéro d'entrée;12;20;9;Entier;O;;;
+N° de facture;21;29;9;Entier;O;;;
+Date d'administration;30;37;8;JJMMAAAA;O;;;
+Code UCD;38;52;15;UCD inscrits sur la liste médicaments coûteux hors liste et hors AP-AC;O;;Préférer l'utilisation d'un code UCD sur 13 caractères plutôt que 7;
+Nombre administré éventuellement fractionnaire (7+3);53;62;10;7+3 (3 décimales);O;;;
+Prix d'achat multiplié par le nombre administré (7+3);63;72;10;7+3 (3 décimales);O;;Prix en euros;
+Validation initiale de la prescription par un centre de référence ou de compétence;73;73;1;Liste;C;;1 : Oui, 2 : Non;Si médicament "orphelin"
+Filler;74;103;30;;F;;;
+
+================================================================================
+## FICHCOMP ActesR [format 12] — 51 car.
+  > FICHCOMP « recueil des actes de réadaptation »
+  > ex-DGF /ex-OQN
+  > Nombre de caractères attendus pour un enregistrement = 51
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS d'inscription ePMSI;1;9;9;Référentiel FINESS e-PMSI (Plage);O;;;
+Numéro de format;10;11;2;Valeur fixe;O;;12;
+Numéro de séjour en HAD ( ex-DGF) Numéro d'entrée ( ex-OQN );12;31;20;;O;;ex-DGF sur 20 caractères ex-OQN sur 9 caractères;
+Code intervention;32;36;5;Référentiel des codes CSAR ou 99Z99;O;;;
+Code modulateur de temps;37;38;2;;O;;T0 - Séance de 30 min T1 - Séance de 1 heure T2 - Séance de 1 heure et demie T3 - Temps compris entre 90 et 120 minutes T4 - Temps supérieur à 120 minutes;
+Code Intervenant;39;40;2;Référentiel des intervenants CSAR;O;;;
+Modalité pluriprofessionnelle;41;41;1;;F;;Vide autorisé 0 - Absent ou par défaut si non codé​ 1 - Réalisation de l'acte en pluriprofessionnel​;
+Nombre de réalisations;42;43;2;Entier;O;;;
+Date de réalisation;44;51;8;JJMMAAAA;O;;;
+
+================================================================================
+## RSF A - Début de facture
+  > RSF A : Début de facture
+  > ex-OQN
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Type d'enregistrement;1;1;1;Valeur fixe;O;;Valeur=A;
+Numéro FINESS d'inscription ePMSI;2;10;9;Référentiel FINESS PMSI (Plage);O;;Finess PMSI permettant la transmission sur e-PMSI;
+Numéro FINESS de l'établissement (site géographique);11;19;9;;O;;;
+Numéro d'entrée;20;28;9;Entier;O;;N° attribué par l'établissement;
+Sexe;29;29;1;Liste;O;;1 = homme, 2 = femme, 3 =indéterminé;
+Code civilité;30;30;1;Liste;O;;Recodage : MR=1/MME=2:MLE=2/SAN=3;
+N° immatriculation assuré;31;43;13;;O;;;
+Clé du n° immatriculation;44;45;2;Entier;O;;;
+Rang de bénéficiaire;46;48;3;Entier;F;;Valeur 000 pour le régime général. A prendre sur l'attestation de droits ou la prise en charge pour autres régimes si présent;
+N° de facture;49;57;9;Eniter;O;;N° attribué par le partenaire de santé. Il ne doit pas y avoir de N° en double, durant la période à déterminer avec l'assurance maladie. Le numéro de la facture doit etre différent de zéro.;
+N° immatriculation individuel;58;70;13;Blancs;C;;;
+Clé du n° immatriculation individuel;71;72;2;Entier;C;;;
+Filler;73;73;1;Blancs;F;;;
+Nature opération;74;74;1;Entier;O;;;
+Nature assurance;75;76;2;Entier;O;;Valeurs acceptées { 10, 13 , 30, 41, 90};
+Type de contrat souscrit auprès d'un organisme complémentaire;77;78;2;Entier;F;;Indiquer le type de contrat codification fournie par la caisse. Valeurs acceptées {85, 86, 88, 89};
+Justification d'exonération du TM;79;79;1;;O;;;
+Filler;80;80;1;Blancs;F;;;
+Code de prise en charge;81;81;1;Entier;;;Note n°2: Valeurs possibles { 1=A avec/2=A sans/3=NA Sans /4=Anonyme/5=NN};
+Filler;82;82;1;Blancs;F;;;
+Code Gd régime;83;84;2;Entier;O;;A prendre sur l'attestation de droits, la carte vitale oula prise en charge;
+Date Naissance;85;92;8;JJMMAAAA;O;;Indiquer la date de naissance du bénéficiaire. ATTENTION : format différent de la norme B2 (8 car. demandé contre 6 car. norme B2);
+Rang de naissance;93;93;1;Entier;F;;;
+Date d'entrée;94;101;8;JJMMAAAA;O;;ATTENTION : format différent de la norme B2 (8 car. demandé contre 6 car. norme B2);
+Date de sortie;102;109;8;JJMMAAAA;O;;ATTENTION : format différent de la norme B2 (8 car. demandé contre 6 car. norme B2);
+Code postal du lieu de résidence du patient;110;114;5;Entier;O;;;
+Total Base Remboursement Prestation hospitalière;115;122;8;6+2 (2 décimales);O;;Total des lignes de type 3 (RSF B et P);
+Total remboursable AMO Prestation hospitalières;123;130;8;6+2 (2 décimales);O;;id;
+Total honoraire Facturé;131;138;8;6+2 (2 décimales);O;;Total des lignes de type 4 (RSF C et M);
+Total honoraire remboursable AM;139;146;8;6+2 (2 décimales);O;;id;
+Total participation assuré avant OC;147;154;8;6+2 (2 décimales);O;;Total des lignes de type 3 (RSF B et P);
+Total remboursable OC pour les PH;155;162;8;6+2 (2 décimales);F;;;
+Total remboursable OC pour les honoraires;163;170;8;6+2 (2 décimales);F;;;
+Montant total facturé pour PH;171;178;8;6+2 (2 décimales);O;;;
+Etat de liquidation de la facture;179;179;1;Entier;?;;Note 1 : liquidation complète=1, partielle=2, non liquidée=3, inconnu=9;
+Patient bénéficiaire de la CMU;180;180;1;;F;;0 : Non | 1 : Oui, laisser à vide si pas d'information;
+Code gestion;181;182;2;Liste de codes autorisés (référentiel dans MAGIC);O;;Reporter l'information figurant dans la zone « régime obligatoire » de la carte vitale;
+Filler;183;191;9;Blancs;F;;;
+N° d'organisme complémentaire;192;201;10;;F;;L'organisme obligatoire peut selon conventions régler directement la part de l'organisme complémentaire à l'établissement ou à l'assuré ou transmettre l'image de son décompte à l'organisme complémentaire. Lorsque l'établissement pratique un tiers payant sur la part complémentaire, il doit obligatoirement positionner le n° de l'organisme complémentaire, cadré à droite, et complété par des zéros à gauche, ou le top mutualiste «M » en position 128, la zone étant complétée par des blancs.;
+Numéro accident du travail ou date d'accident de droit commun;202;210;9;Entier;C;;;Obligatoire en cas d'accident. Lorsque la Nature d'Assurance est AT (41) : indiquer le numéro de l'AT (pour le RG, AAMMJJ + code CRAM + clé à contrôler, voir annexe 5) ou la date de l'AT (AAMMJJ, cadrée à droite et complétée par 3 zéros). Lorsque la Nature d'Assurance est AS (10 ou 13): indiquer la date d'accident de droit commun (AAMMJJ, cadrée à droite et complétée par 3 zéros)
+Numéro d'identification permanent du patient (IPP);211;230;20;;F;;;
+Identifiant national de santé (INS);231;245;15;13+2;F;;;
+ART51;246;246;1;;F;;1 si séjour relevant d'expérimentatione article 51 vide sinon;
+
+================================================================================
+## RSF-B - Presta Hospitalières
+  > RSF B : Prestations Hospitalières
+  > ex-OQN
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Type d'enregistrement;1;1;1;Valeur fixe;O;;Valeur=B;
+Numéro FINESS d'inscription ePMSI;2;10;9;Référentiel FINESS PMSI (Plage);O;;Finess PMSI permettant la transmission sur e-PMSI;
+Numéro FINESS de l'établissement (site géographique);11;19;9;;O;;;
+Numéro d'entrée;20;28;9;Entier;O;;N° attribué par l'établissement;
+N° immatriculation assuré;29;41;13;;O;;;
+Clé du n° immatriculation;42;43;2;Entier;O;;;
+Rang de bénéficiaire;44;46;3;Entier;F;;Valeur 000 pour le régime général. A prendre sur l'attestation de droits ou la prise en charge pour autres régimes si présent;
+N° de facture;47;55;9;Eniter;O;;N° attribué par le partenaire de santé. Il ne doit pas y avoir de N° en double, durant la période à déterminer avec l'assurance maladie. Le numéro de la facture doit etre différent de zéro.;
+N° immatriculation individuel;56;68;13;;C;;;A renseigner si l'information est présente sur la carte Vitale, l'attestation de droits ou la prise en charge.
+Clé du n° immatriculation individuel;69;70;2;Type 2S CP;;;A prendre sur le même support que le n° immatriculation. Clé à contrôler après la saisie, cf.annexe 5 de la norme B2;A prendre sur le même support que le n° immatriculation. Clé à contrôler après la saisie, cf.annexe 5 de la norme B2
+Mode de traitement;71;72;2;Entier;F;;;
+Discipline de prestation (ex DMT);73;75;3;Entier;F;;;
+Justification exonération TM;76;76;1;;F;;Changement de position dans le format;
+Filler;77;78;2;Blancs;;;;
+Date de début de séjour;79;86;8;JJMMAAAA;O;;ATTENTION : format différent de la norme B2 (8 car. demandé contre 6 car. norme B2);
+Date de fin de séjour;87;94;8;JJMMAAAA;O;;ATTENTION : format différent de la norme B2 (8 car. demandé contre 6 car. norme B2);
+Code acte;95;99;5;4+1;O;;;
+Quantité;100;102;3;Entier;O;;Nombre d'actes facturés. Toujours à 1 pour l'acte GHS.;
+Coefficient;103;107;5;3+2;F;;;
+Code prise en charge FJ;108;108;1;;F;;;
+Coefficient HAD;109;113;5;1+4;F;;;
+Filler;114;115;2;Blancs;F;;;
+Prix Unitaire;116;122;7;5+2 (2 décimales);O;;;
+Montant Base remboursement;123;130;8;6+2 (2 décimales);O;;0 par défaut;
+Taux applicable à la prestation;131;133;3;;O;;;
+Montant Remboursable par la caisse (AMO);134;141;8;6+2 (2 décimales);O;;0 par défaut;
+Montant total de la dépense;142;149;8;6+2 (2 décimales);O;;0 par défaut;
+Montant remboursable par l'organisme complémentaire (AMC);150;156;7;5+2 (2 décimales);F;;0 par défaut;
+N° de GHT;157;160;4;Entier;O;;Obligatoire en séjour GHS ou GHT. Indiquer le n° GHS dans lequel le patient a séjourné ou Indiquer le GHT;
+Montant remboursé NOEMIE Retour;161;168;8;6+2 (2 décimales);F;;0 par défaut;
+Nature opération récupération NOEMIE Retour;169;171;3;;;;;
+
+================================================================================
+## RSF I - Interruption séjour
+  > RSF I : Prestation Hospitalière : interruption de séjour
+  > ex-OQN
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Type d'enregistrement;1;1;1;Valeur fixe;O;;Valeur=I;
+Numéro FINESS d'inscription ePMSI;2;10;9;Référentiel FINESS PMSI (Plage);O;;Finess PMSI permettant la transmission sur e-PMSI;
+Numéro FINESS de l'établissement (site géographique);11;19;9;;O;;;
+Numéro d'entrée;20;28;9;Entier;O;;N° attribué par l'établissement;
+N° immatriculation assuré;29;41;13;;O;;;
+Clé du n° immatriculation;42;43;2;Entier;O;;;
+Rang de bénéficiaire;44;46;3;Entier;F;;Valeur 000 pour le régime général. A prendre sur l'attestation de droits ou la prise en charge pour autres régimes si présent;
+N° de facture;47;55;9;Eniter;O;;N° attribué par le partenaire de santé. Il ne doit pas y avoir de N° en double, durant la période à déterminer avec l'assurance maladie. Le numéro de la facture doit etre différent de zéro.;
+N° immatriculation individuel;56;68;13;;C;;;A renseigner si l'information est présente sur la carte Vitale, l'attestation de droits ou la prise en charge.
+Clé du n° immatriculation individuel;69;70;2;Entier;C;;;A prendre sur le même support que le n° immatriculation. Clé à contrôler après la saisie, cf.annexe 5 de la norme B2
+Date de début de séjour;71;78;8;JJMMAAAA;O;;ATTENTION : format différent de la norme B2 (8 car. demandé contre 6 car. norme B2);
+Date de fin de séjour;79;86;8;JJMMAAAA;O;;ATTENTION : format différent de la norme B2 (8 car. demandé contre 6 car. norme B2);
+Nature d'interruption ou de fin de séjour;87;87;1;;C;;;
+Etablissement de transfert ou de retour ou lieu d'exécution de l'acte;88;101;14;;F;;Permet de renseigner le lieu dans lequel le patient a été transféré, dés lors que ce lieu est identifié avec un n° Finess;
+
+================================================================================
+## RSF P - Prothèses
+  > RSF P : Prestations Hospitalières Prothèses
+  > ex-OQN
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Type d'enregistrement;1;1;1;Valeur fixe;O;;Valeur=P;
+Numéro FINESS d'inscription ePMSI;2;10;9;Référentiel FINESS PMSI (Plage);O;;Finess PMSI permettant la transmission sur e-PMSI;
+Numéro FINESS de l'établissement (site géographique);11;19;9;;O;;;
+Numéro d'entrée;20;28;9;Entier;O;;N° attribué par l'établissement;
+N° immatriculation assuré;29;41;13;;O;;;
+Clé du n° immatriculation;42;43;2;Entier;O;;;
+Rang de bénéficiaire;44;46;3;Entier;F;;Valeur 000 pour le régime général. A prendre sur l'attestation de droits ou la prise en charge pour autres régimes si présent;
+N° de facture;47;55;9;Eniter;O;;N° attribué par le partenaire de santé. Il ne doit pas y avoir de N° en double, durant la période à déterminer avec l'assurance maladie. Le numéro de la facture doit etre différent de zéro.;
+N° immatriculation individuel;56;68;13;;C;;;A renseigner si l'information est présente sur la carte Vitale, l'attestation de droits ou la prise en charge.
+Clé du n° immatriculation individuel;69;70;2;Entier;C;;;A prendre sur le même support que le n° immatriculation. Clé à contrôler après la saisie, cf.annexe 5 de la norme B2
+Date de début de séjour;71;78;8;JJMMAAAA;O;;ATTENTION : format différent de la norme B2 (8 car. demandé contre 6 car. norme B2);
+Code référence LPP;79;91;13;;O;;;
+Quantité;92;93;2;Entier;O;;Indiquer le nombre d'article identiques;
+Tarif référence LPP/ Prix Unitaire sur devis;94;100;7;5+2 (2 décimales);O;;;
+Montant total facturé;101;107;7;5+2 (2 décimales);O;;0 par défaut;
+Prix d'achat unitaire;108;114;7;5+2 (2 décimales);F;;;
+Montant unitaire de l'écart indemnisable;115;121;7;5+2 (2 décimales);F;;;
+Montant total de l'écart indemnisable;122;128;7;5+2 (2 décimales);F;;;
+
+================================================================================
+## RSF H - Médicaments
+  > RSF H : Prestations Hospitalières Médicaments
+  > ex-OQN
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Type d'enregistrement;1;1;1;Valeur fixe;;;Valeur=H;
+Numéro FINESS d'inscription ePMSI;2;10;9;Référentiel FINESS PMSI (Plage);;;Finess PMSI permettant la transmission sur e-PMSI;
+Numéro FINESS de l'établissement (site géographique);11;19;9;;;;;
+Numéro d'entrée;20;28;9;Entier;;;N° attribué par l'établissement;
+N° immatriculation assuré;29;41;13;;;;;
+Clé du n° immatriculation;42;43;2;Entier;;;;
+Rang de bénéficiaire;44;46;3;Entier;;;Valeur 000 pour le régime général. A prendre sur l'attestation de droits ou la prise en charge pour autres régimes si présent;
+N° facture;47;55;9;Eniter;;;N° attribué par le partenaire de santé. Il ne doit pas y avoir de N° en double, durant la période à déterminer avec l'assurance maladie. Le numéro de la facture doit etre différent de zéro.;
+N° immatriculation individuel;56;68;13;;;;;A renseigner si l'information est présente sur la carte Vitale, l'attestation de droits ou la prise en charge.
+Clé du n° immatriculation individuel;69;70;2;Entier;;;;A prendre sur le même support que le n° immatriculation. Clé à contrôler après la saisie, cf.annexe 5 de la norme B2
+Date de début de séjour;71;78;8;JJMMAAAA;;;ATTENTION : format différent de la norme B2 (8 car. demandé contre 6 car. norme B2);
+Code UCD;79;85;7;Entier;;;Code UCD associé à une nature de prestation PH8, pour les médicaemnts délivrables en sus du GHS;
+Indication;86;92;7;Code indication issu de la liste en sus;;;Lettre "I", puis 6 chiffres;
+Coefficient de fractionnement;93;97;5;1+4;;;10000 par défaut;
+Prix d'achat unitaire TTC;98;104;7;5+2 (2décimales);;;;
+Montant unitaire de l'écart indemnisable;105;111;7;5+2 (2décimales);;;0 par défaut;
+Montant total de l'écart indemnisable;112;118;7;5+2 (2décimales);;;;
+Quantité;119;121;3;;;;Nombre d'unités délivrées, par défaut égal à 1;
+Montant total facturé TTC;122;128;7;5+2 (2décimales);;;0 par défaut;
+
+================================================================================
+## RSF C - Honoraire
+  > RSF C : Honoraire
+  > ex-OQN
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Type d'enregistrement;1;1;1;Valeur fixe;O;;Valeur=C;
+Numéro FINESS d'inscription ePMSI;2;10;9;Référentiel FINESS PMSI (Plage);O;;Finess PMSI permettant la transmission sur e-PMSI;
+Numéro FINESS de l'établissement (site géographique);11;19;9;;O;;;
+Numéro d'entrée;20;28;9;Entier;O;;N° attribué par l'établissement;
+N° immatriculation assuré;29;41;13;;O;;;
+Clé du n° immatriculation;42;43;2;Entier;O;;;
+Rang de bénéficiaire;44;46;3;Entier;F;;Valeur 000 pour le régime général. A prendre sur l'attestation de droits ou la prise en charge pour autres régimes si présent;
+N° facture;47;55;9;Eniter;O;;N° attribué par le partenaire de santé. Il ne doit pas y avoir de N° en double, durant la période à déterminer avec l'assurance maladie. Le numéro de la facture doit etre différent de zéro.;
+N° immatriculation individuel;56;68;13;;C;;;A renseigner si l'information est présente sur la carte Vitale, l'attestation de droits ou la prise en charge.
+Clé du n° immatriculation individuel;69;70;2;Entier;C;;;A prendre sur le même support que le n° immatriculation. Clé à contrôler après la saisie, cf.annexe 5 de la norme B2
+Mode de traitement;71;72;2;Entier;F;;;
+Discipline de prestation (ex DMT);73;75;3;Entier;F;;;
+Justification exo TM;76;76;1;;F;;;
+Spécialité exécutant;77;78;2;Entier;F;;Liste des codes : NOEMIE OC entité EXE-SPE annexe 17;
+Date de l'acte;79;86;8;JJMMAAAA;O;;Date de l'acte ou date de délivrance du médicament ATTENTION : format différent de la norme B2 (8 car. demandé contre 6 car. norme B2);
+Code acte;87;91;5;4+1;O;;;
+Quantité;92;93;2;Entier;O;;;
+Coefficient;94;99;6;4+2;O;;;
+Dénombrement;100;101;2;Entier;O;;;
+Prix Unitaire;102;108;7;5+2 (2décimales);O;;;
+Montant Base remboursement;109;115;7;5+2 (2décimales);O;;0 par défaut;
+Taux Remboursement;116;118;3;;O;;;
+Montant Remboursable par AMO;119;125;7;5+2 (2décimales);O;;0 par défaut;
+Montant des honoraire (dépassement compris);126;132;7;5+2 (2décimales);O;;0 par défaut;
+Montant remboursable par AMC;133;138;6;4+2 (2décimales);F;;0 par défaut;
+Montant remboursé NOEMIE Retour;139;146;8;;F;;0 par défaut;
+Nature opération récupération NOEMIE Retour;147;149;3;;F;;;
+Filler;150;156;7;Blancs;F;;;
+
+================================================================================
+## RSF M - CCAM
+  > RSF M : CCAM
+  > ex-OQN
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Type d'enregistrement;1;1;1;Valeur fixe;;;Valeur=M;
+Numéro FINESS d'inscription ePMSI;2;10;9;Référentiel FINESS PMSI (Plage);;;Finess PMSI permettant la transmission sur e-PMSI;
+Numéro FINESS de l'établissement (site géographique);11;19;9;;;;;
+Numéro d'entrée;20;28;9;Entier;;;N° attribué par l'établissement;
+N° immatriculation assuré;29;41;13;;;;;
+Clé du n° immatriculation;42;43;2;Entier;;;;
+Rang de bénéficiaire;44;46;3;Entier;;;Valeur 000 pour le régime général. A prendre sur l'attestation de droits ou la prise en charge pour autres régimes si présent;
+N° facture;47;55;9;Eniter;;;N° attribué par le partenaire de santé. Il ne doit pas y avoir de N° en double, durant la période à déterminer avec l'assurance maladie. Le numéro de la facture doit etre différent de zéro.;
+N° immatriculation individuel;56;68;13;;;;;A renseigner si l'information est présente sur la carte Vitale, l'attestation de droits ou la prise en charge.
+Clé du n° immatriculation individuel;69;70;2;Entier;;;;A prendre sur le même support que le n° immatriculation. Clé à contrôler après la saisie, cf.annexe 5 de la norme B2
+Mode de traitement;71;72;2;Entier;;;;
+Discipline de prestation (ex DMT);73;75;3;Entier;;;;
+Date de l'acte;76;83;8;JJMMAAAA;;;Date de l'acte ou date de délivrance du médicament ATTENTION : format différent de la norme B2 (8 car. demandé contre 6 car. norme B2);
+Code CCAM;84;96;13;Entier;;;Code CCAM, 7 caractéres utiles;
+Extension documentaire;97;97;1;;;;;
+Activité;98;98;1;;;;;
+Phase;99;99;1;Entier;;;;
+Modificateur 1;100;100;1;;;;;
+Modificateur 2;101;101;1;;;;;
+Modificateur 3;102;102;1;;;;;
+Modificateur 4;103;103;1;;;;;
+Association non prévue;104;104;1;;;;;
+Code remb exceptionnel;105;105;1;Blanc par défaut;;;Valeur possible { O (oui), N (non) } pour les actes remboursables selon conditions;
+N° dent 1;106;107;2;Blanc par défaut;;;;Obligatoire en norme B2 pour les soins dentaires
+N° dent 2;108;109;2;Blanc par défaut;;;;Obligatoire en norme B2 pour les soins dentaires si plusieurs numéros de localisation de dents doivent être renseignés
+N° dent 3;110;111;2;Blanc par défaut;;;;Obligatoire en norme B2 pour les soins dentaires si plusieurs numéros de localisation de dents doivent être renseignés
+N° dent 4;112;113;2;Blanc par défaut;;;;Obligatoire en norme B2 pour les soins dentaires si plusieurs numéros de localisation de dents doivent être renseignés
+N° dent 5;114;115;2;Blanc par défaut;;;;Obligatoire en norme B2 pour les soins dentaires si plusieurs numéros de localisation de dents doivent être renseignés
+N° dent 6;116;117;2;Blanc par défaut;;;;Obligatoire en norme B2 pour les soins dentaires si plusieurs numéros de localisation de dents doivent être renseignés
+N° dent 7;118;119;2;Blanc par défaut;;;;Obligatoire en norme B2 pour les soins dentaires si plusieurs numéros de localisation de dents doivent être renseignés
+N° dent 8;120;121;2;Blanc par défaut;;;;Obligatoire en norme B2 pour les soins dentaires si plusieurs numéros de localisation de dents doivent être renseignés
+N° dent 9;122;123;2;Blanc par défaut;;;;Obligatoire en norme B2 pour les soins dentaires si plusieurs numéros de localisation de dents doivent être renseignés
+N° dent 10;124;125;2;Blanc par défaut;;;;Obligatoire en norme B2 pour les soins dentaires si plusieurs numéros de localisation de dents doivent être renseignés
+N° dent 11;126;127;2;Blanc par défaut;;;;Obligatoire en norme B2 pour les soins dentaires si plusieurs numéros de localisation de dents doivent être renseignés
+N° dent 12;128;129;2;Blanc par défaut;;;;Obligatoire en norme B2 pour les soins dentaires si plusieurs numéros de localisation de dents doivent être renseignés
+N° dent 13;130;131;2;Blanc par défaut;;;;Obligatoire en norme B2 pour les soins dentaires si plusieurs numéros de localisation de dents doivent être renseignés
+N° dent 14;132;133;2;Blanc par défaut;;;;Obligatoire en norme B2 pour les soins dentaires si plusieurs numéros de localisation de dents doivent être renseignés
+N° dent 15;134;135;2;Blanc par défaut;;;;Obligatoire en norme B2 pour les soins dentaires si plusieurs numéros de localisation de dents doivent être renseignés
+N° dent 16;136;137;2;Blanc par défaut;;;;Obligatoire en norme B2 pour les soins dentaires si plusieurs numéros de localisation de dents doivent être renseignés
+
+================================================================================
+## RSF L - actes de biologie
+  > RSF L : codage affiné des actes de biologie
+  > ex-OQN
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Type d'enregistrement;1;1;1;Valeur fixe;;;Valeur=L;
+Numéro FINESS d'inscription ePMSI;2;10;9;Référentiel FINESS PMSI (Plage);;;Finess PMSI permettant la transmission sur e-PMSI;
+Numéro FINESS de l'établissement (site géographique);11;19;9;;;;;
+Numéro d'entrée;20;28;9;Type 2 CP;;;;
+N° immatriculation assuré;29;41;13;Type 2 CP;;;;
+Clé du n° immatriculation;42;43;2;Type 2 CP;;;;
+Rang de bénéficiaire;44;46;3;Type 2 CP;;;;
+N° facture;47;55;9;Type 2 CP;;;;
+N° immatriculation individuel;56;68;13;Type 2S CP;;;A renseigner si l'information est présente sur la carte Vitale, l'attestation de droits ou la prise en charge.;
+Clé du n° immatriculation individuel;69;70;2;Type 2S CP;;;A prendre sur le même support que le n° immatriculation. Clé à contrôler après la saisie, cf.annexe 5 de la norme B2;
+Mode de traitement;71;72;2;Type 4 CP;;;;
+Discipline de prestation (ex DMT);73;75;3;Type 4 CP;;;;
+Date de l'acte 1;76;83;8;Type 4 B;;;;
+Quantité acte 1;84;85;2;Type 4 B;;;Un enregistrement de type 4B doit comporter au moins un acte;
+Code acte 1;86;93;8;Type 4 B;;;;
+Date de l'acte 2;94;101;8;Type 4 B;;;;
+Quantité acte 2;102;103;2;Type 4 B;;;;
+Code acte 2;104;111;8;Type 4 B;;;;
+Date de l'acte 3;112;119;8;Type 4 B;;;;
+Quantité acte 3;120;121;2;Type 4 B;;;;
+Code acte 3;122;129;8;Type 4 B;;;;
+Date de l'acte 4;130;137;8;Type 4 B;;;;
+Quantité acte 4;138;139;2;Type 4 B;;;;
+Code acte 4;140;147;8;Type 4 B;;;;
+Date de l'acte 5;148;155;8;Type 4 B;;;;
+Quantité acte 5;156;157;2;Type 4 B;;;;
+Code acte 5;158;165;8;Type 4 B;;;;

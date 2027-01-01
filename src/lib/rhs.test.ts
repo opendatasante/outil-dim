@@ -231,7 +231,7 @@ test("sample RHS dataset parses cleanly and exports valid CSVs", () => {
   assert.ok(issuesCsv.startsWith("\uFEFFGravite;"));
 });
 
-test("parseRhsContent parses official ATIH M0D (177+var) and M1D (190+var) formats from Formats_SMR_2027.xlsx", () => {
+test("parseRhsContent parses official ATIH M0D (177+var) and M1D (190+var) formats from formats_smr_2027.xlsx", () => {
   const pad = (s: string, n: number) => s.slice(0, n).padEnd(n, " ");
   const m0dBody =
     pad("750100042", 9) +          // 1..9 FINESS
@@ -822,7 +822,7 @@ test("rhsTemporal builds week/month/year buckets for active stays and computes d
   const totalRhsFromBuckets = weekBuckets.reduce((acc, b) => acc + b.rhsCount, 0);
   assert.equal(totalRhsFromBuckets, summary.totalRhs);
 
-  // Verify all 20 metrics (15 charts + 5 KPI stats) build cleanly and deltas match (value - baseline)
+  // Verify all 27 metrics (15 charts + 5 Synthèse KPI + 7 AVQ & Clinique KPI) build cleanly
   for (const metric of [
     "conformity",
     "dms",
@@ -844,6 +844,13 @@ test("rhsTemporal builds week/month/year buckets for active stays and computes d
     "kpiQuality",
     "kpiCsar",
     "kpiValorisation",
+    "kpiAge",
+    "kpiEntriesExits",
+    "kpiDmsIqr",
+    "kpiCsarActs",
+    "kpiNoCsar",
+    "kpiJpMismatch",
+    "kpiHtpWeekend",
   ] as const) {
     const model = buildTemporalModel(summary.stays, "week", metric);
     assert.equal(model.buckets.length, weekBuckets.length);
@@ -855,6 +862,32 @@ test("rhsTemporal builds week/month/year buckets for active stays and computes d
         assert.equal(p.delta, expectedDelta, `${metric}/${s.key}/${p.bucketKey}`);
       }
     }
+  }
+
+  // AVQ & Clinique KPI strip consistency checks
+  const kAge = buildTemporalModel(summary.stays, "week", "kpiAge");
+  if (summary.avgAge !== null) {
+    assert.equal(kAge.series[0]?.baseline, summary.avgAge);
+  }
+  const kDmsIqr = buildTemporalModel(summary.stays, "week", "kpiDmsIqr");
+  assert.equal(kDmsIqr.series.find((s) => s.key === "median")?.baseline, summary.dms.overall.median);
+  assert.equal(kDmsIqr.series.find((s) => s.key === "p25")?.baseline, summary.dms.overall.p25);
+  assert.equal(kDmsIqr.series.find((s) => s.key === "p75")?.baseline, summary.dms.overall.p75);
+
+  const kCsarActs = buildTemporalModel(summary.stays, "week", "kpiCsarActs");
+  assert.equal(kCsarActs.series.find((s) => s.key === "hc")?.baseline, summary.avgCsarActsPerDay);
+  if (summary.avgCsarActsPerHtpVenue !== null && summary.avgCsarActsPerHtpVenue !== undefined) {
+    assert.equal(kCsarActs.series.find((s) => s.key === "htp")?.baseline, summary.avgCsarActsPerHtpVenue);
+  }
+
+  const kNoCsar = buildTemporalModel(summary.stays, "week", "kpiNoCsar");
+  assert.equal(kNoCsar.series[0]?.baseline, summary.weeksWithoutCsarPct ?? 0);
+
+  const kHtpWe = buildTemporalModel(summary.stays, "week", "kpiHtpWeekend");
+  assert.equal(kHtpWe.globalData.kind, "kpiHtpWeekend");
+  if (kHtpWe.globalData.kind === "kpiHtpWeekend") {
+    const sumHtpWe = kHtpWe.globalData.current.items.reduce((a, it) => a + it.total, 0);
+    assert.equal(sumHtpWe, summary.hdjWeekendRhsCount ?? 0);
   }
 
   // gmeDistribution populated when GME codes exist

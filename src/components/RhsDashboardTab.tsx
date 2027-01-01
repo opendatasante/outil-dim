@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Clock,
   Download,
   FileCode2,
   FileJson,
@@ -74,12 +75,14 @@ import {
   SeverityRingChart,
   WeeklyActivityChart,
 } from "./RhsCharts";
+import { FormatsHistoryView } from "./FormatsHistoryView";
 import { RhsClinicalAnalysisView } from "./RhsClinicalAnalysisView";
+import { RhsOngoingTab } from "./RhsOngoingTab";
 import { RhsShareModal } from "./RhsShareModal";
 import { RhsTemporalModal } from "./RhsTemporalModal";
 import type { TemporalMetricId } from "@/lib/rhsTemporal";
 
-type SubView = "overview" | "quality" | "clinical" | "stays";
+type SubView = "overview" | "quality" | "clinical" | "ongoing" | "stays" | "formats";
 type SortField = "severity" | "numSejour" | "dms" | "days" | "avq" | "csar" | "issues";
 
 const PAGE_SIZE = 20;
@@ -206,6 +209,7 @@ export function RhsDashboardTab() {
   const [dictCheckEnabled, setDictCheckEnabled] = useState(true);
 
   const [subView, setSubView] = useState<SubView>("overview");
+  const [emptyTab, setEmptyTab] = useState<"import" | "formats">("import");
   const [hospFilter, setHospFilter] = useState<"ALL" | "HC" | "HTP">("ALL");
   const [cmFilter, setCmFilter] = useState("");
   const [gnFilter, setGnFilter] = useState("");
@@ -354,6 +358,7 @@ export function RhsDashboardTab() {
       const cimSet = new Set<string>();
       const ccamSet = new Set<string>();
       const gmtSet = new Set<string>();
+      const gnSet = new Set<string>();
       for (const r of res.records) {
         if (r.parseError) continue;
         if (r.fppc) cimSet.add(r.fppc);
@@ -362,8 +367,9 @@ export function RhsDashboardTab() {
         for (const d of r.das) cimSet.add(d);
         for (const c of r.ccamActs) ccamSet.add(c.code);
         if (r.gmt) gmtSet.add(r.gmt);
+        if (r.gme && r.gme.length >= 4) gnSet.add(r.gme.slice(0, 4));
       }
-      if (cimSet.size === 0 && ccamSet.size === 0 && gmtSet.size === 0) return;
+      if (cimSet.size === 0 && ccamSet.size === 0 && gmtSet.size === 0 && gnSet.size === 0) return;
 
       setValidatingCodes(true);
       try {
@@ -374,6 +380,7 @@ export function RhsDashboardTab() {
             cimCodes: Array.from(cimSet),
             ccamCodes: Array.from(ccamSet),
             gmtCodes: Array.from(gmtSet),
+            gnCodes: Array.from(gnSet),
           }),
         });
         if (!resp.ok) return;
@@ -382,6 +389,7 @@ export function RhsDashboardTab() {
           cim: data.cim || {},
           cmaCcam: data.cmaCcam || {},
           ccamLabels: data.ccamLabels || {},
+          gnThresholds: data.gnThresholds || {},
         });
         setTarifs(data.gmtTarifs || null);
       } catch {
@@ -733,6 +741,44 @@ export function RhsDashboardTab() {
 
     return (
       <div className="space-y-4">
+        {/* Sub-navigation Dashboard (accessible sans import RHS) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+            <button
+              type="button"
+              onClick={() => setEmptyTab("import")}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                emptyTab === "import"
+                  ? "bg-white text-teal-700 shadow-xs dark:bg-slate-900 dark:text-teal-300"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+              }`}
+            >
+              <BarChart3 className="h-3.5 w-3.5" />
+              Analyse RHS
+            </button>
+            <button
+              type="button"
+              onClick={() => setEmptyTab("formats")}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                emptyTab === "formats"
+                  ? "bg-white text-teal-700 shadow-xs dark:bg-slate-900 dark:text-teal-300"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+              }`}
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              Formats
+            </button>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+            {emptyTab === "import"
+              ? "Secteur actif : SMR · MCO, HAD, PSY à venir"
+              : "16 classeurs ATIH 2026–2027 (standard, anonymes, Visual)"}
+          </span>
+        </div>
+
+        {emptyTab === "formats" ? (
+          <FormatsHistoryView />
+        ) : (
         <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
             <div>
@@ -861,7 +907,14 @@ export function RhsDashboardTab() {
               className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
             >
               {showSpec ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-              Spécification du format fixe RHS SMR pris en charge (et note Formats_SMR_2027.xlsx)
+              Spécification du format fixe RHS SMR pris en charge (source : data/input/Formats/2027/standard/formats_smr_2027.xlsx)
+            </button>
+            <button
+              type="button"
+              onClick={() => setEmptyTab("formats")}
+              className="ml-3 text-xs font-semibold text-teal-700 hover:underline dark:text-teal-400"
+            >
+              Ouvrir le référentiel des formats →
             </button>
 
             {showSpec && (
@@ -897,6 +950,7 @@ export function RhsDashboardTab() {
             )}
           </div>
         </div>
+        )}
       </div>
     );
   }
@@ -1168,14 +1222,17 @@ export function RhsDashboardTab() {
             shareMeta
               ? ([
                   ["overview", "Synthèse & Analytics", BarChart3],
-                  ["quality", `Qualité du codage (${fullSummary.quality.totalIssues})`, ShieldAlert],
                   ["clinical", "AVQ & Clinique", Activity],
+                  ["quality", `Qualité du codage (${fullSummary.quality.totalIssues})`, ShieldAlert],
+                  ["formats", "Formats", FileSpreadsheet],
                 ] as const)
               : ([
                   ["overview", "Synthèse & Analytics", BarChart3],
-                  ["quality", `Qualité du codage (${fullSummary.quality.totalIssues})`, ShieldAlert],
                   ["clinical", "AVQ & Clinique", Activity],
+                  ["quality", `Qualité du codage (${fullSummary.quality.totalIssues})`, ShieldAlert],
+                  ["ongoing", `En cours (${fullSummary.inProgressStays})`, Clock],
                   ["stays", `Séjours (${filteredStays.length})`, FileText],
+                  ["formats", "Formats", FileSpreadsheet],
                 ] as const)
           ).map(([key, label, Icon]) => (
             <button
@@ -1231,21 +1288,23 @@ export function RhsDashboardTab() {
                 },
                 {
                   metric: "dms" as const,
-                  title: "DMS globale",
-                  tooltip: "Explorer l'évolution temporelle de la DMS",
-                  enabled: !shareMeta && fullSummary.stays.length > 0,
-                  value: (
-                    <>
-                      {fullSummary.dms.overall.mean.toLocaleString("fr-FR")}{" "}
-                      <span className="text-sm font-normal text-slate-500">j</span>
-                    </>
-                  ),
+                  title: "DMS (terminés)",
+                  tooltip: "Explorer l'évolution temporelle de la DMS des séjours terminés (sorties)",
+                  enabled: !shareMeta && fullSummary.stays.length > 0 && fullSummary.dms.overall.count > 0,
+                  value:
+                    fullSummary.dms.overall.count > 0 ? (
+                      <>
+                        {fullSummary.dms.overall.mean.toLocaleString("fr-FR")}{" "}
+                        <span className="text-sm font-normal text-slate-500">j</span>
+                      </>
+                    ) : (
+                      "—"
+                    ),
                   valueClass: "text-2xl text-slate-900 dark:text-slate-100",
-                  sub: `Méd. ${fullSummary.dms.overall.median.toLocaleString("fr-FR")} j${
-                    fullSummary.dms.overall.p25 !== undefined && fullSummary.dms.overall.p75 !== undefined
-                      ? ` · IQR ${fullSummary.dms.overall.p25.toLocaleString("fr-FR")}–${fullSummary.dms.overall.p75.toLocaleString("fr-FR")}`
-                      : ` · P90 ${fullSummary.dms.overall.p90.toLocaleString("fr-FR")} j`
-                  }`,
+                  sub:
+                    fullSummary.dms.overall.count > 0
+                      ? `Méd. ${fullSummary.dms.overall.median.toLocaleString("fr-FR")} j · ${fullSummary.dms.overall.count} sorties`
+                      : "Aucun séjour terminé",
                 },
                 {
                   metric: "kpiQuality" as const,
@@ -2006,6 +2065,22 @@ export function RhsDashboardTab() {
           </div>
         </div>
       )}
+
+      {subView === "ongoing" && !shareMeta && (
+        <RhsOngoingTab
+          summary={fullSummary}
+          codeRefs={codeRefs}
+          onOpenStay={(numSejour) => {
+            resetFilters();
+            setSearchText(numSejour);
+            setExpandedStay(numSejour);
+            setPage(1);
+            setSubView("stays");
+          }}
+        />
+      )}
+
+      {subView === "formats" && <FormatsHistoryView />}
 
       <RhsShareModal
         open={shareModalOpen}

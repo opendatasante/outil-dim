@@ -17,7 +17,7 @@ import type {
 
 export type TemporalGranularity = "week" | "month" | "year";
 
-export type TemporalUnit = "pts" | "j" | "séj." | "nb" | "pts/j" | "€";
+export type TemporalUnit = "pts" | "j" | "séj." | "nb" | "pts/j" | "€" | "ans" | "actes/j";
 
 export type TemporalMetricId =
   | "conformity"
@@ -39,7 +39,14 @@ export type TemporalMetricId =
   | "kpiDays"
   | "kpiQuality"
   | "kpiCsar"
-  | "kpiValorisation";
+  | "kpiValorisation"
+  | "kpiAge"
+  | "kpiEntriesExits"
+  | "kpiDmsIqr"
+  | "kpiCsarActs"
+  | "kpiNoCsar"
+  | "kpiJpMismatch"
+  | "kpiHtpWeekend";
 
 export interface TemporalBucket {
   key: string;
@@ -158,7 +165,19 @@ export type TemporalSliceData =
   | { kind: "topAe"; current: TemporalDiagData; global: TemporalDiagData }
   | { kind: "topDas"; current: TemporalDiagData; global: TemporalDiagData }
   | {
-      kind: "kpiStays" | "kpiDays" | "kpiQuality" | "kpiCsar" | "kpiValorisation";
+      kind:
+        | "kpiStays"
+        | "kpiDays"
+        | "kpiQuality"
+        | "kpiCsar"
+        | "kpiValorisation"
+        | "kpiAge"
+        | "kpiEntriesExits"
+        | "kpiDmsIqr"
+        | "kpiCsarActs"
+        | "kpiNoCsar"
+        | "kpiJpMismatch"
+        | "kpiHtpWeekend";
       current: TemporalKpiTimelineData;
       global: TemporalKpiTimelineData;
     };
@@ -183,7 +202,7 @@ export const TEMPORAL_METRIC_META: Record<TemporalMetricId, TemporalMetricMeta> 
   dms: {
     id: "dms",
     title: "Distribution de la durée de séjour (DMS)",
-    subtitle: "DMS moyenne des séjours actifs sur la période vs moyenne globale",
+    subtitle: "DMS moyenne des séjours terminés (sorties sur la période) vs moyenne globale",
     unit: "j",
     basis: "stay",
   },
@@ -313,6 +332,55 @@ export const TEMPORAL_METRIC_META: Record<TemporalMetricId, TemporalMetricMeta> 
     unit: "€",
     basis: "stay",
   },
+  kpiAge: {
+    id: "kpiAge",
+    title: "Âge moyen des patients",
+    subtitle: "Âge moyen des séjours actifs sur la période (total, F, H) vs moyenne globale",
+    unit: "ans",
+    basis: "stay",
+  },
+  kpiEntriesExits: {
+    id: "kpiEntriesExits",
+    title: "Entrées / Sorties",
+    subtitle: "Mouvements d'entrée et de sortie survenant sur la période vs moyenne par période",
+    unit: "nb",
+    basis: "stay",
+  },
+  kpiDmsIqr: {
+    id: "kpiDmsIqr",
+    title: "DMS P25–P75 (IQR)",
+    subtitle: "Évolution de la médiane et de l'écart interquartile des séjours terminés (sorties) vs global",
+    unit: "j",
+    basis: "stay",
+  },
+  kpiCsarActs: {
+    id: "kpiCsarActs",
+    title: "Actes CSAR / j",
+    subtitle: "Nombre moyen d'actes CSAR par jour lun–ven (HC) et par venue (HTP) vs moyenne globale",
+    unit: "actes/j",
+    basis: "rhs",
+  },
+  kpiNoCsar: {
+    id: "kpiNoCsar",
+    title: "Semaines sans CSAR",
+    subtitle: "Part des RHS HC/HTP sans aucun acte CSAR vs moyenne globale",
+    unit: "pts",
+    basis: "rhs",
+  },
+  kpiJpMismatch: {
+    id: "kpiJpMismatch",
+    title: "Écarts JP / nuitées",
+    subtitle: "Séjours HC complets actifs présentant un écart entre JP et nuitées vs moyenne",
+    unit: "nb",
+    basis: "stay",
+  },
+  kpiHtpWeekend: {
+    id: "kpiHtpWeekend",
+    title: "HTP le week-end",
+    subtitle: "RHS HTP avec présence le samedi ou le dimanche vs moyenne par période",
+    unit: "nb",
+    basis: "rhs",
+  },
 };
 
 const MONTH_SHORT_FR = [
@@ -389,6 +457,16 @@ function medianOf(values: number[]): number {
 function meanOf(values: number[]): number {
   if (values.length === 0) return 0;
   return round1(values.reduce((a, b) => a + b, 0) / values.length);
+}
+
+function percentileSorted(sorted: number[], p: number): number {
+  if (sorted.length === 0) return 0;
+  if (sorted.length === 1) return sorted[0];
+  const idx = (p / 100) * (sorted.length - 1);
+  const lo = Math.floor(idx);
+  const hi = Math.ceil(idx);
+  if (lo === hi) return sorted[lo];
+  return round1(sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo));
 }
 
 /**
@@ -524,6 +602,22 @@ function groupActiveDataByBucket(
     out.set(key, { stays: Array.from(v.stayMap.values()), records: v.records });
   }
   return out;
+}
+
+function groupCompletedByExitBucket(
+  stays: RhsStay[],
+  granularity: TemporalGranularity,
+): Map<string, RhsStay[]> {
+  const map = new Map<string, RhsStay[]>();
+  for (const s of stays) {
+    if (s.inProgress || !s.exitDate) continue;
+    const key = isoDateToBucketKey(s.exitDate, granularity);
+    if (!key) continue;
+    const list = map.get(key);
+    if (list) list.push(s);
+    else map.set(key, [s]);
+  }
+  return map;
 }
 
 function computeConformity(stays: RhsStay[]): TemporalConformityData {
@@ -950,7 +1044,9 @@ export function buildTemporalModel(
   }
 
   if (metric === "dms") {
-    const global = computeDms(stays);
+    const completedStays = stays.filter((s) => !s.inProgress && Boolean(s.exitDate));
+    const completedByExit = groupCompletedByExitBucket(stays, granularity);
+    const global = computeDms(completedStays);
     const globalData: TemporalSliceData = { kind: "dms", current: global, global };
     const series: TemporalMountainSeries[] = [
       {
@@ -982,7 +1078,7 @@ export function buildTemporalModel(
       },
     ];
     for (const b of buckets) {
-      const slice = computeDms(grouped.get(b.key)?.stays || []);
+      const slice = computeDms(completedByExit.get(b.key) || []);
       slicesByBucket[b.key] = { kind: "dms", current: slice, global };
       const vals = [slice.overallMean, slice.hcMean, slice.htpMean];
       const counts = [
@@ -1858,6 +1954,917 @@ export function buildTemporalModel(
       buckets,
       series,
       globalData: { kind: "kpiValorisation", current: global, global },
+      slicesByBucket,
+    };
+  }
+
+  if (metric === "kpiAge") {
+    const calcAge = (subset: RhsStay[]) => {
+      const all = subset.map((s) => s.age).filter((v): v is number => v !== null);
+      const fem = subset.filter((s) => s.sexe === "2" && s.age !== null).map((s) => s.age as number);
+      const male = subset.filter((s) => s.sexe === "1" && s.age !== null).map((s) => s.age as number);
+      const knownSex = subset.filter((s) => s.sexe === "1" || s.sexe === "2");
+      const femalePct =
+        knownSex.length > 0
+          ? pct1(knownSex.filter((s) => s.sexe === "2").length, knownSex.length)
+          : null;
+      return {
+        avg: all.length > 0 ? meanOf(all) : null,
+        avgF: fem.length > 0 ? meanOf(fem) : null,
+        avgM: male.length > 0 ? meanOf(male) : null,
+        count: all.length,
+        fCount: fem.length,
+        mCount: male.length,
+        femalePct,
+        malePct: femalePct !== null ? round1(100 - femalePct) : null,
+      };
+    };
+
+    const g = calcAge(stays);
+    const perBucket = buckets.map((b) => ({
+      b,
+      ...calcAge(grouped.get(b.key)?.stays || []),
+    }));
+
+    const items: TemporalKpiBarItem[] = perBucket.map((x) => ({
+      bucketKey: x.b.key,
+      shortLabel: x.b.shortLabel,
+      label: x.b.label,
+      total: x.avg ?? 0,
+      segments: [
+        {
+          key: "age",
+          label: "Âge moyen (ans)",
+          value: x.avg ?? 0,
+          colorClass: "bg-teal-600 dark:bg-teal-500",
+        },
+      ],
+    }));
+
+    const baseAll = g.avg ?? 0;
+    const fmtSex = (f: number | null, m: number | null) =>
+      f !== null && m !== null ? ` · ${Math.round(f)}% F · ${Math.round(m)}% H` : "";
+
+    const global: TemporalKpiTimelineData = {
+      items,
+      baseline: baseAll,
+      baselineLabel: "Moy. globale",
+      unit: "ans",
+      legend: [{ key: "age", label: "Âge moyen (ans)", colorClass: "bg-teal-600 dark:bg-teal-500" }],
+      summaryText:
+        g.avg !== null
+          ? `${g.avg.toLocaleString("fr-FR")} ans${fmtSex(g.femalePct, g.malePct)} · ${g.count} séj.`
+          : "Âge non renseigné",
+    };
+
+    const series: TemporalMountainSeries[] = [
+      {
+        key: "all",
+        label: "Âge moyen",
+        stroke: "#0f766e",
+        fill: "rgba(15, 118, 110, 0.24)",
+        polarity: "neutral",
+        baseline: baseAll,
+        points: perBucket.map((x) => {
+          const val = x.avg !== null ? x.avg : baseAll;
+          return {
+            bucketKey: x.b.key,
+            label: x.b.label,
+            shortLabel: x.b.shortLabel,
+            value: val,
+            baseline: baseAll,
+            delta: x.avg !== null ? round1(val - baseAll) : 0,
+            count: x.count,
+          };
+        }),
+      },
+      ...(g.avgF !== null
+        ? [
+            {
+              key: "female",
+              label: "Âge moyen (F)",
+              stroke: "#e11d48",
+              fill: "rgba(225, 29, 72, 0.16)",
+              polarity: "neutral" as const,
+              baseline: g.avgF,
+              points: perBucket.map((x) => {
+                const val = x.avgF !== null ? x.avgF : g.avgF!;
+                return {
+                  bucketKey: x.b.key,
+                  label: x.b.label,
+                  shortLabel: x.b.shortLabel,
+                  value: val,
+                  baseline: g.avgF!,
+                  delta: x.avgF !== null ? round1(val - g.avgF!) : 0,
+                  count: x.fCount,
+                };
+              }),
+            },
+          ]
+        : []),
+      ...(g.avgM !== null
+        ? [
+            {
+              key: "male",
+              label: "Âge moyen (H)",
+              stroke: "#0284c7",
+              fill: "rgba(2, 132, 199, 0.16)",
+              polarity: "neutral" as const,
+              baseline: g.avgM,
+              points: perBucket.map((x) => {
+                const val = x.avgM !== null ? x.avgM : g.avgM!;
+                return {
+                  bucketKey: x.b.key,
+                  label: x.b.label,
+                  shortLabel: x.b.shortLabel,
+                  value: val,
+                  baseline: g.avgM!,
+                  delta: x.avgM !== null ? round1(val - g.avgM!) : 0,
+                  count: x.mCount,
+                };
+              }),
+            },
+          ]
+        : []),
+    ];
+
+    for (const x of perBucket) {
+      slicesByBucket[x.b.key] = {
+        kind: "kpiAge",
+        global,
+        current: {
+          ...global,
+          summaryText:
+            x.avg !== null
+              ? `${x.avg.toLocaleString("fr-FR")} ans${fmtSex(x.femalePct, x.malePct)} · ${x.count} séj.`
+              : "Âge non renseigné sur cette période",
+        },
+      };
+    }
+
+    return {
+      meta,
+      granularity,
+      buckets,
+      series,
+      globalData: { kind: "kpiAge", current: global, global },
+      slicesByBucket,
+    };
+  }
+
+  if (metric === "kpiEntriesExits") {
+    const entryByBucket = new Map<string, number>();
+    const exitByBucket = new Map<string, number>();
+    let totalEntries = 0;
+    let totalExits = 0;
+    for (const s of stays) {
+      if (s.entryDate) {
+        totalEntries += 1;
+        const bk = isoDateToBucketKey(s.entryDate, granularity);
+        if (bk) entryByBucket.set(bk, (entryByBucket.get(bk) || 0) + 1);
+      }
+      if (s.exitDate) {
+        totalExits += 1;
+        const bk = isoDateToBucketKey(s.exitDate, granularity);
+        if (bk) exitByBucket.set(bk, (exitByBucket.get(bk) || 0) + 1);
+      }
+    }
+
+    const perBucket = buckets.map((b) => {
+      const entries = entryByBucket.get(b.key) || 0;
+      const exits = exitByBucket.get(b.key) || 0;
+      const inProg = (grouped.get(b.key)?.stays || []).filter((s) => s.inProgress).length;
+      return { b, entries, exits, total: entries + exits, inProg };
+    });
+
+    const n = Math.max(1, perBucket.length);
+    const avgTotal = round1(perBucket.reduce((a, x) => a + x.total, 0) / n);
+    const avgEntries = round1(perBucket.reduce((a, x) => a + x.entries, 0) / n);
+    const avgExits = round1(perBucket.reduce((a, x) => a + x.exits, 0) / n);
+    const avgInProg = round1(perBucket.reduce((a, x) => a + x.inProg, 0) / n);
+    const totalInProg = stays.filter((s) => s.inProgress).length;
+
+    const items: TemporalKpiBarItem[] = perBucket.map((x) => ({
+      bucketKey: x.b.key,
+      shortLabel: x.b.shortLabel,
+      label: x.b.label,
+      total: x.total,
+      segments: [
+        { key: "entries", label: "Entrées", value: x.entries, colorClass: "bg-teal-600 dark:bg-teal-500" },
+        { key: "exits", label: "Sorties", value: x.exits, colorClass: "bg-slate-500 dark:bg-slate-400" },
+      ],
+    }));
+
+    const legend = [
+      { key: "entries", label: "Entrées", colorClass: "bg-teal-600 dark:bg-teal-500" },
+      { key: "exits", label: "Sorties", colorClass: "bg-slate-500 dark:bg-slate-400" },
+    ];
+    const global: TemporalKpiTimelineData = {
+      items,
+      baseline: avgTotal,
+      baselineLabel: "Moy. mouvements / période",
+      unit: "nb",
+      legend,
+      summaryText: `${totalEntries} entrées · ${totalExits} sorties · ${totalInProg} en cours`,
+    };
+
+    const series: TemporalMountainSeries[] = [
+      {
+        key: "entries",
+        label: "Entrées",
+        stroke: "#0d9488",
+        fill: "rgba(13, 148, 136, 0.24)",
+        polarity: "neutral",
+        baseline: avgEntries,
+        points: perBucket.map((x) => ({
+          bucketKey: x.b.key,
+          label: x.b.label,
+          shortLabel: x.b.shortLabel,
+          value: x.entries,
+          baseline: avgEntries,
+          delta: round1(x.entries - avgEntries),
+          count: x.total,
+        })),
+      },
+      {
+        key: "exits",
+        label: "Sorties",
+        stroke: "#64748b",
+        fill: "rgba(100, 116, 139, 0.20)",
+        polarity: "neutral",
+        baseline: avgExits,
+        points: perBucket.map((x) => ({
+          bucketKey: x.b.key,
+          label: x.b.label,
+          shortLabel: x.b.shortLabel,
+          value: x.exits,
+          baseline: avgExits,
+          delta: round1(x.exits - avgExits),
+          count: x.total,
+        })),
+      },
+      ...(totalInProg > 0
+        ? [
+            {
+              key: "inProgress",
+              label: "En cours (actifs)",
+              stroke: "#d97706",
+              fill: "rgba(217, 119, 6, 0.18)",
+              polarity: "neutral" as const,
+              baseline: avgInProg,
+              points: perBucket.map((x) => ({
+                bucketKey: x.b.key,
+                label: x.b.label,
+                shortLabel: x.b.shortLabel,
+                value: x.inProg,
+                baseline: avgInProg,
+                delta: round1(x.inProg - avgInProg),
+                count: x.inProg,
+              })),
+            },
+          ]
+        : []),
+    ];
+
+    for (const x of perBucket) {
+      slicesByBucket[x.b.key] = {
+        kind: "kpiEntriesExits",
+        global,
+        current: {
+          ...global,
+          summaryText: `${x.entries} entrée(s) · ${x.exits} sortie(s) · ${x.inProg} en cours`,
+        },
+      };
+    }
+
+    return {
+      meta,
+      granularity,
+      buckets,
+      series,
+      globalData: { kind: "kpiEntriesExits", current: global, global },
+      slicesByBucket,
+    };
+  }
+
+  if (metric === "kpiDmsIqr") {
+    const calcIqr = (subset: RhsStay[]) => {
+      const vals = subset
+        .map((s) => s.calendarDays)
+        .filter((v) => v > 0)
+        .sort((a, b) => a - b);
+      if (vals.length === 0) {
+        return { count: 0, p25: 0, median: 0, p75: 0, min: 0, max: 0 };
+      }
+      return {
+        count: vals.length,
+        p25: percentileSorted(vals, 25),
+        median: percentileSorted(vals, 50),
+        p75: percentileSorted(vals, 75),
+        min: vals[0],
+        max: vals[vals.length - 1],
+      };
+    };
+
+    const completedStays = stays.filter((s) => !s.inProgress && Boolean(s.exitDate));
+    const completedByExit = groupCompletedByExitBucket(stays, granularity);
+    const g = calcIqr(completedStays);
+    const perBucket = buckets.map((b) => ({
+      b,
+      ...calcIqr(completedByExit.get(b.key) || []),
+    }));
+
+    const items: TemporalKpiBarItem[] = perBucket.map((x) => ({
+      bucketKey: x.b.key,
+      shortLabel: x.b.shortLabel,
+      label: x.b.label,
+      total: x.median,
+      segments: [
+        {
+          key: "median",
+          label: "DMS médiane (j)",
+          value: x.median,
+          colorClass: "bg-teal-600 dark:bg-teal-500",
+        },
+      ],
+    }));
+
+    const global: TemporalKpiTimelineData = {
+      items,
+      baseline: g.median,
+      baselineLabel: "Médiane globale",
+      unit: "j",
+      legend: [{ key: "median", label: "DMS médiane (j)", colorClass: "bg-teal-600 dark:bg-teal-500" }],
+      summaryText: `IQR ${g.p25.toLocaleString("fr-FR")}–${g.p75.toLocaleString("fr-FR")} j · Méd. ${g.median.toLocaleString("fr-FR")} j · Min ${g.min} · Max ${g.max} j`,
+    };
+
+    const series: TemporalMountainSeries[] = [
+      {
+        key: "p25",
+        label: "P25",
+        stroke: "#0284c7",
+        fill: "rgba(2, 132, 199, 0.16)",
+        polarity: "neutral",
+        baseline: g.p25,
+        points: perBucket.map((x) => {
+          const val = x.count > 0 ? x.p25 : g.p25;
+          return {
+            bucketKey: x.b.key,
+            label: x.b.label,
+            shortLabel: x.b.shortLabel,
+            value: val,
+            baseline: g.p25,
+            delta: x.count > 0 ? round1(val - g.p25) : 0,
+            count: x.count,
+          };
+        }),
+      },
+      {
+        key: "median",
+        label: "Médiane",
+        stroke: "#0f766e",
+        fill: "rgba(15, 118, 110, 0.24)",
+        polarity: "neutral",
+        baseline: g.median,
+        points: perBucket.map((x) => {
+          const val = x.count > 0 ? x.median : g.median;
+          return {
+            bucketKey: x.b.key,
+            label: x.b.label,
+            shortLabel: x.b.shortLabel,
+            value: val,
+            baseline: g.median,
+            delta: x.count > 0 ? round1(val - g.median) : 0,
+            count: x.count,
+          };
+        }),
+      },
+      {
+        key: "p75",
+        label: "P75",
+        stroke: "#d97706",
+        fill: "rgba(217, 119, 6, 0.18)",
+        polarity: "neutral",
+        baseline: g.p75,
+        points: perBucket.map((x) => {
+          const val = x.count > 0 ? x.p75 : g.p75;
+          return {
+            bucketKey: x.b.key,
+            label: x.b.label,
+            shortLabel: x.b.shortLabel,
+            value: val,
+            baseline: g.p75,
+            delta: x.count > 0 ? round1(val - g.p75) : 0,
+            count: x.count,
+          };
+        }),
+      },
+    ];
+
+    for (const x of perBucket) {
+      slicesByBucket[x.b.key] = {
+        kind: "kpiDmsIqr",
+        global,
+        current: {
+          ...global,
+          summaryText:
+            x.count > 0
+              ? `${x.count} sortie(s) · IQR ${x.p25.toLocaleString("fr-FR")}–${x.p75.toLocaleString("fr-FR")} j · Méd. ${x.median.toLocaleString("fr-FR")} j · Min ${x.min} · Max ${x.max} j`
+              : "Aucune sortie avec DMS valide sur cette période",
+        },
+      };
+    }
+
+    return {
+      meta,
+      granularity,
+      buckets,
+      series,
+      globalData: { kind: "kpiDmsIqr", current: global, global },
+      slicesByBucket,
+    };
+  }
+
+  if (metric === "kpiCsarActs") {
+    const calcActs = (recs: RhsRecord[]) => {
+      let hcActs = 0;
+      let hcMonFri = 0;
+      let htpActs = 0;
+      let htpVenues = 0;
+      let allActs = 0;
+      let allDays = 0;
+      for (const r of recs) {
+        let rActs = 0;
+        for (const a of r.csarActs) rActs += a.count || 1;
+        allActs += rActs;
+        allDays += r.presenceDays;
+        if (r.typeHosp === "HC") {
+          hcActs += rActs;
+          hcMonFri += r.monFriDays;
+        } else if (r.typeHosp === "HTP") {
+          htpActs += rActs;
+          htpVenues += r.presenceDays;
+        }
+      }
+      const hcRate =
+        hcMonFri > 0
+          ? round1(hcActs / hcMonFri)
+          : allDays > 0
+            ? round1(allActs / allDays)
+            : 0;
+      const htpRate = htpVenues > 0 ? round1(htpActs / htpVenues) : null;
+      return {
+        hcRate,
+        htpRate,
+        hcActs,
+        hcMonFri,
+        htpActs,
+        htpVenues,
+        allActs,
+        hasObs: hcMonFri > 0 || allDays > 0,
+      };
+    };
+
+    const g = calcActs(allRecords);
+    const perBucket = buckets.map((b) => ({
+      b,
+      ...calcActs(grouped.get(b.key)?.records || []),
+    }));
+
+    const items: TemporalKpiBarItem[] = perBucket.map((x) => ({
+      bucketKey: x.b.key,
+      shortLabel: x.b.shortLabel,
+      label: x.b.label,
+      total: x.hcRate,
+      segments: [
+        {
+          key: "hcActs",
+          label: "Actes / j (HC lun–ven)",
+          value: x.hcRate,
+          colorClass: "bg-teal-600 dark:bg-teal-500",
+        },
+      ],
+    }));
+
+    const global: TemporalKpiTimelineData = {
+      items,
+      baseline: g.hcRate,
+      baselineLabel: "Moy. globale (HC)",
+      unit: "actes/j",
+      legend: [{ key: "hcActs", label: "Actes CSAR / j (HC lun–ven)", colorClass: "bg-teal-600 dark:bg-teal-500" }],
+      summaryText: `HC ${g.hcRate.toLocaleString("fr-FR")} actes/j${
+        g.htpRate !== null ? ` · HTP ${g.htpRate.toLocaleString("fr-FR")} / venue` : ""
+      } · ${g.allActs} actes`,
+    };
+
+    const series: TemporalMountainSeries[] = [
+      {
+        key: "hc",
+        label: "HC (actes / j)",
+        stroke: "#0f766e",
+        fill: "rgba(15, 118, 110, 0.24)",
+        polarity: "neutral",
+        baseline: g.hcRate,
+        points: perBucket.map((x) => {
+          const val = x.hasObs ? x.hcRate : g.hcRate;
+          return {
+            bucketKey: x.b.key,
+            label: x.b.label,
+            shortLabel: x.b.shortLabel,
+            value: val,
+            baseline: g.hcRate,
+            delta: x.hasObs ? round1(val - g.hcRate) : 0,
+            count: x.hcActs,
+          };
+        }),
+      },
+      ...(g.htpRate !== null
+        ? [
+            {
+              key: "htp",
+              label: "HTP (actes / venue)",
+              stroke: "#d97706",
+              fill: "rgba(217, 119, 6, 0.20)",
+              polarity: "neutral" as const,
+              baseline: g.htpRate,
+              points: perBucket.map((x) => {
+                const val = x.htpRate !== null ? x.htpRate : g.htpRate!;
+                return {
+                  bucketKey: x.b.key,
+                  label: x.b.label,
+                  shortLabel: x.b.shortLabel,
+                  value: val,
+                  baseline: g.htpRate!,
+                  delta: x.htpRate !== null ? round1(val - g.htpRate!) : 0,
+                  count: x.htpVenues,
+                };
+              }),
+            },
+          ]
+        : []),
+    ];
+
+    for (const x of perBucket) {
+      slicesByBucket[x.b.key] = {
+        kind: "kpiCsarActs",
+        global,
+        current: {
+          ...global,
+          summaryText: `HC ${x.hcRate.toLocaleString("fr-FR")} actes/j${
+            x.htpRate !== null ? ` · HTP ${x.htpRate.toLocaleString("fr-FR")} / venue` : ""
+          } · ${x.allActs} actes`,
+        },
+      };
+    }
+
+    return {
+      meta,
+      granularity,
+      buckets,
+      series,
+      globalData: { kind: "kpiCsarActs", current: global, global },
+      slicesByBucket,
+    };
+  }
+
+  if (metric === "kpiNoCsar") {
+    const calcNoCsar = (recs: RhsRecord[]) => {
+      let eligible = 0;
+      let missing = 0;
+      let hcElig = 0;
+      let hcMiss = 0;
+      let htpElig = 0;
+      let htpMiss = 0;
+      for (const r of recs) {
+        if (r.typeHosp !== "HC" && r.typeHosp !== "HTP") continue;
+        const acts = r.csarActs.reduce((acc, a) => acc + (a.count || 1), 0);
+        eligible += 1;
+        if (acts === 0) missing += 1;
+        if (r.typeHosp === "HC") {
+          hcElig += 1;
+          if (acts === 0) hcMiss += 1;
+        } else {
+          htpElig += 1;
+          if (acts === 0) htpMiss += 1;
+        }
+      }
+      return {
+        eligible,
+        missing,
+        pct: pct1(missing, eligible),
+        hcElig,
+        hcMiss,
+        hcPct: hcElig > 0 ? pct1(hcMiss, hcElig) : null,
+        htpElig,
+        htpMiss,
+        htpPct: htpElig > 0 ? pct1(htpMiss, htpElig) : null,
+      };
+    };
+
+    const g = calcNoCsar(allRecords);
+    const perBucket = buckets.map((b) => ({
+      b,
+      ...calcNoCsar(grouped.get(b.key)?.records || []),
+    }));
+
+    const items: TemporalKpiBarItem[] = perBucket.map((x) => ({
+      bucketKey: x.b.key,
+      shortLabel: x.b.shortLabel,
+      label: x.b.label,
+      total: x.pct,
+      segments: [
+        {
+          key: "noCsar",
+          label: "% RHS sans CSAR",
+          value: x.pct,
+          colorClass: "bg-amber-500 dark:bg-amber-400",
+        },
+      ],
+    }));
+
+    const global: TemporalKpiTimelineData = {
+      items,
+      baseline: g.pct,
+      baselineLabel: "Moy. globale",
+      unit: "pts",
+      legend: [{ key: "noCsar", label: "Part de RHS sans CSAR (%)", colorClass: "bg-amber-500 dark:bg-amber-400" }],
+      summaryText: `${g.pct.toLocaleString("fr-FR")}% (${g.missing} / ${g.eligible} RHS sans CSAR)`,
+    };
+
+    const series: TemporalMountainSeries[] = [
+      {
+        key: "overall",
+        label: "Global sans CSAR",
+        stroke: "#d97706",
+        fill: "rgba(217, 119, 6, 0.24)",
+        polarity: "lower-better",
+        baseline: g.pct,
+        points: perBucket.map((x) => {
+          const val = x.eligible > 0 ? x.pct : g.pct;
+          return {
+            bucketKey: x.b.key,
+            label: x.b.label,
+            shortLabel: x.b.shortLabel,
+            value: val,
+            baseline: g.pct,
+            delta: x.eligible > 0 ? round1(val - g.pct) : 0,
+            count: x.eligible,
+          };
+        }),
+      },
+      ...(g.hcPct !== null
+        ? [
+            {
+              key: "hc",
+              label: "HC sans CSAR",
+              stroke: "#0f766e",
+              fill: "rgba(15, 118, 110, 0.16)",
+              polarity: "lower-better" as const,
+              baseline: g.hcPct,
+              points: perBucket.map((x) => {
+                const val = x.hcPct !== null ? x.hcPct : g.hcPct!;
+                return {
+                  bucketKey: x.b.key,
+                  label: x.b.label,
+                  shortLabel: x.b.shortLabel,
+                  value: val,
+                  baseline: g.hcPct!,
+                  delta: x.hcPct !== null ? round1(val - g.hcPct!) : 0,
+                  count: x.hcElig,
+                };
+              }),
+            },
+          ]
+        : []),
+      ...(g.htpPct !== null
+        ? [
+            {
+              key: "htp",
+              label: "HTP sans CSAR",
+              stroke: "#e11d48",
+              fill: "rgba(225, 29, 72, 0.16)",
+              polarity: "lower-better" as const,
+              baseline: g.htpPct,
+              points: perBucket.map((x) => {
+                const val = x.htpPct !== null ? x.htpPct : g.htpPct!;
+                return {
+                  bucketKey: x.b.key,
+                  label: x.b.label,
+                  shortLabel: x.b.shortLabel,
+                  value: val,
+                  baseline: g.htpPct!,
+                  delta: x.htpPct !== null ? round1(val - g.htpPct!) : 0,
+                  count: x.htpElig,
+                };
+              }),
+            },
+          ]
+        : []),
+    ];
+
+    for (const x of perBucket) {
+      slicesByBucket[x.b.key] = {
+        kind: "kpiNoCsar",
+        global,
+        current: {
+          ...global,
+          summaryText: `${x.pct.toLocaleString("fr-FR")}% (${x.missing} / ${x.eligible} RHS sans CSAR)`,
+        },
+      };
+    }
+
+    return {
+      meta,
+      granularity,
+      buckets,
+      series,
+      globalData: { kind: "kpiNoCsar", current: global, global },
+      slicesByBucket,
+    };
+  }
+
+  if (metric === "kpiJpMismatch") {
+    const perBucket = buckets.map((b) => {
+      const st = grouped.get(b.key)?.stays || [];
+      const mismatches = st.filter((s) => s.jpMatchesNights === false).length;
+      const checked = st.filter((s) => s.jpMatchesNights !== null).length;
+      return { b, mismatches, checked };
+    });
+
+    const n = Math.max(1, perBucket.length);
+    const totalMismatch = stays.filter((s) => s.jpMatchesNights === false).length;
+    const totalChecked = stays.filter((s) => s.jpMatchesNights !== null).length;
+    const avgMismatch = round1(perBucket.reduce((a, x) => a + x.mismatches, 0) / n);
+
+    const items: TemporalKpiBarItem[] = perBucket.map((x) => ({
+      bucketKey: x.b.key,
+      shortLabel: x.b.shortLabel,
+      label: x.b.label,
+      total: x.mismatches,
+      segments: [
+        {
+          key: "mismatch",
+          label: "Écarts JP / nuitées",
+          value: x.mismatches,
+          colorClass: "bg-amber-500 dark:bg-amber-400",
+        },
+      ],
+    }));
+
+    const global: TemporalKpiTimelineData = {
+      items,
+      baseline: avgMismatch,
+      baselineLabel: "Moy. écarts / période",
+      unit: "nb",
+      legend: [{ key: "mismatch", label: "Séjours HC avec écart JP / nuitées", colorClass: "bg-amber-500 dark:bg-amber-400" }],
+      summaryText: `${totalMismatch} écart(s) sur ${totalChecked} séjour(s) HC vérifiés`,
+    };
+
+    const series: TemporalMountainSeries[] = [
+      {
+        key: "mismatch",
+        label: "Écarts JP / nuitées",
+        stroke: "#d97706",
+        fill: "rgba(217, 119, 6, 0.24)",
+        polarity: "lower-better",
+        baseline: avgMismatch,
+        points: perBucket.map((x) => ({
+          bucketKey: x.b.key,
+          label: x.b.label,
+          shortLabel: x.b.shortLabel,
+          value: x.mismatches,
+          baseline: avgMismatch,
+          delta: round1(x.mismatches - avgMismatch),
+          count: x.checked,
+        })),
+      },
+    ];
+
+    for (const x of perBucket) {
+      slicesByBucket[x.b.key] = {
+        kind: "kpiJpMismatch",
+        global,
+        current: {
+          ...global,
+          summaryText: `${x.mismatches} écart(s) sur ${x.checked} séjour(s) HC actifs vérifiés`,
+        },
+      };
+    }
+
+    return {
+      meta,
+      granularity,
+      buckets,
+      series,
+      globalData: { kind: "kpiJpMismatch", current: global, global },
+      slicesByBucket,
+    };
+  }
+
+  if (metric === "kpiHtpWeekend") {
+    const calcHtpWe = (recs: RhsRecord[]) => {
+      let rhsCount = 0;
+      let satVenues = 0;
+      let sunVenues = 0;
+      for (const r of recs) {
+        if (r.typeHosp !== "HTP" || r.presence.length !== 7) continue;
+        const sat = r.presence[5] === "1";
+        const sun = r.presence[6] === "1";
+        if (sat) satVenues += 1;
+        if (sun) sunVenues += 1;
+        if (sat || sun) rhsCount += 1;
+      }
+      return { rhsCount, satVenues, sunVenues, venues: satVenues + sunVenues };
+    };
+
+    const g = calcHtpWe(allRecords);
+    const perBucket = buckets.map((b) => ({
+      b,
+      ...calcHtpWe(grouped.get(b.key)?.records || []),
+    }));
+
+    const n = Math.max(1, perBucket.length);
+    const avgRhs = round1(perBucket.reduce((a, x) => a + x.rhsCount, 0) / n);
+    const avgVenues = round1(perBucket.reduce((a, x) => a + x.venues, 0) / n);
+
+    const items: TemporalKpiBarItem[] = perBucket.map((x) => ({
+      bucketKey: x.b.key,
+      shortLabel: x.b.shortLabel,
+      label: x.b.label,
+      total: x.rhsCount,
+      segments: [
+        {
+          key: "htpWe",
+          label: "RHS HTP sam./dim.",
+          value: x.rhsCount,
+          colorClass: "bg-rose-600 dark:bg-rose-500",
+        },
+      ],
+    }));
+
+    const global: TemporalKpiTimelineData = {
+      items,
+      baseline: avgRhs,
+      baselineLabel: "Moy. RHS / période",
+      unit: "nb",
+      legend: [{ key: "htpWe", label: "RHS HTP avec présence sam./dim.", colorClass: "bg-rose-600 dark:bg-rose-500" }],
+      summaryText: `${g.rhsCount} RHS HTP week-end (${g.satVenues} sam. · ${g.sunVenues} dim.)`,
+    };
+
+    const series: TemporalMountainSeries[] = [
+      {
+        key: "rhs",
+        label: "RHS HTP sam./dim.",
+        stroke: "#e11d48",
+        fill: "rgba(225, 29, 72, 0.24)",
+        polarity: "lower-better",
+        baseline: avgRhs,
+        points: perBucket.map((x) => ({
+          bucketKey: x.b.key,
+          label: x.b.label,
+          shortLabel: x.b.shortLabel,
+          value: x.rhsCount,
+          baseline: avgRhs,
+          delta: round1(x.rhsCount - avgRhs),
+          count: x.rhsCount,
+        })),
+      },
+      {
+        key: "venues",
+        label: "Venues sam./dim.",
+        stroke: "#d97706",
+        fill: "rgba(217, 119, 6, 0.18)",
+        polarity: "lower-better",
+        baseline: avgVenues,
+        points: perBucket.map((x) => ({
+          bucketKey: x.b.key,
+          label: x.b.label,
+          shortLabel: x.b.shortLabel,
+          value: x.venues,
+          baseline: avgVenues,
+          delta: round1(x.venues - avgVenues),
+          count: x.venues,
+        })),
+      },
+    ];
+
+    for (const x of perBucket) {
+      slicesByBucket[x.b.key] = {
+        kind: "kpiHtpWeekend",
+        global,
+        current: {
+          ...global,
+          summaryText: `${x.rhsCount} RHS HTP week-end (${x.satVenues} sam. · ${x.sunVenues} dim.)`,
+        },
+      };
+    }
+
+    return {
+      meta,
+      granularity,
+      buckets,
+      series,
+      globalData: { kind: "kpiHtpWeekend", current: global, global },
       slicesByBucket,
     };
   }

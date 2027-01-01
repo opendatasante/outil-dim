@@ -1,5 +1,5 @@
 """Extrait les annexes tarifaires SMR 2026 depuis
-data/input/2026 - annexes_arrete_tarifaire_smr_2026_0.xlsx
+data/input/Financement/latest/financement_smr_annexes_tarifaires.xlsx
 vers data/generated/smr_tarifs_2026.json (uniquement stdlib Python).
 """
 
@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-XLSX_PATH = os.path.join(ROOT, "data", "input", "2026 - annexes_arrete_tarifaire_smr_2026_0.xlsx")
+XLSX_PATH = os.path.join(ROOT, "data", "input", "Financement", "latest", "financement_smr_annexes_tarifaires.xlsx")
 OUT_PATH = os.path.join(ROOT, "data", "generated", "smr_tarifs_2026.json")
 
 NS_MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
@@ -164,7 +164,7 @@ def main() -> None:
 
     payload = {
         "year": 2026,
-        "source": "2026 - annexes_arrete_tarifaire_smr_2026_0.xlsx",
+        "source": "Financement/latest/financement_smr_annexes_tarifaires.xlsx",
         "daf": daf,
         "oqn": oqn,
         "transportDaf": trans_daf,

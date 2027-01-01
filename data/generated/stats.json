@@ -2,8 +2,8 @@
   "totalCodes": 42902,
   "chapters": 22,
   "blocks": 212,
-  "exactClamlHits": 11615,
-  "inheritedClamlHits": 31241,
+  "exactClamlHits": 11664,
+  "inheritedClamlHits": 31202,
   "cmaCount": 794,
   "cmaExclusionKeys": 755,
   "cmaUniqueLists": 138,
@@ -25,5 +25,10 @@
     "23": 1028,
     "27": 14,
     "90": 30484
+  },
+  "versions": {
+    "libcimYear": "2027",
+    "clamlYear": "2025",
+    "pmsiPdfYear": "2026"
   }
 }

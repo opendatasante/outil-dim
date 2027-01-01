@@ -1,0 +1,433 @@
+# Formats Visual MCO 2026 (Valo, LAMDA, ACE, Qualité, Non Valo)
+# Année : 2026 | Famille : Formats Visual (e-PMSI) | Champ : MCO
+# Source : data/input/Formats/2026/visual/formats_visual_mco_2026.xlsx (origine : formats_visual_mco_2026_0.xlsx)
+# Feuilles : 7 | Champs structurés : 387
+
+================================================================================
+## Visual Valo SEJ - MCO DGF
+  > VISUAL VALO Séjours | Délimiteur ";"
+  > MCO - DAF | A partir du M1 2026
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+FINESS;;;;;;;;Numéro FINESS de l'établissement
+NO_RSS;;;;;;;;Numéro de séjour RSS
+NO_ADMIN;;;;;;;;Numéro adminitratif de séjour
+DATE_ENT;;;;;;;;Date d'entrée de séjour
+DATE_SOR;;;;;;;;Date de sortie de séjour
+VALO;;;;;;;;=0 si le séjour n'est pas valorisé
+[Sans libellé — champ] =1 si le séjour est valorisé;;;;;;;;=1 si le séjour est valorisé
+[Sans libellé — champ] =2 dans le cas d'un séjour non valorisé avec prélèvement d'o;;;;;;;;=2 dans le cas d'un séjour non valorisé avec prélèvement d'organes. Dans ce cas, seuls les prélèvements d'organe sont valorisés pour le séjour.
+[Sans libellé — champ] =3 si le séjour est en AME;;;;;;;;=3 si le séjour est en AME
+[Sans libellé — champ] =4 si le séjour est en SU;;;;;;;;=4 si le séjour est en SU
+[Sans libellé — champ] =5 si détenu;;;;;;;;=5 si détenu
+GHS;;;;;;;;Numéro du GHS
+PONDER;;;;;;;;Nombre de séjours ou nombre de séances
+COEFSEG;;;;;;;;Coefficient SEGUR
+COEFGEO;;;;;;;;Coefficient géographique
+TAUX2;;;;;;;;Taux de remboursement
+MNT_MAJO;;;;;;;;Montant majoration du parcours de soin
+TMF;;;;;;;;Ticket modérateur forfaitaire
+MNT_FJ2;;;;;;;;Montant du forfait journalier
+MNT_GHS;;;;;;;;Valorisation BR GHS
+MNT_GHS_AM;;;;;;;;Valorisation AM GHS
+NBEXB;;;;;;;;Nb journées EXB
+MNT_EXINF;;;;;;;;Valorisation BR EXB
+MNT_EXINF_AM;;;;;;;;Valorisation AM EXB
+GHS50;;;;;;;;Nb séjours avec réhospitalisation dans le même GHM
+MNT_GHS50;;;;;;;;Valorisation BR des séjours avec réhospitalisation dans le même GHM
+MNT_GHS50_AM;;;;;;;;Valorisation AM des séjours avec réhospitalisation dans le même GHM
+NBEXH;;;;;;;;Nombre de journées EXH
+MNT_EXH;;;;;;;;Valorisation BR EXH
+MNT_EXH_AM;;;;;;;;Valorisation AM EXH
+MNT_SUPPHD;;;;;;;;Valorisation BR suppléments pour hémodialyse hors séance
+MNT_SUPPHD_AM;;;;;;;;Valorisation AM suppléments pour hémodialyse hors séance
+MNT_SUPPENT1;;;;;;;;Valorisation BR suppléments pour entraînements à la dialyse péritonéale automatisée hors séance
+MNT_SUPPENT1_AM;;;;;;;;Valorisation AM suppléments pour entraînements à la dialyse péritonéale automatisée hors séance
+MNT_SUPPENT2;;;;;;;;Valorisation BR suppléments pour entraînements à la dialyse péritonéale continue ambulatoire hors séance
+MNT_SUPPENT2_AM;;;;;;;;Valorisation AM suppléments pour entraînements à la dialyse péritonéale continue ambulatoire hors séance
+MNT_SUPPENT3;;;;;;;;Valorisation BR suppléments pour entraînements à l'hémodialyse hors séance
+MNT_SUPPENT3_AM;;;;;;;;Valorisation AM suppléments pour entraînements à l'hémodialyse hors séance
+MNT_DIP;;;;;;;;Valorisation BR suppléments de dialyse DIP
+MNT_DIP_AM;;;;;;;;Valorisation AM suppléments de dialyse DIP
+SUPPHD;;;;;;;;Nb suppléments pour hémodialyse hors séance
+SUPPENT1;;;;;;;;Nb suppléments pour entraînements à la dialyse péritonéale automatisée hors séance
+SUPPENT2;;;;;;;;Nb suppléments pour entraînements à la dialyse péritonéale continue ambulatoire hors séance
+SUPPENT3;;;;;;;;Nb suppléments pour entraînements à l'hémodialyse hors séance
+NB_DIP;;;;;;;;Nb suppléments dialyse DIP
+TYPORG;;;;;;;;Type de prestation de prélèvement d'organe (type 1, 2, 3 ou 4)
+TYPORG5;;;;;;;;Prélèvement d'organe de type 5
+TYPORG6;;;;;;;;Prélèvement d'organe de type 6
+TYPORG7;;;;;;;;Prélèvement d'organe de type 7
+TYPORG8;;;;;;;;Prélèvement d'organe de type 8
+TYPORG9;;;;;;;;Prélèvement d'organe de type 9
+TYPORGA;;;;;;;;Prélèvement d'organe de type A
+MNT_PO1;;;;;;;;Valorisation BR PO1
+MNT_PO1_AM;;;;;;;;Valorisation AM PO1
+MNT_PO2;;;;;;;;Valorisation BR PO2
+MNT_PO2_AM;;;;;;;;Valorisation AM PO2
+MNT_PO3;;;;;;;;Valorisation BR PO3
+MNT_PO3_AM;;;;;;;;Valorisation AM PO3
+MNT_PO4;;;;;;;;Valorisation BR PO4
+MNT_PO4_AM;;;;;;;;Valorisation AM PO4
+MNT_PO5;;;;;;;;Valorisation BR PO5
+MNT_PO5_AM;;;;;;;;Valorisation AM PO5
+MNT_PO6;;;;;;;;Valorisation BR PO6
+MNT_PO6_AM;;;;;;;;Valorisation AM PO6
+MNT_PO7;;;;;;;;Valorisation BR PO7
+MNT_PO7_AM;;;;;;;;Valorisation AM PO7
+MNT_PO8;;;;;;;;Valorisation BR PO8
+MNT_PO8_AM;;;;;;;;Valorisation AM PO8
+MNT_PO9;;;;;;;;Valorisation BR PO9
+MNT_PO9_AM;;;;;;;;Valorisation AM PO9
+MNT_POA;;;;;;;;Valorisation BR POA
+MNT_POA_AM;;;;;;;;Valorisation AM POA
+MNT_POB;;;;;;;;Valorisation BR POB
+MNT_POB_AM;;;;;;;;Valorisation AM POB
+MNT_POE;;;;;;;;Valorisation BR POE
+MNT_POE_AM;;;;;;;;Valorisation AM POE
+NB_9610;;;;;;;;Nombre d'actes menant dans le GHS 9610
+MNT_9610;;;;;;;;Valorisation BR actes menant dans le GHS 9610
+MNT_9610_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9610
+NB_9619;;;;;;;;Nombre d'actes menant dans le GHS 9619
+MNT_9619;;;;;;;;Valorisation BR actes menant dans le GHS 9619
+MNT_9619_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9619
+NB_9620;;;;;;;;Nombre d'actes menant dans le GHS 9620
+MNT_9620;;;;;;;;Valorisation BR actes menant dans le GHS 9620
+MNT_9620_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9620
+NB_9621;;;;;;;;Nombre d'actes menant dans le GHS 9621
+MNT_9621;;;;;;;;Valorisation BR actes menant dans le GHS 9621
+MNT_9621_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9621
+NB_9622;;;;;;;;Nombre d'actes menant dans le GHS 9622
+MNT_9622;;;;;;;;Valorisation BR actes menant dans le GHS 9622
+MNT_9622_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9622
+NB_9623;;;;;;;;Nombre d'actes menant dans le GHS 9623
+MNT_9623;;;;;;;;Valorisation BR actes menant dans le GHS 9623
+MNT_9623_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9623
+NB_9625;;;;;;;;Nombre d'actes menant dans le GHS 9625
+MNT_9625;;;;;;;;Valorisation BR actes menant dans le GHS 9625
+MNT_9625_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9625
+NB_9631;;;;;;;;Nombre d'actes menant dans le GHS 9631
+MNT_9631;;;;;;;;Valorisation BR actes menant dans le GHS 9631
+MNT_9631_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9631
+NB_9632;;;;;;;;Nombre d'actes menant dans le GHS 9632
+MNT_9632;;;;;;;;Valorisation BR actes menant dans le GHS 9632
+MNT_9632_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9632
+NB_9633;;;;;;;;Nombre d'actes menant dans le GHS 9633
+MNT_9633;;;;;;;;Valorisation BR actes menant dans le GHS 9633
+MNT_9633_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9633
+NB_9639;;;;;;;;Nombre d'actes menant dans le GHS 9639
+MNT_9639;;;;;;;;Valorisation BR actes menant dans le GHS 9639
+MNT_9639_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9639
+NB_9615;;;;;;;;Nombre d'actes menant dans le GHS 9615
+MNT_9615;;;;;;;;Valorisation BR actes menant dans le GHS 9615
+MNT_9615_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9615
+NBJREA;;;;;;;;Nb suppléments de réanimation
+MNT_REA;;;;;;;;Valorisation BR suppléments de réanimation
+MNT_REA_AM;;;;;;;;Valorisation AM suppléments de réanimation
+NBREP;;;;;;;;Nb suppléments de réanimation pédiatrique
+MNT_REP;;;;;;;;Valorisation BR suppléments de réanimation pédiatrique
+MNT_REP_AM;;;;;;;;Valorisation AM suppléments de réanimation pédiatrique
+NB_STF2;;;;;;;;Nb suppléments de soins intensifs
+MNT_SI;;;;;;;;Valorisation BR suppléments soins intensifs
+MNT_SI_AM;;;;;;;;Valorisation AM suppléments soins intensifs
+NB_SRC2;;;;;;;;Nb suppléments de surveillance continue
+MNT_SC;;;;;;;;Valorisation BR suppléments de surveillance continue
+MNT_SC_AM;;;;;;;;Valorisation AM suppléments de surveillance continue
+NB_NN1;;;;;;;;Nb suppléments de néonat sans SI
+MNT_NN1;;;;;;;;Valorisation BR suppléments de néonat sans SI
+MNT_NN1_AM;;;;;;;;Valorisation AM suppléments de néonat sans SI
+NB_NN2;;;;;;;;Nb suppléments de néonat avec SI
+MNT_NN2;;;;;;;;Valorisation BR suppléments de néonat avec SI
+MNT_NN2_AM;;;;;;;;Valorisation AM suppléments de néonat avec SI
+NB_NN3;;;;;;;;Nb suppléments de réanimation néonat
+MNT_NN3;;;;;;;;Valorisation BR suppléments de réanimation néonat
+MNT_NN3_AM;;;;;;;;Valorisation AM suppléments de réanimation néonat
+NBCAISSON;;;;;;;;Nb suppléments caisson hyperbare
+MNT_CAISSON;;;;;;;;Valorisation BR suppléments caisson hyperbare
+MNT_CAISSON_AM;;;;;;;;Valorisation AM suppléments caisson hyperbare
+NB_RAP;;;;;;;;Nb suppléments de radiothérapie pédiatrique
+MNT_RAP;;;;;;;;Valorisation BR suppléments de radiothérapie pédiatrique
+MNT_RAP_AM;;;;;;;;Valorisation AM suppléments de radiothérapie pédiatrique
+NB_ANT;;;;;;;;Nb suppléments antepartum
+MNT_ANT;;;;;;;;Valorisation BR suppléments antepartum
+MNT_ANT_AM;;;;;;;;Valorisation AM suppléments antepartum
+NB_SUPP_INNO;;;;;;;;Nb suppléments Forfait Innovation
+MNT_SUPP_INNO;;;;;;;;Valorisation BR suppléments Forfait Innovation
+MNT_SUPP_INNO_AM;;;;;;;;Valorisation AM suppléments Forfait Innovation
+NB_SDC;;;;;;;;Nb suppléments défibrillateur cardiaque
+MNT_SDC;;;;;;;;Valorisation BR suppléments défibrillateur cardiaque
+MNT_SDC_AM;;;;;;;;Valorisation AM suppléments défibrillateur cardiaque
+NB_CTC;;;;;;;;Nb suppléments CAR-T Cells
+MNT_CTC;;;;;;;;Valorisation BR suppléments CAR-T Cells
+MNT_CTC_AM;;;;;;;;Valorisation AM suppléments CAR-T Cells
+MNT_MON;;;;;;;;Valorisation accordée molécules onéreuses
+MNT_DMI;;;;;;;;Valorisation accordée DMI
+MNT_MED_APAC;;;;;;;;Valorisation accordée médicaments AP-AC
+MNT_IVG;;;;;;;;Valorisation BR IVG
+MNT_IVG_AM;;;;;;;;Valorisation AM IVG (hors FJS)
+MNT_TRANS;;;;;;;;Valorisation BR Transport
+MNT_TRANS_AM;;;;;;;;Valorisation AM Transport
+MNT_TOT;;;;;;;;Valorisation totale BR du séjour.
+[Sans libellé — champ] C'est la somme de :;;;;;;;;C'est la somme de :
+[Sans libellé — champ] mnt_mon, mnt_dmi, mnt_med_apac, mnt_trans, mnt_ghs, mnt_exin;;;;;;;;mnt_mon, mnt_dmi, mnt_med_apac, mnt_trans, mnt_ghs, mnt_exinf, mnt_ghs50, mnt_exh, mnt_supphd, mnt_suppent1, mnt_suppent2, mnt_suppent3, mnt_dip, mnt_po1, mnt_po2, mnt_po3, mnt_po4, mnt_po5, mnt_po6, mnt_po7, mnt_po8, mnt_po9, mnt_poa,mnt_poe,mnt_pob,mnt_9610, mnt_9619, mnt_9620, mnt_9621, mnt_9622, mnt_9623, mnt_9625, mnt_9631, mnt_9632, mnt_9633, mnt_9639, mnt_9615, mnt_rap, mnt_ant, mnt_rea, mnt_rep, mnt_si, mnt_sc, mnt_nn1, mnt_nn2, mnt_nn3, mnt_caisson, mnt_ivg, mnt_sdc, mnt_supp_inno
+[Sans libellé — champ] Pour les séjours AME et SU, c'est la somme de:;;;;;;;;Pour les séjours AME et SU, c'est la somme de:
+[Sans libellé — champ] mnt_mon, mnt_dmi, mnt_med_apac, mnt_trans_am, mnt_ghs, mnt_e;;;;;;;;mnt_mon, mnt_dmi, mnt_med_apac, mnt_trans_am, mnt_ghs, mnt_exinf, mnt_ghs50, mnt_exh, mnt_supphd, mnt_suppent1, mnt_suppent2, mnt_suppent3, mnt_dip, mnt_9610, mnt_9619, mnt_9620, mnt_9621, mnt_9622, mnt_9623, mnt_9625, mnt_9631, mnt_9632, mnt_9633, mnt_9639, mnt_9615, mnt_rap, mnt_ant, mnt_rea, mnt_rep, mnt_si, mnt_sc, mnt_nn1, mnt_nn2, mnt_nn3, mnt_caisson,mnt_tjp20e, mnt_fjse, mnt_sdc
+MNT_TOT_AM;;;;;;;;Valorisation totale AM du séjour.
+[Sans libellé — champ] C'est la somme de :;;;;;;;;C'est la somme de :
+[Sans libellé — champ] mnt_mon, mnt_dmi, mnt_med_apac, mnt_trans_am, mnt_ghs_am, mn;;;;;;;;mnt_mon, mnt_dmi, mnt_med_apac, mnt_trans_am, mnt_ghs_am, mnt_exinf_am, mnt_ghs50_am, mnt_exh_am, mnt_supphd_am, mnt_suppent1_am, mnt_suppent2_am, mnt_suppent3_am, mnt_dip_am, mnt_po1_am, mnt_po2_am, mnt_po3_am, mnt_po4_am, mnt_po5_am, mnt_po6_am, mnt_po7_am, mnt_po8_am, mnt_po9_am, mnt_poa_am, mnt_poe_am, mnt_pob_am, mnt_9610_am, mnt_9619_am, mnt_9620_am, mnt_9621_am, mnt_9622_am, mnt_9623_am, mnt_9625_am, mnt_9631_am, mnt_9632_am, mnt_9633_am, mnt_9639_am, mnt_9615_am, mnt_rap_am, mnt_ant_am, mnt_rea_am, mnt_rep_am, mnt_si_am, mnt_sc_am, mnt_nn1_am, mnt_nn2_am, mnt_nn3_am, mnt_caisson_am, mnt_ivg_am, mnt_sdc_am
+[Sans libellé — champ] Pour les séjours AME et SU, c'est la somme de:;;;;;;;;Pour les séjours AME et SU, c'est la somme de:
+[Sans libellé — champ] mnt_mon, mnt_dmi, mnt_med_apac, mnt_trans_am, mnt_ghs_am, mn;;;;;;;;mnt_mon, mnt_dmi, mnt_med_apac, mnt_trans_am, mnt_ghs_am, mnt_exinf_am, mnt_ghs50_am, mnt_exh_am, mnt_supphd_am, mnt_suppent1_am, mnt_suppent2_am, mnt_suppent3_am, mnt_dip_am, mnt_9610_am, mnt_9619_am, mnt_9620_am, mnt_9621_am, mnt_9622_am, mnt_9623_am, mnt_9625_am, mnt_9631_am, mnt_9632_am, mnt_9633_am, mnt_9639_am, mnt_9615_am, mnt_rap_am, mnt_ant_am, mnt_rea_am, mnt_rep_am, mnt_si_am, mnt_sc_am, mnt_nn1_am, mnt_nn2_am, mnt_nn3_am, mnt_caisson_am,mnt_tjp20_ame, mnt_fjs_ame, mnt_sdc_am
+MNT_RAC;;;;;;;;Montant remboursable par l'organisme complémentaire (AMC)
+FLAG_FIDES;;;;;;;;Indicateur FIDES GENRSA , vaut 1 si le séjour est pris en charge dans le cadre de FIDES
+COEFP;;;;;;;;coefficient prudentiel
+COEFREP;;;;;;;;Coefficient relatif aux allègements de charges
+Pour les séjours en AME (valo=3) et en SU (valo=4), les montants AM correspondent à : (80% * Mnt BR * coef de transition);;;;;;;;
+Arrondi des montants à 2 décimales maximum sauf pour le coefficient prudentiel;;;;;;;;
+Les valeurs manquantes sont remplacées par un blanc;;;;;;;;
+
+================================================================================
+## Visual Valo LAMDA SEJ - MCO DGF
+  > VISUAL VALO LAMDA Séjours | Délimiteur ";"
+  > MCO - DAF
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+FINESS;;;;;;;;Numéro FINESS de l'établissement
+NO_RSS;;;;;;;;Numéro de séjour RSS
+NO_ADMIN;;;;;;;;Numéro administratif de séjour
+DATE_ENT;;;;;;;;Date d'entrée du séjour (date d'entrée du premier RUM du séjour)
+DATE_SOR;;;;;;;;Date de sortie du séjour (date de sortie du dernier RUM du séjour)
+VALO;;;;;;;;=0 si le séjour n'est pas valorisé
+[Sans libellé — champ] =1 si le séjour est valorisé;;;;;;;;=1 si le séjour est valorisé
+[Sans libellé — champ] =2 dans le cas d'un séjour non valorisé avec prélèvement d'o;;;;;;;;=2 dans le cas d'un séjour non valorisé avec prélèvement d'organes. Dans ce cas, seuls les prélèvements d'organe sont valorisés pour le séjour.
+[Sans libellé — champ] =3 si le séjour est en AME;;;;;;;;=3 si le séjour est en AME
+[Sans libellé — champ] =4 si le séjour est en SU;;;;;;;;=4 si le séjour est en SU
+[Sans libellé — champ] =5 si détenu;;;;;;;;=5 si détenu
+GHS;;;;;;;;Numéro du GHS
+PONDER;;;;;;;;Nombre de séjours ou nombre de séances
+COEFSEG;;;;;;;;Coefficient SEGUR
+COEFGEO;;;;;;;;Coefficient géographique
+TAUX2;;;;;;;;Taux de remboursement
+MNT_MAJO;;;;;;;;Montant majoration du parcours de soin
+TMF;;;;;;;;Ticket Modérateur Forfaitaire
+MNT_FJ2;;;;;;;;Montant du forfait journalier
+MNT_GHS_AM;;;;;;;;Valorisation AM GHS
+NBEXB;;;;;;;;Nb journées EXB
+MNT_EXINF_AM;;;;;;;;Valorisation AM EXB
+GHS50;;;;;;;;Nb séjours avec réhospitalisation dans le même GHM
+MNT_GHS50_AM;;;;;;;;Valorisation AM des séjours avec réhospitalisation dans le même GHM
+NBEXH;;;;;;;;Nombre de journées EXH
+MNT_EXH_AM;;;;;;;;Valorisation AM EXH
+MNT_SUPPHD_AM;;;;;;;;Valorisation AM suppléments pour hémodialyse hors séance
+MNT_SUPPENT1_AM;;;;;;;;Valorisation AM suppléments pour entraînements à la dialyse péritonéale automatisée hors séance
+MNT_SUPPENT2_AM;;;;;;;;Valorisation AM suppléments pour entraînements à la dialyse péritonéale continue ambulatoire hors séance
+MNT_SUPPENT3_AM;;;;;;;;Valorisation AM suppléments pour entraînements à l'hémodialyse hors séance
+MNT_DIP_AM;;;;;;;;Valorisation AM suppléments de dialyse DIP
+SUPPHD;;;;;;;;Nb suppléments pour hémodialyse hors séance
+SUPPENT1;;;;;;;;Nb suppléments pour entraînements à la dialyse péritonéale automatisée hors séance
+SUPPENT2;;;;;;;;Nb suppléments pour entraînements à la dialyse péritonéale continue ambulatoire hors séance
+SUPPENT3;;;;;;;;Nb suppléments pour entraînements à l'hémodialyse hors séance
+NB_DIP;;;;;;;;Nb suppléments dialyse DIP
+TYPORG;;;;;;;;Type de prestation de prélèvement d'organe (type 1, 2, 3 ou 4)
+TYPORG5;;;;;;;;Prélèvement d'organe de type 5
+TYPORG6;;;;;;;;Prélèvement d'organe de type 6
+TYPORG7;;;;;;;;Prélèvement d'organe de type 7
+TYPORG8;;;;;;;;Prélèvement d'organe de type 8
+TYPORG9;;;;;;;;Prélèvement d'organe de type 9
+TYPORGA;;;;;;;;Prélèvement d'organe de type A
+MNT_PO1_AM;;;;;;;;Valorisation AM PO1
+MNT_PO2_AM;;;;;;;;Valorisation AM PO2
+MNT_PO3_AM;;;;;;;;Valorisation AM PO3
+MNT_PO4_AM;;;;;;;;Valorisation AM PO4
+MNT_PO5_AM;;;;;;;;Valorisation AM PO5
+MNT_PO6_AM;;;;;;;;Valorisation AM PO6
+MNT_PO7_AM;;;;;;;;Valorisation AM PO7
+MNT_PO8_AM;;;;;;;;Valorisation AM PO8
+MNT_PO9_AM;;;;;;;;Valorisation AM PO9
+MNT_POA_AM;;;;;;;;Valorisation AM POA
+NB_9610;;;;;;;;Nombre d'actes menant dans le GHS 9610
+MNT_9610_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9610
+NB_9619;;;;;;;;Nombre d'actes menant dans le GHS 9619
+MNT_9619_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9619
+NB_9620;;;;;;;;Nombre d'actes menant dans le GHS 9620
+MNT_9620_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9620
+NB_9621;;;;;;;;Nombre d'actes menant dans le GHS 9621
+MNT_9621_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9621
+NB_9622;;;;;;;;Nombre d'actes menant dans le GHS 9622
+MNT_9622_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9622
+NB_9623;;;;;;;;Nombre d'actes menant dans le GHS 9623
+MNT_9623_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9623
+NB_9625;;;;;;;;Nombre d'actes menant dans le GHS 9625
+MNT_9625_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9625
+NB_9631;;;;;;;;Nombre d'actes menant dans le GHS 9631
+MNT_9631_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9631
+NB_9632;;;;;;;;Nombre d'actes menant dans le GHS 9632
+MNT_9632_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9632
+NB_9633;;;;;;;;Nombre d'actes menant dans le GHS 9633
+MNT_9633_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9633
+NB_9639;;;;;;;;Nombre d'actes menant dans le GHS 9639
+MNT_9639;;;;;;;;Valorisation BR actes menant dans le GHS 9639
+MNT_9639_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9639
+NB_9615;;;;;;;;Nombre d'actes menant dans le GHS 9615
+MNT_9615_AM;;;;;;;;Valorisation AM actes menant dans le GHS 9615
+NB_REA;;;;;;;;Nb suppléments de réanimation
+MNT_REA_AM;;;;;;;;Valorisation AM suppléments de réanimation
+NB_REP;;;;;;;;Nb suppléments de réanimation pédiatrique
+MNT_REP_AM;;;;;;;;Valorisation AM suppléments de réanimation pédiatrique
+NB_STF2;;;;;;;;Nb suppléments de soins intensifs
+MNT_SI_AM;;;;;;;;Valorisation AM suppléments soins intensifs
+NB_SRC2;;;;;;;;Nb suppléments de surveillance continue
+MNT_SC_AM;;;;;;;;Valorisation AM suppléments de surveillance continue
+NB_NN1;;;;;;;;Nb suppléments de néonat sans SI
+MNT_NN1_AM;;;;;;;;Valorisation AM suppléments de néonat sans SI
+NB_NN2;;;;;;;;Nb suppléments de néonat avec SI
+MNT_NN2_AM;;;;;;;;Valorisation AM suppléments de néonat avec SI
+NB_NN3;;;;;;;;Nb suppléments de réanimation néonat
+MNT_NN3_AM;;;;;;;;Valorisation AM suppléments de réanimation néonat
+NBCAISSON;;;;;;;;Nb suppléments caisson hyperbare
+MNT_CAISSON_AM;;;;;;;;Valorisation AM suppléments caisson hyperbare
+NB_RAP;;;;;;;;Nb suppléments de radiothérapie pédiatrique
+MNT_RAP_AM;;;;;;;;Valorisation AM suppléments de radiothérapie pédiatrique
+NB_ANT;;;;;;;;Nb suppléments antepartum
+MNT_ANT_AM;;;;;;;;Valorisation AM suppléments antepartum
+NB_SUPP_INNO;;;;;;;;Nb suppléments Forfait Innovation
+MNT_SUPP_INNO_AM;;;;;;;;Valorisation AM suppléments Forfait Innovation
+NB_SDC;;;;;;;;Nb suppléments défibrillateur cardiaque
+MNT_SDC_AM;;;;;;;;Valorisation AM suppléments défibrillateur cardiaque
+NB_CTC;;;;;;;;Nb suppléments CAR-T Cells
+MNT_CTC_AM;;;;;;;;Valorisation AM suppléments CAR-T Cells
+MNT_MON;;;;;;;;Valorisation accordée molécules onéreuses
+MNT_DMI;;;;;;;;Valorisation accordée DMI
+MNT_MED_ATU;;;;;;;;Valorisation accordée médicaments ATU/POST ATU
+MNT_IVG_AM;;;;;;;;Valorisation AM IVG (hors FJS)
+MNT_TRANS;;;;;;;;Valorisation accordée Transport
+MNT_TRANS_AM;;;;;;;;Valorisation AM Transport
+MNT_TOT_AM;;;;;;;;Valorisation totale AM du séjour.
+[Sans libellé — champ] C'est la somme de :;;;;;;;;C'est la somme de :
+[Sans libellé — champ] mnt_mon, mnt_dmi, mnt_med_atu, mnt_ghs_am, mnt_exinf_am, mnt;;;;;;;;mnt_mon, mnt_dmi, mnt_med_atu, mnt_ghs_am, mnt_exinf_am, mnt_ghs50_am, mnt_exh_am, mnt_supphd_am, mnt_suppent1_am, mnt_suppent2_am, mnt_suppent3_am, mnt_dip_am, mnt_po1_am, mnt_po2_am, mnt_po3_am, mnt_po4_am, mnt_po5_am, mnt_po6_am, mnt_po7_am, mnt_po8_am, mnt_po9_am, mnt_poa_am,mnt_9610_am, mnt_9619_am, mnt_9620_am, mnt_9621_am, mnt_9622_am, mnt_9623_am, mnt_9625_am, mnt_9631_am, mnt_9632_am, mnt_9633_am, mnt_9639_am, mnt_9615_am, mnt_rap_am, mnt_ant_am, mnt_rea_am, mnt_rep_am, mnt_si_am, mnt_sc_am, mnt_nn1_am, mnt_nn2_am, mnt_nn3_am, mnt_caisson_am, mnt_ivg_am, mnt_sdc_am
+[Sans libellé — champ] Pour les séjours AME et SU, c'est la somme de:;;;;;;;;Pour les séjours AME et SU, c'est la somme de:
+[Sans libellé — champ] mnt_mon, mnt_dmi, mnt_med_atu, mnt_ghs_am, mnt_exinf_am, mnt;;;;;;;;mnt_mon, mnt_dmi, mnt_med_atu, mnt_ghs_am, mnt_exinf_am, mnt_ghs50_am, mnt_exh_am, mnt_supphd_am, mnt_suppent1_am, mnt_suppent2_am, mnt_suppent3_am, mnt_dip_am, mnt_9610_am, mnt_9619_am, mnt_9620_am, mnt_9621_am, mnt_9622_am, mnt_9623_am, mnt_9625_am, mnt_9631_am, mnt_9632_am, mnt_9633_am, mnt_9639_am, mnt_9615_am, mnt_rap_am, mnt_ant_am, mnt_rea_am, mnt_rep_am, mnt_si_am, mnt_sc_am, mnt_nn1_am, mnt_nn2_am, mnt_nn3_am, mnt_caisson_am,mnt_tjp20_ame, mnt_fjs_ame, mnt_sdc_am
+MNT_RAC;;;;;;;;Montant remboursable par l'organisme complémentaire (AMC)
+FLAG_FIDES;;;;;;;;Indicateur FIDES GENRSA , vaut 1 si le séjour est pris en charge dans le cadre de FIDES
+COEFP;;;;;;;;Coefficient prudentiel
+COEFREP;;;;;;;;Coefficient relatif aux allégements de charge
+EV_LAMDA;;;;;;;;Cette variable donnant pour chaque séjour un comparatif avec le M12 selon les modalités suivantes :
+[Sans libellé — champ] « 0 » séjour non modifié,;;;;;;;;« 0 » séjour non modifié,
+[Sans libellé — champ] « 1 » nouveau séjour,;;;;;;;;« 1 » nouveau séjour,
+[Sans libellé — champ] « 2 » séjour supprimé,;;;;;;;;« 2 » séjour supprimé,
+[Sans libellé — champ] « 3 » séjours modifiés avec impact sur la valorisation;;;;;;;;« 3 » séjours modifiés avec impact sur la valorisation
+IND_LAMDA;;;;;;;;Cette variable résume si le séjour a été prise en compte dans cet envoi ou dans un autre envoi ou pas pris en compte :
+[Sans libellé — champ] "0": séjour non modifié;;;;;;;;"0": séjour non modifié
+[Sans libellé — champ] "1": modification validée dans cet envoi;;;;;;;;"1": modification validée dans cet envoi
+[Sans libellé — champ] "2": modification validée dans un envoi précédent (séjours f;;;;;;;;"2": modification validée dans un envoi précédent (séjours forclos sans modification dans cet envoi)
+[Sans libellé — champ] "3": modification validée dans un envoi précédent (séjours f;;;;;;;;"3": modification validée dans un envoi précédent (séjours forclos avec modification non validée dans cet envoi), dans ce cas, tous les montants sont forcés à 0 (sauf mnt_val_lamda)
+[Sans libellé — champ] "4": modification non validée (séjours forclos et sans modif;;;;;;;;"4": modification non validée (séjours forclos et sans modification validée dans les envois précédents)
+PER_L;;;;;;;;Cette variable indique la période où les dernières modifications LAMDA ont été validées (vide si aucune modification dans l'année)
+MNT_VAL_LAMDA;;;;;;;;Correspond à la différence entre la valorisation AM du lamda et celle du M12 accordée pour ce séjour sur l'ensemble de l'année. Pour les séjours forclos au moment de l'envoi mais qui aurait été validée dans un envoi précédent, alors on donnera le montant de cet envoi précédent
+Pour les séjours en AME (valo=3) et en SU (valo=4), les montants AM correspondent à : (80% * Mnt BR * coef de transition);;;;;;;;
+Arrondi des montants à 2 décimales maximum sauf pour le coefficient prudentiel;;;;;;;;
+Les valeurs manquantes sont remplacées par un blanc;;;;;;;;
+
+================================================================================
+## Visual Valo ACE - MCO DGF
+  > VISUAL VALO ACE | Délimiteur ";"
+  > MCO - DAF
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+FINESS;;;;;;;;n°finess de l'établissement
+SEQMCORAF;;;;;;;;n° de facture séquentiel
+VALO;;;;;;;;0: facture non valorisée
+[Sans libellé — champ] 1: facture valorisée;;;;;;;;1: facture valorisée
+[Sans libellé — champ] 2: facture partiellement valorisée;;;;;;;;2: facture partiellement valorisée
+[Sans libellé — champ] 3: Prise en charge des patients détenus;;;;;;;;3: Prise en charge des patients détenus
+FIDES;;;;;;;;Variable "valorisé par fides" du RAFAEL-A
+FIDES_OVALIDE;;;;;;;;Indicateur (calculé par OVALIDE) servant à la valorisation FIDES:
+[Sans libellé — champ] 0: Valorisé par OVALIDE;;;;;;;;0: Valorisé par OVALIDE
+[Sans libellé — champ] 1: Valorisé par FIDES;;;;;;;;1: Valorisé par FIDES
+[Sans libellé — champ] .: facture antérieure à la bascule FIDES;;;;;;;;.: facture antérieure à la bascule FIDES
+NBLIGNE;;;;;;;;Nb lignes de la facture
+SEJ_FACT;;;;;;;;Variable "Séjour facturable à l'assurance maladie" du RAFAEL-A
+MOTIF_NONF;;;;;;;;Variable "Motif de non facturation à l'assurance maladie" du RAFAEL-A
+TMF;;;;;;;;Ticket modérateur forfaitaire
+[Sans libellé — champ] 1: oui;;;;;;;;1: oui
+[Sans libellé — champ] 0: non;;;;;;;;0: non
+MNT_BR_ATU;;;;;;;;Montant Base de remboursement ATU
+MNT_BR_FFM;;;;;;;;Montant Base de remboursement FFM
+MNT_BR_DIA;;;;;;;;Montant Base de remboursement Alternative à la dialyse en centre
+MNT_BR_SE;;;;;;;;Montant Base de remboursement SE
+MNT_BR_FTN;;;;;;;;Montant Base de remboursement FTN
+MNT_BR_NGAP;;;;;;;;Montant Base de remboursement NGAP
+MNT_BR_CCAM;;;;;;;;Montant Base de remboursement CCAM
+MNT_BR_DM_EXT;;;;;;;;Montant Base de remboursement DM externe
+MNT_BR_MED_EXT;;;;;;;;Montant Base de remboursement Médicaments externe
+MNT_BR_INNO;;;;;;;;Montant Base de remboursement Forfait Innovation
+MNT_BR_FU;;;;;;;;Montant Base de remboursement Forfait Urgence et suppléments
+MNT_BR;;;;;;;;Montant Base de remboursement total
+MNT_REMB_ATU;;;;;;;;Montant Remboursé AM ATU, y compris factures FIDES
+MNT_REMB_FFM;;;;;;;;Montant Remboursé AM FFM, y compris factures FIDES
+MNT_REMB_DIA;;;;;;;;Montant Remboursé AM Alternative à la dialyse en centre, y compris factures FIDES
+MNT_REMB_SE;;;;;;;;Montant Remboursé AM SE, y compris factures FIDES
+MNT_REMB_FTN;;;;;;;;Montant Remboursé AM FTN, y compris factures FIDES
+MNT_REMB_NGAP;;;;;;;;Montant Remboursé AM NGAP, y compris factures FIDES
+MNT_REMB_CCAM;;;;;;;;Montant Remboursé AM CCAM, y compris factures FIDES
+MNT_REMB_DM_EXT;;;;;;;;Montant Remboursé AM DM externe, y compris factures FIDES
+MNT_REMB_MED_EXT;;;;;;;;Montant Remboursé AM Médicaments externe
+MNT_REMB_INNO;;;;;;;;Montant Remboursé AM Forfait Innovation
+MNT_REMB_FU;;;;;;;;Montant Remboursé AM Forfait Urgence et suppléments
+MNT_REMB;;;;;;;;Montant Remboursé AM total, y compris factures FIDES
+MNT_VAL_ATU;;;;;;;;Montant AM effectivement valorisé par OVALIDE ATU
+MNT_VAL_FFM;;;;;;;;Montant AM effectivement valorisé par OVALIDE FFM
+MNT_VAL_DIA;;;;;;;;Montant AM effectivement valorisé par OVALIDE Alternative à la dialyse en centre
+MNT_VAL_SE;;;;;;;;Montant AM effectivement valorisé par OVALIDE SE
+MNT_VAL_FTN;;;;;;;;Montant AM effectivement valorisé par OVALIDE FTN
+MNT_VAL_NGAP;;;;;;;;Montant AM effectivement valorisé par OVALIDE NGAP
+MNT_VAL_CCAM;;;;;;;;Montant AM effectivement valorisé par OVALIDE CCAM
+MNT_VAL_DM_EXT;;;;;;;;Montant AM effectivement valorisé par OVALIDE DM externe
+MNT_VAL_MED_EXT;;;;;;;;Montant AM effectivement valorisé par OVALIDE Médicaments externe
+MNT_VAL_INNO;;;;;;;;Montant AM effectivement valorisé par OVALIDE Forfait Innovation
+MNT_VAL_FU;;;;;;;;Montant AM effectivement valorisé par OVALIDE Forfait Urgence et suppléments
+MNT_VAL;;;;;;;;Montant AM effectivement valorisé par OVALIDE
+MNT_RAC;;;;;;;;Montant remboursable par l'organisme complémentaire (AMC)
+
+================================================================================
+## Visual Qualité - MCO DGF
+  > VISUAL Qualité | Délimiteur ";"
+  > MCO - DAF
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+FINESS;;;;;;;;Numéro FINESS de l'établissement
+INDEXRSA;;;;;;;;N° séquentiel de séjour
+NUMRSS;;;;;;;;Numéro de séjour RSS
+NUMADMIN;;;;;;;;Numéro adminitratif de séjour
+TESTQUAL;;;;;;;;Nom du tableau OVALIDE concerné par le séjour
+
+================================================================================
+## Visual Non Valo - MCO DGF
+  > VISUAL Séjours non valorisés | Délimiteur ";"
+  > MCO - DAF
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+FINESS;;;;;;;;Numéro FINESS de l'établissement
+NO_RSS;;;;;;;;Numéro de séjour RSS
+NO_ADMIN;;;;;;;;Numéro adminitratif de séjour
+DATE_ENT;;;;;;;;Date d'entrée de séjour
+DATE_SOR;;;;;;;;Date de sortie de séjour
+MOTIFNONVALO;;;;;;;;Motif de non facturation
+
+================================================================================
+## Visual Qualité - MCO OQN
+  > VISUAL Qualité | Délimiteur ";"
+  > MCO - OQN
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+FINESS;;;;;;;;Numéro FINESS de l'établissement
+INDEXRSA;;;;;;;;N° séquentiel de séjour
+NUMRSS;;;;;;;;Numéro de séjour RSS
+NUMADMIN;;;;;;;;Numéro adminitratif de séjour
+TESTQUAL;;;;;;;;Nom du tableau OVALIDE concerné par le séjour
+
+================================================================================
+## Visual Non Valo - MCO OQN
+  > VISUAL Séjours non valorisés | Délimiteur ";"
+  > MCO - OQN
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+FINESS;;;;;;;;Numéro FINESS de l'établissement
+NO_RSS;;;;;;;;Numéro de séjour RSS
+NO_ADMIN;;;;;;;;Numéro adminitratif de séjour
+NO_FACT;;;;;;;;Numéro de facture
+DATE_ENT;;;;;;;;Date d'entrée de séjour
+DATE_SOR;;;;;;;;Date de sortie de séjour
+MOTIFNONVALO;;;;;;;;Motif de non facturation

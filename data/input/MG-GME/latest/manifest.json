@@ -1,0 +1,39 @@
+{
+  "generatedAt": "2027-01-01T17:30:55.766503+00:00",
+  "description": "Copies de référence de la dernière version disponible des 3 volumes du Manuel des GME SMR (2026 provisoire).",
+  "files": [
+    {
+      "latestFile": "mg_gme_vol1.pdf",
+      "companions": [
+        "mg_gme_vol1.json",
+        "mg_gme_vol1.txt"
+      ],
+      "fromSource": "data/input/MG-GME/2026/mg_gme_2026_vol1_provisoire.pdf",
+      "year": "2026",
+      "volume": 1,
+      "sha256": "52a1f7c0571b9c1684fc86de036f733980d3139510f4197e93b878e7b06a367c"
+    },
+    {
+      "latestFile": "mg_gme_vol2.pdf",
+      "companions": [
+        "mg_gme_vol2.json",
+        "mg_gme_vol2.txt"
+      ],
+      "fromSource": "data/input/MG-GME/2026/mg_gme_2026_vol2_provisoire.pdf",
+      "year": "2026",
+      "volume": 2,
+      "sha256": "c38100c52d2125a35778037a69057afc822be5bce916e88a81f771ea43b20d26"
+    },
+    {
+      "latestFile": "mg_gme_vol3.pdf",
+      "companions": [
+        "mg_gme_vol3.json",
+        "mg_gme_vol3.txt"
+      ],
+      "fromSource": "data/input/MG-GME/2026/mg_gme_2026_vol3_provisoire.pdf",
+      "year": "2026",
+      "volume": 3,
+      "sha256": "53eb5e69f598aae41cbce975761ecda8c99ca15a990ac5d09a34451f996cd558"
+    }
+  ]
+}

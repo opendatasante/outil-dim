@@ -497,6 +497,68 @@ function buildExpandedSeeds(): SampleStaySeed[] {
         { numSemaine: "052026", presence: "1010100", avq: "111111", csar: repeatActs(ORTHO_CSAR, 0.6) },
       ],
     },
+    // Démo : séjour HC en cours proche du seuil spécialisé S (0840 : 300 pts / 45 pts/j)
+    {
+      numSejour: "SMR20260030", um: "ORT01", birth: "1957-09-12", sexe: "2",
+      entry: "2026-02-09", modeEntree: "6", typeHosp: "1",
+      fppc: "Z501", mmp: "Z966", ae: "M161", das: ["I10", "E1190"],
+      gme: "0840TA1", gmt: "0750", postChir: true,
+      weeks: [
+        {
+          numSemaine: "072026", presence: "1111100", avq: "322111",
+          csar: [
+            { code: "07S0301", intervenant: "22", points: 135, count: 4, lieu: "1" },
+            { code: "11S0101", intervenant: "27", points: 130, count: 3, lieu: "1" },
+          ],
+        },
+      ],
+    },
+    // Démo : séjour HC en cours déjà au palier optimal S (0840 : >= 300 pts et >= 45 pts/j)
+    {
+      numSejour: "SMR20260031", um: "ORT01", birth: "1964-03-27", sexe: "1",
+      entry: "2026-02-02", modeEntree: "6", typeHosp: "1",
+      fppc: "Z501", mmp: "Z966", ae: "M161", das: ["I10"],
+      gme: "0840SA1", gmt: "0749", postChir: true,
+      weeks: [
+        {
+          numSemaine: "062026", presence: "1111111", avq: "321111",
+          csar: [
+            { code: "07S0301", intervenant: "22", points: 165, count: 5, lieu: "1" },
+            { code: "11S0101", intervenant: "27", points: 110, count: 3, lieu: "1" },
+          ],
+        },
+        {
+          numSemaine: "072026", presence: "1111100", avq: "211111",
+          csar: [
+            { code: "07S0301", intervenant: "22", points: 140, count: 4, lieu: "1" },
+            { code: "11S0101", intervenant: "27", points: 95, count: 3, lieu: "1" },
+          ],
+        },
+      ],
+    },
+    // Démo : séjour HTP en cours proche du palier I très intensif (0841 : 120 pts/venue)
+    {
+      numSejour: "HTP20260009", um: "HTP01", birth: "1969-11-05", sexe: "2",
+      entry: "2026-02-03", modeEntree: "8", typeHosp: "2",
+      fppc: "Z501", mmp: "M171", ae: "", das: ["I10"],
+      gme: "0841JA0", gmt: "0756",
+      weeks: [
+        {
+          numSemaine: "062026", presence: "0101000", avq: "111111",
+          csar: [
+            { code: "07S0301", intervenant: "22", points: 130, count: 4, lieu: "1" },
+            { code: "11S0101", intervenant: "27", points: 80, count: 2, lieu: "1" },
+          ],
+        },
+        {
+          numSemaine: "072026", presence: "0101000", avq: "111111",
+          csar: [
+            { code: "07S0301", intervenant: "22", points: 120, count: 3, lieu: "1" },
+            { code: "11S0101", intervenant: "27", points: 80, count: 2, lieu: "1" },
+          ],
+        },
+      ],
+    },
   ];
 
   return [...SEEDS, ...extra];

@@ -82,6 +82,7 @@ export interface CsarModulateurRef {
 }
 
 import type { CsarGnSpeRule } from "./csarLogic";
+import type { GnThresholdRef } from "./rhsTypes";
 export type { CsarGnSpeRule };
 export { evaluateActGnSpe } from "./csarLogic";
 
@@ -198,6 +199,113 @@ export function getCsarBundle(): CsarBundle {
     fs.readFileSync(path.join(DATA_DIR, "csar_ref.json"), "utf8"),
   ) as CsarBundle;
   return cachedCsar;
+}
+
+export interface CsarHistoryVersion {
+  id: string;
+  family: "csar" | "csarr";
+  label: string;
+  date: string;
+  format: string;
+  count: number;
+}
+
+export interface CsarHistoryNote {
+  title: string;
+  items: string[];
+}
+
+export interface CsarHistoryCodeItem {
+  code: string;
+  chapter: string;
+  label: string;
+}
+
+export interface CsarHistoryLabelDiff {
+  code: string;
+  chapter: string;
+  before: string;
+  after: string;
+}
+
+export interface CsarHistoryIntervenantDiff {
+  code: string;
+  chapter: string;
+  label: string;
+  added: { code: string; label: string }[];
+  removed: { code: string; label: string }[];
+}
+
+export interface CsarHistoryTagDiff {
+  code: string;
+  chapter: string;
+  label: string;
+  added: string[];
+  removed: string[];
+}
+
+export interface CsarHistoryValidityOrExcl {
+  code: string;
+  chapter: string;
+  label: string;
+  before?: string;
+  after: string;
+  kind: "exclusion" | "fin_validite";
+}
+
+export interface CsarHistoryTranscodeMod {
+  code: string;
+  chapter: string;
+  label: string;
+  detail: string;
+}
+
+export interface CsarHistoryTransition {
+  id: string;
+  family: "csar" | "csarr";
+  fromLabel: string;
+  toLabel: string;
+  sourceComparison: string;
+  methodNote: string;
+  summary: {
+    added: number;
+    removed: number;
+    labelChanged: number;
+    intervenantChanged: number;
+    modChanged: number;
+    relatedChanged: number;
+    validityOrExclusion: number;
+    transcodageModAdded: number;
+    transcodagePairsDelta: number;
+  };
+  officialNotes: CsarHistoryNote[];
+  added: CsarHistoryCodeItem[];
+  removed: CsarHistoryCodeItem[];
+  labelChanged: CsarHistoryLabelDiff[];
+  intervenantChanged: CsarHistoryIntervenantDiff[];
+  modChanged: CsarHistoryTagDiff[];
+  relatedChanged: CsarHistoryTagDiff[];
+  validityOrExclusion: CsarHistoryValidityOrExcl[];
+  transcodageModAdded: CsarHistoryTranscodeMod[];
+}
+
+export interface CsarHistoryData {
+  generatedAt: string;
+  directory: string;
+  versions: CsarHistoryVersion[];
+  transitions: CsarHistoryTransition[];
+}
+
+let cachedCsarHistory: CsarHistoryData | null = null;
+
+export function getCsarHistory(): CsarHistoryData {
+  if (cachedCsarHistory) return cachedCsarHistory;
+  const p = path.join(DATA_DIR, "csar_history.json");
+  if (!fs.existsSync(p)) {
+    return { generatedAt: "", directory: "data/input/CSARR-CSAR/", versions: [], transitions: [] };
+  }
+  cachedCsarHistory = JSON.parse(fs.readFileSync(p, "utf8")) as CsarHistoryData;
+  return cachedCsarHistory;
 }
 
 export function getGmeRefBundle(): GmeRefBundle {
@@ -373,4 +481,85 @@ export function getOfficialGmeMeta(): OfficialGmeMeta {
   }
   cachedOfficialGmeMeta = { cm: raw.cm || {}, hcCommentsByGn };
   return cachedOfficialGmeMeta;
+}
+
+let cachedGnThresholds: Record<string, GnThresholdRef> | null = null;
+
+export function getGnThresholdsMap(): Record<string, GnThresholdRef> {
+  if (cachedGnThresholds) return cachedGnThresholds;
+  const p = path.join(REF_DIR, "ref_gme_2026.json");
+  if (!fs.existsSync(p)) {
+    cachedGnThresholds = {};
+    return cachedGnThresholds;
+  }
+  const raw = JSON.parse(fs.readFileSync(p, "utf8")) as {
+    gn?: Record<string, string>;
+    seuils_hc?: Record<
+      string,
+      {
+        P?: boolean;
+        S?: boolean;
+        T?: boolean;
+        U?: boolean;
+        seuil_sej_spe?: number | null;
+        seuil_jour_spe?: number | null;
+        seuil_sej_glob?: number | null;
+        seuil_jour_glob?: number | null;
+        commentaire?: string;
+      }
+    >;
+    seuils_hdj?: Record<
+      string,
+      {
+        H?: boolean;
+        I?: boolean;
+        J?: boolean;
+        K?: boolean;
+        L?: boolean;
+        seuil_haut?: number | null;
+        seuil_bas?: number | null;
+      }
+    >;
+  };
+
+  const out: Record<string, GnThresholdRef> = {};
+  const allGns = new Set([
+    ...Object.keys(raw.gn || {}),
+    ...Object.keys(raw.seuils_hc || {}),
+    ...Object.keys(raw.seuils_hdj || {}),
+  ]);
+  for (const gn of allGns) {
+    const hcRow = raw.seuils_hc?.[gn];
+    const hdjRow = raw.seuils_hdj?.[gn];
+    out[gn] = {
+      gn,
+      label: raw.gn?.[gn],
+      hc: hcRow
+        ? {
+            P: Boolean(hcRow.P),
+            S: Boolean(hcRow.S),
+            T: Boolean(hcRow.T),
+            U: Boolean(hcRow.U),
+            seuilSejSpe: typeof hcRow.seuil_sej_spe === "number" ? hcRow.seuil_sej_spe : null,
+            seuilJourSpe: typeof hcRow.seuil_jour_spe === "number" ? hcRow.seuil_jour_spe : null,
+            seuilSejGlob: typeof hcRow.seuil_sej_glob === "number" ? hcRow.seuil_sej_glob : null,
+            seuilJourGlob: typeof hcRow.seuil_jour_glob === "number" ? hcRow.seuil_jour_glob : null,
+            commentaire: (hcRow.commentaire || "").trim() || undefined,
+          }
+        : null,
+      hdj: hdjRow
+        ? {
+            H: Boolean(hdjRow.H),
+            I: Boolean(hdjRow.I),
+            J: Boolean(hdjRow.J),
+            K: Boolean(hdjRow.K),
+            L: Boolean(hdjRow.L),
+            seuilHaut: typeof hdjRow.seuil_haut === "number" ? hdjRow.seuil_haut : null,
+            seuilBas: typeof hdjRow.seuil_bas === "number" ? hdjRow.seuil_bas : null,
+          }
+        : null,
+    };
+  }
+  cachedGnThresholds = out;
+  return cachedGnThresholds;
 }

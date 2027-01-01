@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { ChapterNode, CimDetail, CimSearchRow, CimStats } from "./types";
+import type { ChapterNode, CimDetail, CimHistoryData, CimSearchRow, CimStats } from "./types";
 import { matchCimSubdivisions } from "./cimSubdivisions";
 import { normCode, normSearch } from "./normalize";
 import { getCimSubdivisions } from "./pmsiExtras";
@@ -39,6 +39,7 @@ let cachedIndex: IndexedEntry[] | null = null;
 let cachedIndexMap: Map<string, IndexedEntry> | null = null;
 let cachedChapters: ChapterNode[] | null = null;
 let cachedStats: CimStats | null = null;
+let cachedHistory: CimHistoryData | null = null;
 let cachedCma: { alias: Record<string, string>; listSets: Map<string, Set<string>> } | null = null;
 const detailShardCache = new Map<string, Record<string, CimDetail>>();
 
@@ -92,6 +93,17 @@ export function getStats(): CimStats {
     fs.readFileSync(path.join(DATA_DIR, "stats.json"), "utf8"),
   ) as CimStats;
   return cachedStats;
+}
+
+export function getCimHistory(): CimHistoryData {
+  if (cachedHistory) return cachedHistory;
+  const histPath = path.join(DATA_DIR, "cim10_history.json");
+  if (!fs.existsSync(histPath)) {
+    cachedHistory = { generatedAt: "", versions: [], transitions: [] };
+    return cachedHistory;
+  }
+  cachedHistory = JSON.parse(fs.readFileSync(histPath, "utf8")) as CimHistoryData;
+  return cachedHistory;
 }
 
 export function getCmaExclusions() {
