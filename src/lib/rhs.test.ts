@@ -231,7 +231,7 @@ test("sample RHS dataset parses cleanly and exports valid CSVs", () => {
   assert.ok(issuesCsv.startsWith("\uFEFFGravite;"));
 });
 
-test("parseRhsContent parses official ATIH M0D (177+var) and M1D (190+var) formats from Formats_SMR_2027.xlsx", () => {
+test("parseRhsContent parses official ATIH M0D (177+var) and M1D (190+var) formats from formats_smr_2027.xlsx", () => {
   const pad = (s: string, n: number) => s.slice(0, n).padEnd(n, " ");
   const m0dBody =
     pad("750100042", 9) +          // 1..9 FINESS

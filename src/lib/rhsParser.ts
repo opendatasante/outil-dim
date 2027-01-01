@@ -9,7 +9,7 @@ import type {
 } from "./rhsTypes";
 
 /**
- * Schéma officiel ATIH RHS SMR non groupé (M0D) — source : Formats_SMR_2027.xlsx (applicable depuis M3 2025, inchangé M1 2027).
+ * Schéma officiel ATIH RHS SMR non groupé (M0D) — source : data/input/Formats/2027/standard/formats_smr_2027.xlsx (applicable depuis M3 2025, inchangé M1 2027).
  * Longueur attendue = 177 + (8 × n1 DAS) + (35 × n2 CSARR) + (30 × n3 CSAR) + (23 × n4 CCAM).
  * En RHS groupé (M1D), un préfixe de 13 car. (Filler 1..10, Version M1D 11..13) et les champs de groupage
  * (pos 53..65, dont GME 55..61 et code retour FG 62..64) décalent les champs suivants de +13 (en-tête = 190 car.).
@@ -248,7 +248,7 @@ export function detectOfficialAtihFormat(rawLine: string): "M1D" | "M0D" | null 
 }
 
 /**
- * Parse une ligne RHS SMR officielle ATIH (Formats_SMR_2027.xlsx : M0D non groupé 177 car. ou M1D groupé 190 car.).
+ * Parse une ligne RHS SMR officielle ATIH (data/input/Formats/2027/standard/formats_smr_2027.xlsx : M0D non groupé 177 car. ou M1D groupé 190 car.).
  */
 export function parseSmrOfficialLine(
   rawLine: string,
@@ -385,7 +385,7 @@ export function parseSmrOfficialLine(
 
 /**
  * Parse une ligne RHS SMR fixe : détecte automatiquement les formats officiels ATIH M1D / M0D
- * (Formats_SMR_2027.xlsx) et conserve le fallback historique pour les anciens exports internes.
+ * (data/input/Formats/2027/standard/formats_smr_2027.xlsx) et conserve le fallback historique pour les anciens exports internes.
  */
 export function parseSmrFixedLine(line: string, lineNumber: number): RhsRecord {
   const rawLine = line.replace(/\r$/, "");

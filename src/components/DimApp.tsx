@@ -285,7 +285,7 @@ export function DimApp({
                   ["csar", "CSAR(R)", ArrowRightLeft],
                   ["ccam", "CCAM", BookOpen],
                   ["notices", "Notices", FileText],
-                  ["dashboard", "Dashboard RHS", BarChart3],
+                  ["dashboard", "Dashboard", BarChart3],
                 ] as const
               ).map(([key, label, Icon]) => {
                 const active =

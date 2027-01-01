@@ -1,0 +1,1702 @@
+# Formats anonymes SMR 2026 (RHA, SHA, ANO, RSFA, FICHCOMP…)
+# Année : 2026 | Famille : Formats anonymes (DRUIDES) | Champ : SMR
+# Source : data/input/Formats/2026/anonymes/formats_anonymes_smr_2026.xlsx (origine : formats_anonymes_smr_2026.xlsx)
+# Feuilles : 20 | Champs structurés : 1539
+
+================================================================================
+## Fichcomp (.csv)
+  > Poches de nutrition parentérale à façon | n99021.datexp | DGF / OQN
+  > Libellé | Commentaire
+  > Numéro FINESS e-PMSI
+Poches de nutrition parentérale à façon | n99021.datexp | DGF / OQN
+Libellé | Commentaire
+Numéro FINESS e-PMSI
+Numéro enquête expérimentale | N9902
+Numéro de fichier | 1
+Année période
+Mois période
+Numéro séquentiel de séjour
+Numéro séquentiel du RHS | pour ES sous DAF pour cette enquête, vide car info rattachée au séjour
+Nombre de poches administrées au cours du séjour
+Montant total en prix d'achat de l'ensemble des poches administrées au cours du séjour | 3 décimales autorisées décimale = point
+Fichcomp (.csv) hébergement temporaire non médicalisé (HTNM) | n99081.datexp | DGF / OQN
+Version ePMSI
+Libellé | Nom variable | Commentaire
+Numéro FINESS e-PMSI | finess_pmsi
+Numéro enquête expérimentale | id_exp | N9908
+Numéro de fichier | id_ord | 1
+Année période | annee_periode | AAAA
+Mois période | mois_periode | MM
+Numéro d'identification permanent du patient anonymisé N° sequentiel IPP | ipp | IPP anonymisé sur 44 caractères (tvi_ipp)
+Identifiant national de santé anonymisé | ins | INS anonymisé sur 64 car (tvi_ins)
+Numéro FINESS géographique | finess_geo | 9 caractères
+Date de naissance | date_naissance
+Sexe | sexe | 1 : masculin 2 : féminin
+Dispositif | dispositif | 1 : hôtel hospitalier
+Date de 1ère nuit du dispositif | date_premiere_nuit | JJMMAAAA Date de 1ère nuit dans l'HH
+Nombre nuitées patient total | nb_nuitees_patient_tot | En amont et en aval du séjour ou séance
+Nombre accompagnants | nb_accompagnants | < ou = 2
+Nombre nuitées accompagnants total | nb_nuitees_accompagnants_tot | En amont et en aval du séjour ou séance Sommer les nuits des accompagnants
+
+================================================================================
+## LEG
+  > Extension ".leg" | DGF / OQN
+  > Liste d'erreurs de génération | Commentaire
+  > Numéro FINESS e-PMSI
+Extension ".leg" | DGF / OQN
+Liste d'erreurs de génération | Commentaire
+Numéro FINESS e-PMSI
+Mois période de transmission
+Année période de transmission
+Numéro séquentiel de séjour
+Numéro séquentiel du RHS
+Nombre d'erreurs (nbERR)
+Code erreur n°1 | Comprend erreurs de groupage, erreurs de séquencement et erreurs de cohérence des données
+…
+Code erreur n° nbERR
+
+================================================================================
+## STA
+  > Extension ".sta" | DGF / OQN
+  > Format du sta dans DRUIDES
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS e-PMSI;1;9;9;;;;;
+Mois de la période de transmission;10;11;2;;;;;
+Année de la période de transmission;12;15;4;;;;;
+Numéro séquentiel du séjour;16;22;7;;;;;
+Numéro séquentiel du RHS;23;25;3;;;;;
+Séparateur;26;26;1;;;;;pipe
+Signature STA;27;58;32;;;;;
+Empreinte numérique;59;90;32;;;;;
+
+================================================================================
+## RHA
+  > Extension ".rha" | DGF / OQN
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS e-PMSI;1;9;9;;;;;
+Numéro de version du format du RHA;10;12;3;;;;;M67
+Numéro de version de DRUIDES;13;15;3;;;;;
+Groupage Etablissement — Version classification;16;17;2;;;;;
+GME — Groupe de lourdeur (GL) — Groupe de réadaptation (GR) — Groupe nososlogique (GN) — CM;18;19;2;;;;;
+Code;20;21;2;;;;;
+Type de réadapatation (TR);22;22;1;;;;;
+Niveau de lourdeur (NL);23;23;1;;;;;
+Niveau de sévérité;24;24;1;;;;;
+Code retour;25;27;3;;;;;
+Indicateur d'erreur;28;28;1;;;;;'X' pour le RHA à l'origine du groupage en erreur du SSRHA
+Groupage DRUIDES — Version classification;29;30;2;;;;;12 V2024 ou 13 V2025 ??
+GME — Groupe de lourdeur (GL) — Groupe de réadaptation (GR) — Groupe nososlogique (GN) — CM;31;32;2;;;;;
+Code;33;34;2;;;;;
+Type de réadapatation (TR);35;35;1;;;;;
+Niveau de lourdeur (NL);36;36;1;;;;;
+Niveau de sévérité;37;37;1;;;;;
+Code retour;38;40;3;;;;;
+Indicateur d'erreur;41;41;1;;;;;'X' pour le RHA à l'origine du groupage en erreur du SSRHA
+GMT;42;45;4;;;;;HC: correspond au GMT associé aux 90 premières journées de présence , vide si le RHA ne contient que des journées > 90ème journée de présence
+Groupage descriptif de l'activité (GMEd) — GME — Groupe de lourdeur (GL) — Groupe de réadaptation (GR) — Groupe nososlogique (GN) — CM;46;47;2;;;;;en HC, groupage de l'ensemble des RHS transmis, y compris ceux aù-delà de la 90e journée de présence
+Code;48;49;2;;;;;
+Type de réadapatation (TR);50;50;1;;;;;
+Niveau de lourdeur (NL);51;51;1;;;;;
+Niveau de sévérité;52;52;1;;;;;
+Zone de valorisation;53;53;1;;;;;si HC B : zone basse 1 : zone forfaitaire 1 2 : zone forfaitaire 2 3 : zone forfaitaire 3 H : zone haute
+Nombre de suppléments selon la zone de valorisation;54;56;3;;;;;si zone basse, nombre de suppléments de la zone basse si zone haute, nombre de suppléments de la zone haute
+Flag du RHS qui contient la 90ème journée de présence;57;57;1;;;;;
+GMT hebdomadaire;58;61;4;;;;;HC : vide si le RHA ne contient que des journées < 90ème journée de présence
+Nombre de journées valorisables au titre du GMT hebdomadaire;62;62;1;;;;;
+Filler;63;65;3;;;;;
+Type de génération automatique du RHA;66;66;1;;;;;0 : pas de génération automatique , 2 : activité des médecins salariés 4: RHA non valorisé pour l'année de transmission
+Numéro séquentiel du séjour;67;73;7;;;;;
+Numéro séquentiel du RHS;74;76;3;;;;;
+Age en années;77;79;3;;;;;en nombre d'années révolues : date du lundi du RHS - date de naissance
+Age en jours;80;82;3;;;;;en nombre de jours (date du lundi du RHS - date de naissance), pour les moins d'1 an , borné à 0 si négatif
+Sexe;83;83;1;;;;;1 : homme , 2 : femme, 3: indéterminé
+Code géographique de résidence;84;88;5;;;;;
+Code postal;89;93;5;;;;;
+Antériorité du RHS par rapport à l'entrée dans le séjour;94;97;4;;;;;en nombre de jours : date du lundi du RHS - date d'entrée du séjour
+Filler;98;100;3;;;;;
+Supplément cancérologie liés au GMT;101;102;2;;;;;en HP, nb de suppléments journaliers cancéro pour le RHA , en HC, nombre de suppléments cancéro pour les 90 premières journées (est répété sur tous les RHA du séjour d'HC jusqu'au RHA contenant le 90e jour)
+Supplément cancérologie liés au GMT hebdomadaire;103;103;1;;;;;si HP, vide , si HC et GMT hebdo, alors nb de suppléments jourNaliers cancéro du RHA
+Type d'hospitalisation;104;104;1;;;;;1 à 4
+Numéro séquentiel de l'UM;105;108;4;;;;;n° de l'UM interne à l'ES, anonymisé
+Type d'autorisation de l'unité médicale;109;111;3;;;;;
+Numéro FINESS géographique;112;120;9;;;;;
+Mode d'entrée dans l'UM;121;121;1;;;;;
+Provenance dans l'UM;122;122;1;;;;;
+Mode de sortie de l'UM;123;123;1;;;;;
+Destination à la sortie de l'UM;124;124;1;;;;;
+Numéro de semaine calendaire;125;126;2;;;;;SS
+Année de semaine calendaire;127;130;4;;;;;AAAA
+Semaine de début de séjour SSR;131;131;1;;;;;1 si date d'entrée du séjour comprise dans le RHS , 2 sinon
+Semaine de fin de séjour SSR;132;132;1;;;;;1 si date de sortie du séjour comprise dans le RHS , 2 sinon
+Antériorité du RHS par rapport à l'entrée dans l'UM;133;136;4;;;;;en nombre de jours : date du lundi du RHS - date d'entrée dans l'UM
+Mois du RHS;137;138;2;;;;;MM, correspond à la date du lundi du RHS
+Année du RHS;139;142;4;;;;;AAAA, correspond à la date du lundi du RHS
+Journées hors week-end;143;147;5;;;;;0 : absent / 1 : journée de présence PMSI (lundi-vendredi)
+Journées week-end;148;149;2;;;;;0 : absent / 1 : journée de présence PMSI (samedi-dimanche)
+Ancienneté de l'intervention chirurgicale;150;153;4;;;;;en jours : date du lundi du RHS - date de l'intervention chirurgicale
+Filler;154;162;9;;;;;
+Manifestation morbide principale;163;168;6;;;;;OMS-CIM 10
+Affection étiologique;169;174;6;;;;;OMS-CIM 10
+Dépendance à l'habillage ou à la toilette;175;175;1;;;;;1 à 4
+Dépendance au déplacement°;176;176;1;;;;;1 à 4
+Dépendance à l'alimentation°;177;177;1;;;;;1 à 4
+Dépendance à la continence°;178;178;1;;;;;1 à 4
+Dépendance au comportement°;179;179;1;;;;;1 à 4
+Dépendance à la relation°;180;180;1;;;;;1 à 4
+Nombre de diagnostics associés dans ce RHS (nbDA);181;182;2;;;;;00-99
+Nombre d'actes CSARR dans ce RHS (nbCSARR);183;185;3;;;;;000-999
+Nombre d'actes CSAR dans ce RHS (nbCSAR);186;188;3;;;;;000-999
+Nombre d'actes CCAM dans ce RHS (nbCCAM);189;190;2;;;;;00-99
+Poursuite du même projet thérapeutique;191;191;1;;;;;1:oui / 2:non
+Filler;192;192;1;;;;;
+Lit (ou place) identifié(e) ou dédié(e);193;194;2;;;;;
+Type unité spécifique;195;196;2;;;;;
+Score RR;197;201;5;;;;;si HP= score RR du RHA si HC= score RR moyen journalier du SSRHA
+Score RR spécialisé;202;206;5;;;;;si HP= blanc si HC= score RR spécialisé moyen journalier du SSRHA
+Dépendance physique;207;208;2;;;;;Somme des items AVQ de dépendance physique du RHA
+Dépendance physique maximale;209;210;2;;;;;si HP= blanc si HC : Maximum des sommes des items AVQ de dépendance physique pour chaque RHS du séjour
+Dépendance cognitive;211;212;2;;;;;Somme des items AVQ de dépendance cognitive du RHA
+Dépendance cognitive maximale;213;214;2;;;;;si HP= blanc si HC : Maximum des sommes des items AVQ de dépendance cognitive pour chaque RHS du séjour
+DAS n°1;215;220;6;;;;;OMS-CIM 10
+DAS n°nbDA;;;6;;;;;OMS-CIM 10
+Acte CSARR n° 1 — Code principal;215 + 6*nbDA;;7;;;;;CSARR
+Code supplémentaire "appareillage";;;3;;;;;
+Code modulateur de lieu;;;2;;;;;L3 accepté en plus en 2025
+Code "modulateur de patient";;;2;;;;;
+Code "modulateur de technicité";;;2;;;;;
+Module / Niveau de technicité;;;1;;;;;Obligatoire si code modulateur de technicité appartient à la liste des "PTS avec plusieurs modules ou niveaux"
+Code de l'intervenant;;;2;;;;;
+Nombre de patients en acte individuel non dédié ou collectif (classe);;;1;;;;;
+Nombre de réalisations;;;2;;;;;1 : oui / 2 : non
+Acte compatible avec la semaine;;;1;;;;;1 si période d'effet de l'acte ne correspond pas au RHS , 2 sinon
+Délai depuis la date d'entrée du séjour;;;5;;;;;en nombre de jours (date de l'acte - date d'entrée du séjour), blanc si date non renseignée
+Nombre réel de patients;;;2;;;;;
+Nombre d'intervenants;;;2;;;;;
+Extension documentaire;;;2;;;;;
+Acte CSARR n°nbCSARR — Code principal;;;7;;;;;
+Code supplémentaire "appareillage";;;3;;;;;
+Code modulateur de lieu;;;2;;;;;L3 accepté en plus en 2025
+Code "modulateur de patient";;;2;;;;;
+Code "modulateur de technicité";;;2;;;;;
+Module / Niveau de technicité;;;1;;;;;Obligatoire si code modulateur de technicité appartient à la liste des "PTS avec plusieurs modules ou niveaux"
+Code de l'intervenant;;;2;;;;;
+Nombre de patients en acte individuel non dédié ou collectif (classe);;;1;;;;;
+Nombre de réalisations;;;2;;;;;
+Acte compatible avec la semaine;;;1;;;;;1 si période d'effet de l'acte ne correspond pas au RHS , 2 sinon
+Délai depuis la date d'entrée du séjour;;;5;;;;;en nombre de jours (date de l'acte - date d'entrée du séjour), blanc si date non renseignée
+Nombre réel de patients;;;2;;;;;
+Nombre d'intervenants;;;2;;;;;
+Extension documentaire;;;2;;;;;
+Acte CSAR n°1 — Code principal;215 + 6*nbDA + 34*nbCSARR;;5;;;;;
+Code modulateur de lieu;;;2;;;;;L1,L2 ou L3
+Code modulateur de temps;;;2;;;;;T0,T1,T2,T3 ou T4
+Code modulateur de technicité;;;2;;;;;QM, QI, QF, QS, QQ, QC
+Module/Niveau de technicité;;;1;;;;;Obligatoire si code modulateur de technicité appartient à la liste des "PTS avec plusieurs modules ou niveaux"
+Code intervenant;;;2;;;;;Code intervenant du professionnel ayant la responsabilité de la réalisation de l'acte
+Modalité collective;;;1;;;;;Si Vrai =1 Si Faux ou NC = 0
+Modalité pluriprofessionnelle;;;1;;;;;Si Vrai =1 Si Faux ou NC = 0
+Nombre de réalisations;;;2;;;;;
+Acte compatible avec la semaine;;;1;;;;;1 si période d'effet de l'acte ne correspond pas au RHS , 2 sinon
+Délai depuis la date d'entrée du séjour;;;5;;;;;en nombre de jours (date de l'acte - date d'entrée du séjour), blanc si date non renseignée
+Extension documentaire;;;2;;;;;
+Acte CSAR n°nbCSAR — Code principal;;;5;;;;;
+Code modulateur de lieu;;;2;;;;;
+Code modulateur de temps;;;2;;;;;
+Code modulateur de technicité;;;2;;;;;
+Module/Niveau de technicité;;;1;;;;;Obligatoire si code modulateur de technicité appartient à la liste des "PTS avec plusieurs modules ou niveaux"
+Code intervenant;;;2;;;;;Code intervenant du professionnel ayant la responsabilité de la réalisation de l'acte
+Modalité collective;;;1;;;;;Si Vrai =1 Si Faux ou NC = 0
+Modalité pluriprofessionnelle;;;1;;;;;Si Vrai =1 Si Faux ou NC = 0
+Nombre de réalisations;;;2;;;;;
+Acte compatible avec la semaine;;;1;;;;;1 si période d'effet de l'acte ne correspond pas au RHS , 2 sinon
+Délai depuis la date d'entrée du séjour;;;5;;;;;en nombre de jours (date de l'acte - date d'entrée du séjour), blanc si date non renseignée
+Extension documentaire;;;2;;;;;
+Acte CCAM n° 1 — Délai depuis la date d'entrée du séjour;215 + 6*nbDA + 34*nbCSARR + 26*nbCSAR;;5;;;;;en nombre de jours (date de l'acte - date d'entrée du séjour), blanc si date non renseignée
+Code CCAM;;;7;;;;;
+Extension PMSI;;;2;;;;;
+Code de la phase;;;1;;;;;
+Code de l'activité;;;1;;;;;
+Extension documentaire;;;1;;;;;
+Nombre de réalisations;;;2;;;;;
+Acte CCAM n°nbCCAM — Délai depuis la date d'entrée du séjour;;;5;;;;;en nombre de jours (date de l'acte - date d'entrée du séjour +1), blanc si date non renseignée
+Code CCAM;;;7;;;;;
+Extension PMSI;;;2;;;;;
+Code de la phase;;;1;;;;;
+Code de l'activité;;;1;;;;;
+Extension documentaire;;;1;;;;;
+Nombre de réalisations;;;2;;;;;
+Acte compatible avec la semaine;;;1;;;;;
+
+================================================================================
+## SHA
+  > Extension ".sha" | DGF / OQN
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS e-PMSI;1;9;9;;;;;
+Version du Format du SSRHA;10;12;3;;;;;M41
+Version de GENRHA;13;15;3;;;;;
+Numéro séquentiel du séjour;16;22;7;;;;;
+Type de suite;23;23;1;;;;;1 à 5
+Durée du séjour;24;27;4;;;;;Vide si date de sortie non fournie (séjours non clos) ou non comprise dans la période , sinon (date de sortie - date d'entrée + 1)
+Nombre des journées de présence du séjour;28;31;4;;;;;journées de présence des RHA transmis en années N pour HP, en anénes N et N-1 pour HC
+Mode d'entrée du séjour;32;32;1;;;;;
+Provenance;33;33;1;;;;;
+Mode de sortie du séjour;34;34;1;;;;;
+Destination;35;35;1;;;;;
+Type d'hospitalisation;36;36;1;;;;;1 à 4
+Nombre de mutations;37;39;3;;;;;
+Filler;40;40;1;;;;;
+Nombre de RHA;41;43;3;;;;;
+Nombre de zones de groupage (nbZG);44;46;3;;;;;si HTP : nb de RHA si HC : 1
+Zone de groupage n°1 — GME;47;53;7;;;;;
+GMT;54;57;4;;;;;
+Nombre de jours de présence valorisables;58;60;3;;;;;
+.. — …;..;..;..;;;;;..
+Zone de groupage n°nbZG — GME;47 + 14*nbZG;;7;;;;;
+GMT;;;4;;;;;
+Nombre de jours de présence valorisables;;;3;;;;;
+
+================================================================================
+## ANO
+  > Extension ".ano" | DGF / OQN
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS e-PMSI;1;9;9;;;;;
+Numéro de format;10;12;3;;;;;
+Numéro de format VID-HOSP;13;15;3;;;;;016
+Filler;16;21;6;;;;;
+Code retour contrôle « n° immatriculation assuré »;22;22;1;;;;;
+Code retour contrôle « date de naissance »;23;23;1;;;;;
+Code retour contrôle « sexe »;24;24;1;;;;;
+Code retour contrôle « n° d'identification administratif de séjour »;25;25;1;;;;;
+Code retour « fusion ANO-HOSP et HOSP-PMSI »;26;26;1;;;;;
+Code retour « fusion ANO-PMSI et fichier PMSI »;27;27;1;;;;;
+Code retour contrôle « date de référence» (date d'entrée du séjour);28;28;1;;;;;
+Code retour contrôle « Cohérence date naissance »;29;29;1;;;;;Cohérence entre les dates de naissance renseignées dans le RHS et VID-HOSP/RSF-A
+Code retour contrôle « Cohérence sexe »;30;30;1;;;;;Cohérence entre le sexe renseigné dans le RHS et VID-HOSP/RSF-A
+Pseudonyme N° séquentiel de patient (ex-anonyme);31;47;17;;;;;
+Filler;48;107;60;;;;;
+Date de naissance;108;115;8;;;;;
+Filler;116;124;9;;;;;
+Délai à la date d'entrée;125;129;5;;;;;délai entre la date d'entrée du séjour et une date fictive (différente pour chaque patient)
+Numéro séquentiel du séjour;130;136;7;;;;;
+Filler;137;139;3;;;;;
+Date d'entrée du séjour;140;147;8;;;;;JJMMAAAA
+Date de sortie du séjour;148;155;8;;;;;JJMMAAAA
+Code retour contrôle « code grand régime »;156;156;1;;;;;
+Code retour contrôle « code gestion »;157;157;1;;;;;
+Code retour contrôle « code justification d'exonération du ticket modérateur »;158;158;1;;;;;
+Code retour contrôle « code de prise en charge du forfait journalier »;159;159;1;;;;;
+Code retour contrôle « nature d'assurance »;160;160;1;;;;;
+Code retour contrôle « type de contrat souscrit auprès d'un organisme complémentaire »;161;161;1;;;;;
+Code retour contrôle « séjour facturable à l'assurance maladie »;162;162;1;;;;;
+Code retour contrôle « motif de la non facturation à l'assurance maladie »;163;163;1;;;;;
+Code retour contrôle "facturation du ticket modérateur forfaitaire";164;164;1;;;;;
+Code retour contrôle « nombre de venues de la facture »;165;165;1;;;;;
+Code retour contrôle « montant à facturer au titre du ticket modérateur»;166;166;1;;;;;
+Code retour contrôle « montant à facturer au titre du forfait journalier »;167;167;1;;;;;
+Code retour contrôle « montant total du séjour remboursé par l'assurance maladie (i.e. hors prestations annexes »);168;168;1;;;;;
+Code retour contrôle « montant lié à la majoration au parcours de soin »;169;169;1;;;;;
+Code retour contrôle « montant base remboursement »;170;170;1;;;;;
+Code retour contrôle « taux de remboursement »;171;171;1;;;;;
+Code retour contrôle « Patient bénéficiaire de la CMU »;172;172;1;;;;;
+Filler;173;175;3;;;;;Mis en place au M10 2024 : 1 - séjour sans facture et sans vidchainage 2 - séjour sans facture et avec vidchainage 3 - facture sans séjour ou séjour avec fature et sans vidcahnaige
+Code retour contrôle "date de l'hospitalisation";176;176;1;;;;;
+Code retour contrôle « Montant total du séjour remboursable pour l'AMC »;177;177;1;;;;;
+Code retour contrôle « Code participation assuré »;178;178;1;;;;;
+Code retour contrôle « N° d'entrée »;179;179;1;;;;;
+Code retour contrôle « Rang de naissance »;180;180;1;;;;;
+Code retour contrôle « Rang du bénéficiaire »;181;181;1;;;;;
+Code retour contrôle « N° caisse gestionnaire »;182;182;1;;;;;
+Code retour contrôle « N° centre gestionnaire »;183;183;1;;;;;
+Code retour contrôle "Confirmation de la prise en charge dans le cadre du dispositif des soins urgents";184;184;1;;;;;
+Code retour contrôle "Numéro accident du travail ou date d'accident de droit commun";185;185;1;;;;;
+Code retour contrôle "N° d'organisme complémentaire";186;186;1;;;;;
+Code retour contrôle "N° FINESS d'inscription e-PMSI";187;187;1;;;;;
+Filler;188;188;1;;;;;
+Code retour contrôle "Nature de la pièce justificative des droits";189;189;1;;;;;
+Code retour contrôle "Prise en charge établie le";190;190;1;;;;;
+Code retour contrôle "Attestation de droits, carte Vitale ou prise en charge valable à compter du.";191;191;1;;;;;
+Code retour contrôle "Délivrée par";192;192;1;;;;;
+Code retour contrôle "Régime de prestation de l'assuré";193;193;1;;;;;
+Code retour contrôle "Top éclatement des flux par l'établissement";194;194;1;;;;;
+Code retour contrôle "Date d'entrée";195;195;1;;;;;
+Code retour contrôle "Date de sortie";196;196;1;;;;;
+Code retour contrôle " Montant total du séjour facturé au patient ";197;197;1;;;;;
+Code retour contrôle " Rejet AMO ";198;198;1;;;;;
+Code retour contrôle " Date de facturation AMO ";199;199;1;;;;;
+Code retour contrôle " Date de facturation AMC ";200;200;1;;;;;
+Code retour contrôle " Date de facturation patient ";201;201;1;;;;;
+Code retour contrôle " Date de paiement AMO ";202;202;1;;;;;
+Code retour contrôle " Date de paiement AMC ";203;203;1;;;;;
+Code retour contrôle " Date de paiement patient ";204;204;1;;;;;
+Code retour contrôle " Statut FT AMO ";205;205;1;;;;;
+Code retour contrôle " Statut FT AMC ";206;206;1;;;;;
+Code retour contrôle " Statut FT patient ";207;207;1;;;;;
+Code retour contrôle " Pays d'assurance social ";208;208;1;;;;;
+Code retour contrôle " N° d'identification permanent du patient";209;209;1;;;;;
+Code retour contrôle "Identifant nationale de santé";210;210;1;;;;;
+Code retour contrôle "Article 51";211;211;1;;;;;
+Filler;212;241;30;;;;;
+Code grand régime;242;243;2;;;;;Type 2 CP positions 49-50
+Code gestion;244;245;2;;;;;
+Code justification d'exonération du ticket modérateur;246;246;1;;;;;cf. annexe 9 du cahier des charges normes B2 {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, C, X}
+Code de prise en charge du forfait journalier;247;247;1;;;;;cf. annexe 16 du cahier des charges normes B2
+Nature d'assurance;248;249;2;;;;;{10, 13, 30, 41, 90, XX} cf. normes B2
+Type de contrat souscrit auprès d'un organisme complémentaire;250;251;2;;;;;
+Séjour facturable à l'assurance maladie;252;252;1;;;;;
+Motif de non facturation à l'Assurance Maladie;253;253;1;;;;;
+Facturation du ticket modérateur forfaitaire;254;254;1;;;;;0 : non / 1 : oui
+Nombre de venues de la facture;255;258;4;;;;;
+Montant à facturer au titre du ticket modérateur;259;268;10;;;;;8+2 : montant en centimes d'euro
+Montant à facturer au titre du forfait journalier;269;278;10;;;;;8+2 : montant en centimes d'euro
+Montant total du séjour remboursé par l'assurance maladie (i.e. hors prestations annexes);279;288;10;;;;;8+2 : montant en centimes d'euro
+Montant lié à la majoration au parcours de soins;289;292;4;;;;;2+2 : montant en centimes d'euro
+Montant base remboursement;293;302;10;;;;;8+2 : montant en centimes d'euro
+Taux de remboursement;303;307;5;;;;;3+2
+Patient bénéficiaire de la CMU;308;308;1;;;;;
+Filler;309;374;66;;;;;
+Identifiant anonyme d'hospitalisation;375;382;8;;;;;identifiant permettant de vérifier si la date d'entrée du séjour dans le RHS est antérieure ou pas à la date d'hospitalisation indiquée dans le ANO-HOSP, prend la valeur DEPHDEPH si dateent< datehosp, PERRPERR si dateent erronée ou si souci quelconque dans calcul, vide si datehosp vide, sinon délai de la datehosp sur 8 caractères
+Montant total du séjour remboursable pour l'AMC;383;392;10;;;;;8+2 : montant en centimes d'euro
+Code participation assuré;393;393;1;;;;;
+Délai à la date de la première hospitalisation;394;398;5;;;;;délai entre la date de première hospitalisation et une date fictive (différente pour chaque patient)
+Code retour "Délai à la date de la première hospitalisation";399;399;1;;;;;
+Filler;400;402;3;;;;;
+Rang de naissance;403;403;1;;;;;
+Rang du bénéficiaire;404;406;3;;;;;
+N° caisse gestionnaire;407;409;3;;;;;
+N° centre gestionnaire;410;413;4;;;;;
+Confirmation de la prise en charge dans le cadre du dispositif des soins urgents;414;414;1;;;;;
+Numéro d'accident du travail ou date d'accident de droit commun;415;423;9;;;;;Type 2 CP positions 86-94
+N° d'organisme complémentaire;424;433;10;;;;;Type 2 CP positions 119-128
+Nature de la pièce justificative des droits;434;434;1;;;;;
+Prise en charge établie le;435;442;8;;;;;
+Attestation de droits, carte Vitale ou prise en charge valable à compter du.;443;450;8;;;;;
+Délivrée par;451;453;3;;;;;
+Régime de prestation de l'assuré;454;456;3;;;;;
+Top éclatement des flux par l'établissement;457;457;1;;;;;
+Date de début de la période de facturation;458;465;8;;;;;
+Date de fin de la période de facturation;466;473;8;;;;;
+Montant total du séjour facturé au patient;474;481;8;;;;;Indicateur Simphonie Montant facturé au titre de la part patient
+Rejet AMO;482;482;1;;;;;Indicateur Simphonie Nombre de fois où FT AMO a été rejetée (0 à 9)
+Date de facturation AMO;483;490;8;;;;;Indicateur Simphonie Date de l'envoi de la FT AMO
+Date de facturation AMC;491;498;8;;;;;Indicateur Simphonie Date de l'envoi de la FT AMC
+Date de facturation patient;499;506;8;;;;;Indicateur Simphonie Date de l'envoi de la FT patient
+Date de paiement AMO;507;514;8;;;;;Indicateur Simphonie Date à laquelle la FT AMO est payée en totalité (statut S16)
+Date de paiement AMC;515;522;8;;;;;Indicateur Simphonie Date à laquelle la FT AMC est payée en totalité (statut S16)
+Date de paiement patient;523;530;8;;;;;Indicateur Simphonie Date à laquelle la FT patient est payée en totalité (statut S16)
+Statut FT AMO;531;531;1;;;;;0 : avant FT validée (statut S2 à S5) 1 : FT validée (statut S6 à S12, S14, S19, et S20) 2 : FT en NiNi (statut S13) 3 : FT payée (S15+S16+S17+S18) 9 : sans objet
+Statut FT AMC;532;532;1;;;;;0 : avant FT validée (statut S2 à S5) 1 : FT validée (statut S6 à S12, S14, S19, et S20) 2 : FT en NiNi (statut S13) 3 : FT payée (S15+S16+S17+S18) 9 : sans objet
+Statut FT patient;533;533;1;;;;;0 : avant FT validée (statut S2 à S5) 1 : FT validée (statut S6 à S12, S14, S19, et S20) 2 : FT en NiNi (statut S13) 3 : FT payée (S15+S16+S17+S18) 9 : sans objet
+Pays d'assurance social;534;536;3;;;;;Code INSEE à 5 chiffres, sans les deux premiers chiffres 99. Ou bien code ISO ISO 3166-1 Alpha-3. Pour renseigner cette donnée, il est important de prendre en compte le contexte assurantiel du patient (et non son pays d'origine).Par exemple, un patient français peut avoir une assurance étrangère (anglaise, américaine ou autre…). De même, un patient américain peut avoir une assurance anglaise ou autre. Le code pays à renseigner est bien le code pays de l'assurance du patient. » Mettre 000 ou laisser à blanc quand l'information n'est pas disponible.
+N° d'identification permanent du patient anonymisé N° Séquentiel IPP;537;552;16;;;;;découpage de la zone de 44 car. en lien avec le HTNM 16 car. + Filler de 28 car.
+Filler;553;580;28;;;;;
+Identifiant national de santé anonymisé Filler;581;644;64;;;;;valable pour un Finess PMSI, dans tous les champs d'hospitalisation, vide si INS non renseigné , XXXX... si INS égal à XXXX..
+Article 51;645;645;1;;;;;
+Filler;646;650;5;;;;;
+Filler;651;682;32;;;;;
+Empreinte numérique Filler;683;714;32;;;;;prévue pour Lamda
+Zone chiffrée;715;1058;344;;;;;
+Nombre de disciplines de prestations (NbDMT);1059;1062;4;;;;;
+Code retour contrôle "Nombre de disciplines de pretastions (NbDMT)";1063;1063;1;;;;;
+Code retour contrôle associé à la DMT n°1 — Code retour contrôle "DMT";1064;1064;1;;;;;
+Code retour contrôle "DMT Mode traitement";1065;1065;1;;;;;
+Code retour contrôle "DMT Date début séjour";1066;1066;1;;;;;
+Code retour contrôle "DMT Date de fin de séjour";1067;1067;1;;;;;
+Code retour contrôle "DMT Quantite";1068;1068;1;;;;;
+Code retour contrôle "DMT Prix unitaire";1069;1069;1;;;;;
+Code retour contrôle "DMT Base remboursement";1070;1070;1;;;;;
+Code retour contrôle "DMT Taux applicable à la prestation";1071;1071;1;;;;;
+Code retour contrôle "DMT Montant remboursable par la caisse";1072;1072;1;;;;;
+Code retour contrôle associé à la DMT n° NbDMT — Code retour contrôle "DMT";;;1;;;;;
+Code retour contrôle "DMT Mode traitement";;;1;;;;;
+Code retour contrôle "DMT Date début séjour";;;1;;;;;
+Code retour contrôle "DMT Date de fin de séjour";;;1;;;;;
+Code retour contrôle "DMT Quantite";;;1;;;;;
+Code retour contrôle "DMT Prix unitaire";;;1;;;;;
+Code retour contrôle "DMT Base remboursement";;;1;;;;;
+Code retour contrôle "DMT Taux applicable à la prestation";;;1;;;;;
+Code retour contrôle "DMT Montant remboursable par la caisse";;;1;;;;;
+DMT n°1 : Discipline de prestations (ex DMT) — DMT : Discipline de prestations (ex DMT);;;3;;;;;
+Mode de traitement;;;2;;;;;
+Date de début de séjour;;;8;;;;;
+Date de fin de séjour;;;8;;;;;
+Quantite;;;3;;;;;
+Prix unitaire;;;7;;;;;
+Base de remboursement;;;8;;;;;
+Taux applicable à la prestation;;;3;;;;;
+Montant remboursable par la caisse;;;8;;;;;
+DMT n°NbDMT : Discipline de prestations (ex DMT) — DMT : Discipline de prestations (ex DMT);;;3;;;;;
+Mode de traitement;;;2;;;;;
+Date de début de séjour;;;8;;;;;
+Date de fin de séjour;;;8;;;;;
+Quantite;;;3;;;;;
+Prix unitaire;;;7;;;;;
+Base de remboursement;;;8;;;;;
+Taux applicable à la prestation;;;3;;;;;
+Montant remboursable par la caisse;;;8;;;;;
+Code retour contrôle "DMT n°1 cohérence DMT/MT";;;1;;;;;Contrôle fait dans DRUIDES, vérification de l'existence de la combinaison code DMT + Mode traitement par champ selon le référentiel. 0 : Ok, combinaison autorisée 1 : combinaison non autorisée pour ce champ
+Code retour contrôle "DMT n°NbDNT cohérence DMT/MT";;;1;;;;;
+
+================================================================================
+## ANO-ACE
+  > Extension ".ano-ace" | DGF
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS e-PMSI;1;9;9;;;;;
+Code retour contrôle « n° sécurité sociale »;10;10;1;;;;;
+Code retour contrôle « date de naissance »;11;11;1;;;;;
+Code retour contrôle « sexe »;12;12;1;;;;;
+Code retour contrôle « n° d'identification administratif de séjour;13;13;1;;;;;
+Code retour contrôle « date de référence» (date de début de facturation);14;14;1;;;;;
+Pseudonyme N° sequentiel de patient (ex-anonyme);15;31;17;;;;;
+Filler;32;91;60;;;;;
+Date de naissance;92;99;8;;;;;
+Filler;100;108;9;;;;;
+Délai à la date de début de la période de facturation;109;113;5;;;;;permet d'ordonner chronologiquement les factures
+N° séquentiel de facture;114;121;8;;;;;
+Date de début de la période de facturation;122;129;8;;;;;JJMMAAAA
+Date de fin de la période de facturation;130;137;8;;;;;JJMMAAAA
+Rang de bénéficiaire;138;140;3;;;;;
+Rang de naissance;141;141;1;;;;;
+Empreinte numérique Filler;142;173;32;;;;;
+Filler;174;182;9;;;;;
+Code retour contrôle " Montant total du séjour facturé au patient ";183;183;1;;;;;
+Code retour contrôle " Rejet AMO ";184;184;1;;;;;
+Code retour contrôle " Date de facturation AMO ";185;185;1;;;;;
+Code retour contrôle " Date de facturation AMC ";186;186;1;;;;;
+Code retour contrôle " Date de facturation patient ";187;187;1;;;;;
+Code retour contrôle " Date de paiement AMO ";188;188;1;;;;;
+Code retour contrôle " Date de paiement AMC ";189;189;1;;;;;
+Code retour contrôle " Date de paiement patient ";190;190;1;;;;;
+Code retour contrôle " Statut FT AMO ";191;191;1;;;;;
+Code retour contrôle " Statut FT AMC ";192;192;1;;;;;
+Code retour contrôle " Statut FT patient ";193;193;1;;;;;
+Code retour contrôle " Pays d'assurance social ";194;194;1;;;;;
+Code retour contrôle " N° d'identification permanent du patient";195;195;1;;;;;
+Code retour contrôle "Identifant nationale de santé";196;196;1;;;;;
+Code retour contrôle "Article 51";197;197;1;;;;;
+Filler;198;227;30;;;;;
+Montant total du séjour facturé au patient;228;235;8;;;;;Indicateur Simphonie Montant facturé au titre de la part patient
+Rejet AMO;236;236;1;;;;;Indicateur Simphonie Nombre de fois où FT AMO a été rejetée (0 à 9)
+Date de facturation AMO;237;244;8;;;;;Indicateur Simphonie Date de l'envoi de la FT AMO
+Date de facturation AMC;245;252;8;;;;;Indicateur Simphonie Date de l'envoi de la FT AMC
+Date de facturation patient;253;260;8;;;;;Indicateur Simphonie Date de l'envoi de la FT patient
+Date de paiement AMO;261;268;8;;;;;Indicateur Simphonie Date à laquelle la FT AMO est payée en totalité (statut S16)
+Date de paiement AMC;269;276;8;;;;;Indicateur Simphonie Date à laquelle la FT AMC est payée en totalité (statut S16)
+Date de paiement patient;277;284;8;;;;;Indicateur Simphonie Date à laquelle la FT patient est payée en totalité (statut S16)
+Statut FT AMO;285;285;1;;;;;0 : avant FT validée (statut S2 à S5) 1 : FT validée (statut S6 à S12, S14, S19, et S20) 2 : FT en NiNi (statut S13) 3 : FT payée (S15+S16+S17+S18) 9 : sans objet
+Statut FT AMC;286;286;1;;;;;0 : avant FT validée (statut S2 à S5) 1 : FT validée (statut S6 à S12, S14, S19, et S20) 2 : FT en NiNi (statut S13) 3 : FT payée (S15+S16+S17+S18) 9 : sans objet
+Statut FT patient;287;287;1;;;;;0 : avant FT validée (statut S2 à S5) 1 : FT validée (statut S6 à S12, S14, S19, et S20) 2 : FT en NiNi (statut S13) 3 : FT payée (S15+S16+S17+S18) 9 : sans objet
+Pays d'assurance social;288;290;3;;;;;Code INSEE à 5 chiffres, sans les deux premiers chiffres 99. Ou bien code ISO ISO 3166-1 Alpha-3. Pour renseigner cette donnée, il est important de prendre en compte le contexte assurantiel du patient (et non son pays d'origine).Par exemple, un patient français peut avoir une assurance étrangère (anglaise, américaine ou autre…). De même, un patient américain peut avoir une assurance anglaise ou autre. Le code pays à renseigner est bien le code pays de l'assurance du patient. » Mettre 000 ou laisser à blanc quand l'information n'est pas disponible.
+N° d'identification permanent du patient anonymisé Filler;291;334;44;;;;;valable pour un Finess PMSI, dans tous les champs d'hospitalisation, vide si IPP non renseigné , XXXX... si IPP égal à XXXX..
+Filler;335;339;5;;;;;
+Identifiant national de santé anonymisé Filler;340;403;64;;;;;
+Article 51;404;404;1;;;;;
+
+================================================================================
+## RSFASTC
+  > Extension ".rsfa" | DGF
+  > RSFASTC-A : Début de facture
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro séquentiel de facture;1;8;8;;;;;
+Type d'enregistrement;9;9;1;;;;;A
+Filler;10;15;6;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Numéro FINESS géographique;25;33;9;;;;;
+Date de début de la période de facturation;34;41;8;;;;;JJMMAAAA
+Date de fin de la période de facturation;42;49;8;;;;;JJMMAAAA
+Age en années;50;52;3;;;;;en nombre d'années révolues : date d'entrée du séjour - date de naissance
+Age en jours;53;55;3;;;;;en nombre de jours (date de début de la période de facturation - date de naissance) , pour les moins d'1 an
+Sexe;56;56;1;;;;;1 : homme , 2 : femme, 3 : intéderminé
+Code géographique de résidence;57;61;5;;;;;
+Code postal;62;66;5;;;;;
+Code civilité;67;67;1;;;;;Recodage : M=1/MME=2:MLE=2/SAN=3
+Rang du bénéficiaire;68;70;3;;;;;
+Indicateur du parcours de soins;71;71;1;;;;;Valeurs acceptées {' ', A, B, D, H, J, M, N, O, R, S, T, U}
+Nature opération;72;72;1;;;;;
+Nature assurance;73;74;2;;;;;Valeurs acceptées {10, 13, 30, 41, 90}
+Type de contrat souscris auprès d'un organisme complémentaire;75;76;2;;;;;
+Justification d'exonération du TM;77;77;1;;;;;
+Séjour facturable à l'assurance maladie;78;78;1;;;;;Valeurs acceptées {0, 1, 2, 3}
+Filler;79;79;1;;;;;
+Motif de la non facturation à l'assurance maladie;80;80;1;;;;;si Séjour facturable à l'AM = 0, valeurs acceptées {' ', 1, 2, 3, 4, 5, 6, 7, 9, E}
+Code Gd régime;81;82;2;;;;;Valeurs acceptées {' ', 10, 02, 03, 04, 05, 06, 07, 08, 09, 10, 12, 14, 15, 16, 17, 80 ,90 ,91, 92, 93, 94, 95, 96, 99}
+Rang de naissance;83;83;1;;;;;
+Total Base Remboursement Prestation hospitalière;84;91;8;;;;;Total des lignes de type 3 (RSF B et P) : 6+2
+Total remboursable AMO Prestation hospitalières;92;99;8;;;;;6+2
+Total honoraire Facturé;100;107;8;;;;;Total des lignes de type 4 (RSF C et M) 6+2
+Total honoraire remboursable AM;108;115;8;;;;;6+2
+Total participation assuré avant OC;116;123;8;;;;;Total des lignes de type 3 (RSF B et P) : 6+2
+Total remboursable OC pour les PH;124;131;8;;;;;6+2
+Total remboursable OC pour les honoraires;132;139;8;;;;;6+2
+Montant total facturé pour PH;140;147;8;;;;;6+2
+Filler;148;148;1;;;;;
+Patient bénéficiaire de la CMU;149;149;1;;;;;0 : Non | 1 : Oui, laisser à vide si pas d'information
+Filler;150;150;1;;;;;
+Code gestion;151;152;2;;;;;Reporter l'information figurant dans la zone « régime obligatoire » de la carte vitale
+Filler;153;161;9;;;;;
+N° organisme complémentaire;162;171;10;;;;;L'organisme obligatoire peut selon conventions régler directement la part de l'organisme complémentaire à l'établissement ou à l'assuré ou transmettre l'image de son décompte à l'organisme complémentaire. Lorsque l'établissement pratique un tiers payant sur la part complémentaire, il doit obligatoirement positionner le n° de l'organisme complémentaire, cadré à droite, et complété par des zéros à gauche, ou le top mutualiste «M » en position 128, la zone étant complétée par des blancs.
+Numéro d'accident de travail ou date d'accident de droit commun;172;180;9;;;;;Obligatoire en cas d'accident. Lorsque la Nature d'Assurance est AT (41) : indiquer le numéro de l'AT (pour le RG, AAMMJJ + code CRAM + clé à contrôler, voir annexe 5) ou la date de l'AT (AAMMJJ, cadrée à droite et complétée par 3 zéros). Lorsque la Nature d'Assurance est AS (10 ou 13): indiquer la date d'accident de droit commun (AAMMJJ, cadrée à droite et complétée par 3 zéros)
+Numéro séquentiel de facture;1;8;8;;;;;
+Type d'enregistrement;9;9;1;;;;;B
+Filler;10;15;6;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Numéro FINESS géographique;25;33;9;;;;;
+Date des soins;34;41;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;42;46;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Mode de traitement;47;48;2;;;;;
+Discipline de prestation (ex DMT);49;51;3;;;;;
+Justification exo TM;52;52;1;;;;;
+Spécialité exécutant;53;54;2;;;;;
+Code acte;55;59;5;;;;;
+Quantité;60;62;3;;;;;
+Coefficient;63;68;6;;;;;
+Code de prise en charge FJ;69;69;1;;;;;s'appelle type de prestation intermédiaire en MCO ???
+Coefficient MCO;70;74;5;;;;;1+4
+Dénombrement;75;76;2;;;;;
+Prix Unitaire;77;83;7;;;;;5+2
+Montant Base remboursement;84;91;8;;;;;6+2
+Taux applicable à la prestation;92;94;3;;;;;
+Montant Remboursable par la caisse (AMO);95;102;8;;;;;6+2
+Montant des honoraire (dépassement compris) ou Montant total de la dépense pour PH;103;110;8;;;;;6+2
+Montant remboursable par l'organisme complémentaire (AMC);111;117;7;;;;;5+2
+Numéro séquentiel de facture;1;8;8;;;;;
+Type d'enregistrement;9;9;1;;;;;C
+Filler;10;15;6;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Numéro FINESS géographique;25;33;9;;;;;
+Date de l'acte;34;41;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;42;46;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Mode de traitement;47;48;2;;;;;
+Discipline de prestation (ex DMT);49;51;3;;;;;
+Justification exo TM;52;52;1;;;;;
+Spécialité exécutant;53;54;2;;;;;
+Code acte;55;59;5;;;;;
+Quantité;60;62;3;;;;;
+Coefficient;63;68;6;;;;;4+2
+Dénombrement;69;70;2;;;;;
+Prix Unitaire;71;77;7;;;;;5+2
+Montant Base remboursement;78;85;8;;;;;6+2
+Taux applicable à la prestation;86;88;3;;;;;
+Montant Remboursable par la caisse (AMO);89;96;8;;;;;6+2
+Montant des honoraire (dépassement compris) ou Montant total de la dépense pour PH;97;104;8;;;;;6+2
+Montant remboursable par l'organisme complémentaire (AMC);105;111;7;;;;;6+2
+Filler;112;122;11;;;;;
+Type d'unité fonctionnelle de consultations;123;124;2;;;;;(*)
+Coefficient SSR;125;129;5;;;;;1+4
+Numéro séquentiel de facture;1;8;8;;;;;
+Type d'enregistrement;9;9;1;;;;;H
+Filler;10;15;6;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Numéro FINESS géographique;25;33;9;;;;;
+Date de soins;34;41;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;42;46;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Code UCD;47;53;7;;;;;
+Filler;54;60;7;;;;;
+Coefficient de fractionnement;61;65;5;;;;;1+4
+Prix d'achat unitaire TTC;66;72;7;;;;;5+2
+Montant unitaire de l'écart indemnisable;73;79;7;;;;;5+2
+Montant total de l'écart indemnisable;80;86;7;;;;;5+2
+Quantité;87;89;3;;;;;
+Montant total facturé TTC;90;96;7;;;;;5+2
+Numéro séquentiel de facture;1;8;8;;;;;
+Type d'enregistrement;9;9;1;;;;;L
+Filler;10;15;6;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Numéro FINESS géographique;25;33;9;;;;;
+Rang de bénéficiaire;34;36;3;;;;;
+Mode de traitement;37;38;2;;;;;
+Discipline de prestation (ex DMT);39;41;3;;;;;
+Date de l'acte 1;42;49;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;50;54;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Quantité acte 1;55;56;2;;;;;
+Code acte 1;57;64;8;;;;;
+Date de l'acte 2;65;72;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;73;77;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Quantité acte 2;78;79;2;;;;;
+Code acte 2;80;87;8;;;;;
+Date de l'acte 3;88;95;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;96;100;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Quantité acte 3;101;102;2;;;;;
+Code acte 3;103;110;8;;;;;
+Date de l'acte 4;111;118;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;119;123;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Quantité acte 4;124;125;2;;;;;
+Code acte 4;126;133;8;;;;;
+Date de l'acte 5;134;141;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;142;146;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Quantité acte 5;147;148;2;;;;;
+Code acte 5;149;156;8;;;;;
+Numéro séquentiel de facture;1;8;8;;;;;
+Type d'enregistrement;9;9;1;;;;;M
+Filler;10;15;6;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Numéro FINESS géographique;25;33;9;;;;;
+Date de l'acte;34;41;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;42;46;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Mode de traitement;47;48;2;;;;;
+Discipline de prestation (ex DMT);49;51;3;;;;;
+Code CCAM;52;64;13;;;;;
+Extension documentaire;65;65;1;;;;;
+Activité;66;66;1;;;;;
+Phase;67;67;1;;;;;
+Modificateur 1;68;68;1;;;;;
+Modificateur 2;69;69;1;;;;;
+Modificateur 3;70;70;1;;;;;
+Modificateur 4;71;71;1;;;;;
+Code association d'actes non prévue;72;72;1;;;;;
+Code remboursement sous condition;73;73;1;;;;;
+N° dent 1;74;75;2;;;;;
+N° dent 2;76;77;2;;;;;
+N° dent 3;78;79;2;;;;;
+N° dent 4;80;81;2;;;;;
+N° dent 5;82;83;2;;;;;
+N° dent 6;84;85;2;;;;;
+N° dent 7;86;87;2;;;;;
+N° dent 8;88;89;2;;;;;
+N° dent 9;90;91;2;;;;;
+N° dent 10;92;93;2;;;;;
+N° dent 11;94;95;2;;;;;
+N° dent 12;96;97;2;;;;;
+N° dent 13;98;99;2;;;;;
+N° dent 14;100;101;2;;;;;
+N° dent 15;102;103;2;;;;;
+N° dent 16;104;105;2;;;;;
+Numéro séquentiel de facture;1;8;8;;;;;
+Type d'enregistrement;9;9;1;;;;;P
+Filler;10;15;6;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Numéro FINESS géographique;25;33;9;;;;;
+Date de soins;34;41;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;42;46;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Code référence LPP;47;59;13;;;;;
+Quantité;60;61;2;;;;;
+Tarif référence LPP ou Prix Unitaire sur devis;62;68;7;;;;;5+2
+Montant total facturé;69;75;7;;;;;5+2
+Prix d'achat unitaire;76;82;7;;;;;5+2
+Montant unitaire de l'écart indemnisable;83;89;7;;;;;5+2
+Montant total de l'écart indemnisable;90;96;7;;;;;5+2
+
+================================================================================
+## RSFA
+  > Extension ".rsfa" | OQN
+  > 1. RSFA A : Début de facture
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro séquentiel de séjour;1;7;7;;;;;identique au SHA
+Filler;8;11;4;;;;;
+Type d'enregistrement;12;12;1;;;;;A
+Numéro séquentiel de facture;13;15;3;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Filler;25;33;9;;;;;
+Date d'entrée du séjour;34;41;8;;;;;JJMMAAAA
+Date de sortie du séjour;42;49;8;;;;;JJMMAAAA
+Age en années;50;52;3;;;;;en nombre d'années révolues : date d'entrée du séjour - date de naissance
+Age en jours;53;57;5;;;;;en nombre de jours (date d'entrée du séjour - date de naissance) , pour les moins d'1 an
+Sexe;58;58;1;;;;;1 : homme , 2 : femme, 3 : intéderminé
+Code géographique;59;63;5;;;;;
+Code postal;64;68;5;;;;;
+Code civilité;69;69;1;;;;;Recodage : M=1/MME=2:MLE=2/SAN=3
+Rang de bénéficiaire;70;72;3;;;;;
+Filler;73;73;1;;;;;
+Nature opération;74;74;1;;;;;
+Nature assurance;75;76;2;;;;;
+Type de contrat souscrit auprès d'un organisme;77;78;2;;;;;
+Justification d'exonération du TM;79;79;1;;;;;
+Filler;80;80;1;;;;;
+Code de prise en charge;81;81;1;;;;;
+Filler;82;82;1;;;;;
+Code grand régime;83;84;2;;;;;
+Rang de naissance;85;85;1;;;;;
+Total Base Remboursement Prestations hospitalières;86;93;8;;;;;6+2
+Total remboursable AMO Prestations hospitalières;94;101;8;;;;;6+2
+Total honoraire facturé;102;109;8;;;;;6+2
+Total honoraire remboursable AM;110;117;8;;;;;6+2
+Total participation assuré avant OC;118;125;8;;;;;6+2
+Total remboursable OC pour les PH;126;133;8;;;;;6+2
+Total remboursable OC pour les honoraires;134;141;8;;;;;6+2
+Montant total facturé pour PH;142;149;8;;;;;6+2
+Etat de liquidation de la facture;150;150;1;;;;;liquidation complète = 1 , liquidation partielle = 2 , non liquidée = 3 , inconnu = 9 A renseigner dans tous les cas, en particulier dans le cas où les informations NOEMIE ne sont pas connues au niveau détail. Les états de liquidation partielle peuvent concerner les 2 grands types de prestations : PH et Honoraires
+Patient bénéficiaire de la CMU;151;151;1;;;;;
+Filler;152;152;1;;;;;
+Code gestion;153;154;2;;;;;
+Filler;155;163;9;;;;;
+N° organisme complémentaire;164;173;10;;;;;
+Numéro d'accident du travail ou date d'accident de droit commun;174;182;9;;;;;
+Numéro séquentiel de séjour;1;7;7;;;;;identique au SHA
+Filler;8;11;4;;;;;
+Type d'enregistrement;12;12;1;;;;;B
+Numéro séquentiel de facture;13;15;3;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Filler;25;33;9;;;;;
+Date de début;34;41;8;;;;;JJMMAAAA
+Date de fin;42;49;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;50;54;5;;;;;Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Mode de traitement;55;56;2;;;;;
+Discipline de prestation (ex DMT);57;59;3;;;;;
+Justification exonération TM;60;60;1;;;;;
+Filler;61;62;2;;;;;
+Code acte;63;67;5;;;;;4+1
+Quantité;68;70;3;;;;;
+Cœfficient;71;75;5;;;;;3+2
+Filler;76;76;1;;;;;
+Code prise en charge FJ;77;77;1;;;;;
+Cœfficient MCO;78;82;5;;;;;1+4
+Filler;83;84;2;;;;;
+Prix Unitaire;85;91;7;;;;;5+2
+Montant Base remboursement;92;99;8;;;;;0 par défaut, 6+2
+Taux Remboursement;100;102;3;;;;;
+Montant Remboursable AMO;103;110;8;;;;;0 par défaut, 6+2
+Montant total Facturé;111;118;8;;;;;0 par défaut, 6+2
+Montant remboursable AMC;119;125;7;;;;;0 par défaut, 6+2
+N° GHS;126;129;4;;;;;
+Montant remboursé NOEMIE Retour;130;137;8;;;;;0 par défaut
+Nature opération récupération NOEMIE Retour;138;140;3;;;;;3 espaces si aucune
+Numéro séquentiel de séjour;1;7;7;;;;;identique au SHA
+Filler;8;11;4;;;;;
+Type d'enregistrement;12;12;1;;;;;C
+Numéro séquentiel de facture;13;15;3;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Filler;25;33;9;;;;;
+Date de l'acte;34;41;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;42;46;5;;;;;Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Mode de traitement;47;48;2;;;;;
+Discipline de prestation (ex DMT);49;51;3;;;;;
+Justification exonération TM;52;52;1;;;;;
+Spécialité exécutant;53;54;2;;;;;Liste des codes : NOEMIE OC entité EXE-SPE annexe 17
+Code acte;55;59;5;;;;;4+1
+Quantité;60;61;2;;;;;
+Cœfficient;62;67;6;;;;;4+2
+Dénombrement;68;69;2;;;;;
+Prix Unitaire;70;76;7;;;;;5+2
+Montant Base remboursement;77;83;7;;;;;0 par défaut , 5+2
+Taux Remboursement;84;86;3;;;;;
+Montant Remboursable AMO;87;93;7;;;;;0 par défaut , 5+2
+Montant des honoraires (dépassement compris);94;100;7;;;;;0 par défaut , 5+2
+Montant remboursable AMC;101;106;6;;;;;0 par défaut , 4+2
+Montant remboursé NOEMIE Retour;107;114;8;;;;;0 par défaut
+Nature opération récupération NOEMIE Retour;115;117;3;;;;;3 espaces si aucune
+Numéro séquentiel de séjour;1;7;7;;;;;identique au SHA
+Filler;8;11;4;;;;;
+Type d'enregistrement;12;12;1;;;;;H
+Numéro séquentiel de facture;13;15;3;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Filler;25;33;9;;;;;
+Date de soins;34;41;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;42;46;5;;;;;Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Code UCD;47;53;7;;;;;
+Indication;54;60;7;;;;;
+Coefficient de fractionnement;61;65;5;;;;;10000 par défaut, 1+4
+Prix d'achat unitaire TTC;66;72;7;;;;;5+2
+Montant unitaire écart indemnisable;73;79;7;;;;;5+2
+Montant total de l'écart indémnisable;80;86;7;;;;;5+2
+Quantité;87;89;3;;;;;
+Montant total facturé TTC;90;96;7;;;;;5+2
+Numéro séquentiel de séjour;1;7;7;;;;;identique au SHA
+Filler;8;11;4;;;;;
+Type d'enregistrement;12;12;1;;;;;I
+Numéro séquentiel de facture;13;15;3;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Filler;25;33;9;;;;;
+Date de début;34;41;8;;;;;JJMMAAAA
+Date de fin;42;49;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;50;54;5;;;;;Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Nature d'intervention ou de fin de séjour;55;55;1;;;;;
+Etablissement;56;69;14;;;;;Numéro Finess
+Numéro séquentiel de séjour;1;7;7;;;;;identique au SHA
+Filler;8;11;4;;;;;
+Type d'enregistrement;12;12;1;;;;;L
+Numéro séquentiel de facture;13;15;3;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Filler;25;33;9;;;;;
+Rang de bénéficiaire;34;36;3;;;;;
+Mode de traitement;37;38;2;;;;;
+Discipline de prestation (ex DMT);39;41;3;;;;;
+Date de l'acte 1;42;49;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée pour l'acte 1;50;54;5;;;;;Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Quantité acte 1;55;56;2;;;;;
+Code acte 1;57;64;8;;;;;
+Date de l'acte 2;65;72;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée pour l'acte 2;73;77;5;;;;;Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Quantité acte 2;78;79;2;;;;;
+Code acte 2;80;87;8;;;;;
+Date de l'acte 3;88;95;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée pour l'acte 3;96;100;5;;;;;Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Quantité acte 3;101;102;2;;;;;
+Code acte 3;103;110;8;;;;;
+Date de l'acte 4;111;118;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée pour l'acte 4;119;123;5;;;;;Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Quantité acte 4;124;125;2;;;;;
+Code acte 4;126;133;8;;;;;
+Date de l'acte 5;134;141;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée pour l'acte 5;142;146;5;;;;;Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Quantité acte 5;147;148;2;;;;;
+Code acte 5;149;156;8;;;;;
+Numéro séquentiel de séjour;1;7;7;;;;;identique au SHA
+Filler;8;11;4;;;;;
+Type d'enregistrement;12;12;1;;;;;M
+Numéro séquentiel de facture;13;15;3;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Filler;25;33;9;;;;;
+Date de l'acte;34;41;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;42;46;5;;;;;Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Mode de traitement;47;48;2;;;;;
+Discipline de prestation (ex DMT);49;51;3;;;;;
+Code CCAM;52;64;13;;;;;
+Extension documentaire;65;65;1;;;;;
+Activité;66;66;1;;;;;
+Phase;67;67;1;;;;;
+Modificateur 1;68;68;1;;;;;
+Modificateur 2;69;69;1;;;;;
+Modificateur 3;70;70;1;;;;;
+Modificateur 4;71;71;1;;;;;
+Association non prévue;72;72;1;;;;;
+Code remb exceptionnel;73;73;1;;;;;
+N° dent 1;74;75;2;;;;;
+N° dent 2;76;77;2;;;;;
+N° dent 3;78;79;2;;;;;
+N° dent 4;80;81;2;;;;;
+N° dent 5;82;83;2;;;;;
+N° dent 6;84;85;2;;;;;
+N° dent 7;86;87;2;;;;;
+N° dent 8;88;89;2;;;;;
+N° dent 9;90;91;2;;;;;
+N° dent 10;92;93;2;;;;;
+N° dent 11;94;95;2;;;;;
+N° dent 12;96;97;2;;;;;
+N° dent 13;98;99;2;;;;;
+N° dent 14;100;101;2;;;;;
+N° dent 15;102;103;2;;;;;
+N° dent 16;104;105;2;;;;;
+Numéro séquentiel de séjour;1;7;7;;;;;identique au SHA
+Filler;8;11;4;;;;;
+Type d'enregistrement;12;12;1;;;;;P
+Numéro séquentiel de facture;13;15;3;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Filler;25;33;9;;;;;
+Date de soins;34;41;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;42;46;5;;;;;Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Code LPP;47;59;13;;;;;
+Quantité;60;61;2;;;;;
+Tarif référence LPP / Prix Unitaire sur devis;62;68;7;;;;;5+2
+Montant total facturé;69;75;7;;;;;5+2
+Prix d'achat unitaire;76;82;7;;;;;5+2
+Montant unitaire de l'écart indemnisable;83;89;7;;;;;5+2
+Montant total de l'écart indémnisable;90;96;7;;;;;5+2
+
+================================================================================
+## FICHCOMP
+  > Extension ".med" liste en sus (LES) | ex-DAF
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS e-PMSI;1;9;9;;;;;
+Filler;10;18;9;;;;;
+Type de prestation;19;20;2;;;;;17
+Année période de transmission;21;24;4;;;;;
+Mois période de transmission;25;26;2;;;;;
+Numéro séquentiel de séjour;27;33;7;;;;;
+Numéro séquentiel du RHS;34;36;3;;;;;
+Filler;37;50;14;;;;;
+Code UCD;51;63;13;;;;;
+Nombre administré (éventuellement fractionnaire);64;73;10;;;;;7+3
+Prix d'achat multiplié par le nombre administré;74;83;10;;;;;7+3
+Mois de la date d'administration;84;85;2;;;;;MM
+Année de la date d'administration;86;89;4;;;;;AAAA
+Délai à la date d'entrée du séjour;90;93;4;;;;;date d'administration - date d'entrée du séjour
+Filler;94;94;1;;;;;
+Top transcodage UCD13 auto;95;95;1;;;;;1 : oui (si ES a renseigné code UCD 7 caractères) 2 : non
+Indication;96;102;7;;;;;Code indication issu de la liste en sus
+Filler;103;120;18;;;;;
+Extension ".medatu" liste AP-AC;;;;;;;;ex-DAF
+Libellé des variables;Début;Fin;Taille;;;;;Commentaire
+Numéro FINESS e-PMSI;1;9;9;;;;;
+Filler;10;18;9;;;;;
+Type de prestation;19;20;2;;;;;18
+Année période de transmission;21;24;4;;;;;AAAA
+Mois période de transmission;25;26;2;;;;;MM
+Numéro séquentiel de séjour;27;33;7;;;;;
+Numéro séquentiel du RHS;34;36;3;;;;;
+Filler;37;50;14;;;;;
+Code UCD;51;63;13;;;;;
+Nombre administré éventuellement fractionnaire;64;73;10;;;;;7+3
+Prix d'achat multiplié par le nombre administré;74;83;10;;;;;7+3
+Mois de la date d'administration;84;85;2;;;;;
+Année de la date d'administration;86;89;4;;;;;
+Délai à la date d'entrée du séjour;90;93;4;;;;;date d'administration - date d'entrée du séjour
+Filler;94;94;1;;;;;
+Top transcodage UCD13 auto;95;95;1;;;;;1 : oui (si ES a renseigné code UCD 7 caractères) 2 : non
+Indication;96;102;7;;;;;Code indication issu de la liste en sus
+Filler;103;120;18;;;;;
+Libellé des variables;Début;Fin;Taille;;;;;Commentaire
+Numéro FINESS e-PMSI;1;9;9;;;;;
+Filler;10;18;9;;;;;
+Type de prestation;19;20;2;;;;;19
+Année période de transmission;21;24;4;;;;;AAAA
+Mois période de transmission;25;26;2;;;;;MM
+Numéro séquentiel de séjour;27;33;7;;;;;
+Numéro séquentiel du RHS;34;36;3;;;;;
+Filler;37;50;14;;;;;
+Code UCD;51;63;13;;;;;
+Nombre administré éventuellement fractionnaire;64;73;10;;;;;7+3
+Prix d'achat multiplié par le nombre administré;74;83;10;;;;;7+3
+Mois de la date d'administration;84;85;2;;;;;
+Année de la date d'administration;86;89;4;;;;;
+Délai à la date d'entrée du séjour;90;93;4;;;;;date d'administration - date d'entrée du séjour
+Filler;94;94;1;;;;;
+Top transcodage UCD13 auto;95;95;1;;;;;1 : oui (si ES a renseigné code UCD 7 caractères) 2 : non
+Indication;96;102;7;;;;;Code indication issu de la liste en sus
+Filler;103;120;18;;;;;
+Extension ".transport";;;;;;;;DGF
+Libellé des variables;Début;Fin;Taille;;;;;Commentaire
+Numéro FINESS e-PMSI;1;9;9;;;;;
+Filler;10;18;9;;;;;
+Type de prestation;19;20;2;;;;;16
+Année période de transmission;21;24;4;;;;;
+Mois période de transmission;25;26;2;;;;;
+Numéro séquentiel de séjour;27;33;7;;;;;lié au RHA via le n° séquentiel de séjour
+Numéro séquentiel du RHS;34;36;3;;;;;Correspond au RHS incluant la date d'aller , vide si pas de date ou date incorrecte
+Date d'aller;37;44;8;;;;;Date du transport aller au format JJMMAAAA
+Code;45;47;3;;;;;ST4 ST5 ST6
+Classe de distance;48;49;2;;;;;Pour ST4 valeur égale à : 01 : [0-25 km[ 02 : [25-75 km[ 03 : [75-150 km[ 04 : [150-300 km] 05 : ]300-∞ km[ Pour ST5 et ST6 valeur égale à : 06 : [0-20 km[ 07 : [20-50 km[ 08 : [50-120 km] 09 : ]120-∞ km[
+Code retour "date d'aller";50;50;1;;;;;0 : date d'aller OK, 1 : date d'aller non renseignée,2 :date d'aller au bon format mais pas compris dans le séjour,3 :date d'aller non conforme au format, 4 : forfait ST1 mais date d'aller ne correspond pas à la date de sortie de séjour
+Filler;51;59;9;;;;;
+
+================================================================================
+## IUM
+  > Extension ".ium" | DGF / OQN
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS e-PMSI;1;9;9;;;;;
+Numéro de format;10;11;2;;;;;94
+Année période de transmission;12;15;4;;;;;
+Mois période de transmlission;16;17;2;;;;;
+Nunéro FINESS géographique;18;26;9;;;;;
+N° séquentiel de l'UM;27;30;4;;;;;une UM peut avoir plusieurs types d'autorisation
+Type d'autorisation;31;33;3;;;;;nomenclature Drees
+Type d'hospitalisation;34;34;1;;;;;C,P ou M
+Date de début d'effet du type d'autorisation pour l'UM;35;42;8;;;;;JJMMAAAA
+Date de fin d'effet du type d'unité d'autorisation pour l'UM;43;50;8;;;;;JJMMAAAA
+
+================================================================================
+## CTLF
+  > Extension (*.ctlf) | OQN
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS e-PMSI;1;9;9;;;;;
+Année de la période de transmission;10;13;4;;;;;
+Mois de la période de transmission;14;15;2;;;;;
+Numéro séquentiel de séjour;16;22;7;;;;;
+Filler;23;28;6;;;;;
+Numéro séquentiel de facture;29;31;3;;;;;
+Nombre d'erreurs (NbErr);32;34;3;;;;;
+Code erreur n° 1;35;37;3;;;;;
+
+================================================================================
+## LAMDA N-1 RHA — Format RHA LAMDA (Données 2025) applicable à compter de janvier 2026
+  > Format RHA LAMDA (Données 2025) applicable à compter de janvier 2026
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS e-PMSI;1;9;9;;;;;
+Numéro de version du format du RHA;10;12;3;;;;;M65 M66
+Numéro de version de DRUIDES GENRHA/AGRAF;13;15;3;;;;;
+Groupage Etablissement — Version classification;16;17;2;;;;;
+GME — Groupe de lourdeur (GL) — Groupe de réadaptation (GR) — Groupe nososlogique (GN) — CM;18;19;2;;;;;
+Code;20;21;2;;;;;
+Type de réadapatation (TR);22;22;1;;;;;
+Niveau de lourdeur (NL);23;23;1;;;;;
+Niveau de sévérité;24;24;1;;;;;
+Code retour;25;27;3;;;;;
+Indicateur d'erreur;28;28;1;;;;;'X' pour le RHA à l'origine du groupage en erreur du SSRHA
+Groupage DRUIDES — Version classification;29;30;2;;;;;12 V2024 ou 13 V2025
+GME — Groupe de lourdeur (GL) — Groupe de réadaptation (GR) — Groupe nososlogique (GN) — CM;31;32;2;;;;;
+Code;33;34;2;;;;;
+Type de réadapatation (TR);35;35;1;;;;;
+Niveau de lourdeur (NL);36;36;1;;;;;
+Niveau de sévérité;37;37;1;;;;;
+Code retour;38;40;3;;;;;
+Indicateur d'erreur;41;41;1;;;;;'X' pour le RHA à l'origine du groupage en erreur du SSRHA
+GMT;42;45;4;;;;;HC: correspond au GMT associé aux 90 premières journées de présence , vide si le RHA ne contient que des journées > 90ème journée de présence
+Groupage descriptif de l'activité (GMEd) — GME — Groupe de lourdeur (GL) — Groupe de réadaptation (GR) — Groupe nososlogique (GN) — CM;46;47;2;;;;;en HC, groupage de l'ensemble des RHS transmis, y compris ceux aù-delà de la 90e journée de présence
+Code;48;49;2;;;;;
+Type de réadapatation (TR);50;50;1;;;;;
+Niveau de lourdeur (NL);51;51;1;;;;;
+Niveau de sévérité;52;52;1;;;;;
+Zone de valorisation;53;53;1;;;;;si HC
+[Sans libellé — champ] B : zone basse;;;;;;;;B : zone basse
+[Sans libellé — champ] 1 : zone forfaitaire 1;;;;;;;;1 : zone forfaitaire 1
+[Sans libellé — champ] 2 : zone forfaitaire 2;;;;;;;;2 : zone forfaitaire 2
+[Sans libellé — champ] 3 : zone forfaitaire 3;;;;;;;;3 : zone forfaitaire 3
+[Sans libellé — champ] H : zone haute;;;;;;;;H : zone haute
+Nombre de suppléments selon la zone de valorisation;54;56;3;;;;;si zone basse, nombre de suppléments de la zone basse
+[Sans libellé — champ] si zone haute, nombre de suppléments de la zone haute;;;;;;;;si zone haute, nombre de suppléments de la zone haute
+Flag du RHS qui contient la 90ème journée de présence;57;57;1;;;;;
+GMT hebdomadaire;58;61;4;;;;;HC : vide si le RHA ne contient que des journées < 90ème journée de présence
+Nombre de journées valorisables au titre du GMT hebdomadaire;62;62;1;;;;;
+Filler;63;65;3;;;;;
+Type de génération automatique du RHA;66;66;1;;;;;0 : pas de génération automatique , 2 : activité des médecins salariés 4: RHA non valorisé pour l'année de transmission
+Numéro séquentiel du séjour;67;73;7;;;;;
+Numéro séquentiel du RHS;74;76;3;;;;;
+Age en années;77;79;3;;;;;en nombre d'années révolues : date du lundi du RHS - date de naissance
+Age en jours;80;82;3;;;;;en nombre de jours (date du lundi du RHS - date de naissance), pour les moins d'1 an , borné à 0 si négatif
+Sexe;83;83;1;;;;;1 : homme , 2 : femme, 3: indéterminé
+Code géographique de résidence;84;88;5;;;;;
+Code postal;89;93;5;;;;;
+Antériorité du RHS par rapport à l'entrée dans le séjour;94;97;4;;;;;en nombre de jours : date du lundi du RHS - date d'entrée du séjour
+Filler;98;103;6;;;;;
+Type d'hospitalisation;104;104;1;;;;;1 à 4
+Numéro séquentiel de l'UM;105;108;4;;;;;n° de l'UM interne à l'ES, anonymisé
+Type d'autorisation de l'unité médicale;109;111;3;;;;;
+Numéro FINESS géographique;112;120;9;;;;;
+Mode d'entrée dans l'UM;121;121;1;;;;;
+Provenance dans l'UM;122;122;1;;;;;
+Mode de sortie de l'UM;123;123;1;;;;;
+Destination à la sortie de l'UM;124;124;1;;;;;
+Numéro de semaine calendaire;125;126;2;;;;;SS
+Année de semaine calendaire;127;130;4;;;;;AAAA
+Semaine de début de séjour SSR;131;131;1;;;;;1 si date d'entrée du séjour comprise dans le RHS , 2 sinon
+Semaine de fin de séjour SSR;132;132;1;;;;;1 si date de sortie du séjour comprise dans le RHS , 2 sinon
+Antériorité du RHS par rapport à l'entrée dans l'UM;133;136;4;;;;;en nombre de jours : date du lundi du RHS - date d'entrée dans l'UM
+Mois du RHS;137;138;2;;;;;MM, correspond à la date du lundi du RHS
+Année du RHS;139;142;4;;;;;AAAA, correspond à la date du lundi du RHS
+Journées hors week-end;143;147;5;;;;;0 : absent / 1 : journée de présence PMSI (lundi-vendredi)
+Journées week-end;148;149;2;;;;;0 : absent / 1 : journée de présence PMSI (samedi-dimanche)
+Ancienneté de l'intervention chirurgicale;150;153;4;;;;;en jours : date du lundi du RHS - date de l'intervention chirurgicale
+Filler;154;162;9;;;;;
+Manifestation morbide principale;163;168;6;;;;;OMS-CIM 10
+Affection étiologique;169;174;6;;;;;OMS-CIM 10
+Dépendance à l'habillage ou à la toilette;175;175;1;;;;;1 à 4
+Dépendance au déplacement°;176;176;1;;;;;1 à 4
+Dépendance à l'alimentation°;177;177;1;;;;;1 à 4
+Dépendance à la continence°;178;178;1;;;;;1 à 4
+Dépendance au comportement°;179;179;1;;;;;1 à 4
+Dépendance à la relation°;180;180;1;;;;;1 à 4
+Nombre de diagnostics associés dans ce RHS (nbDA);181;182;2;;;;;00-99
+Nombre d'actes CSARR dans ce RHS (nbCSARR);183;185;3;;;;;000-999
+Nombre d'actes CSAR dans ce RHS (nbCSAR);186;188;3;;;;;000-999
+Nombre d'actes CCAM dans ce RHS (nbCCAM);189;190;2;;;;;00-99
+Poursuite du même projet thérapeutique;191;191;1;;;;;1:oui / 2:non
+Filler;192;192;1;;;;;
+Lit (ou place) identifié(e) ou dédié(e);193;194;2;;;;;08 pour soins palliatifs
+Type unité spécifique;195;196;2;;;;;'08' : USP
+[Sans libellé — champ] '09' : UCC;;;;;;;;'09' : UCC
+[Sans libellé — champ] '10' : Unité Etat de conscience altérée;;;;;;;;'10' : Unité Etat de conscience altérée
+[Sans libellé — champ] 08 à 11;;;;;;;;08 à 11
+Score RR;197;201;5;;;;;si HP= score RR du RHA
+[Sans libellé — champ] si HC= score RR moyen journalier du SSRHA;;;;;;;;si HC= score RR moyen journalier du SSRHA
+Score RR spécialisé;202;206;5;;;;;si HP= blanc
+[Sans libellé — champ] si HC= score RR spécialisé moyen journalier du SSRHA;;;;;;;;si HC= score RR spécialisé moyen journalier du SSRHA
+Dépendance physique;207;208;2;;;;;Somme des items AVQ de dépendance physique du RHA
+Dépendance physique maximale;209;210;2;;;;;si HP= blanc
+[Sans libellé — champ] si HC : Maximum des sommes des items AVQ de dépendance physi;;;;;;;;si HC : Maximum des sommes des items AVQ de dépendance physique pour chaque RHS du séjour
+Dépendance cognitive;211;212;2;;;;;Somme des items AVQ de dépendance cognitive du RHA
+Dépendance cognitive maximale;213;214;2;;;;;si HP= blanc
+[Sans libellé — champ] si HC : Maximum des sommes des items AVQ de dépendance cogni;;;;;;;;si HC : Maximum des sommes des items AVQ de dépendance cognitive pour chaque RHS du séjour
+DAS n°1;215;220;6;;;;;OMS-CIM 10
+DAS n°nbDA;;;6;;;;;OMS-CIM 10
+Acte CSARR n° 1 — Code principal;215 + 6*nbDA;;7;;;;;CSARR
+Code supplémentaire "appareillage";;;3;;;;;
+Code modulateur de lieu;;;2;;;;;L3 accepté en plus en 2025
+Code "modulateur de patient";;;2;;;;;
+Code "modulateur de technicité";;;2;;;;;
+Module / Niveau de technicité;;;1;;;;;Obligatoire si code modulateur de technicité appartient à la liste des "PTS avec plusieurs modules ou niveaux"
+Code de l'intervenant;;;2;;;;;
+Nombre de patients en acte individuel non dédié ou collectif (classe);;;1;;;;;
+Nombre de réalisations;;;2;;;;;1 : oui / 2 : non
+Acte compatible avec la semaine;;;1;;;;;1 si période d'effet de l'acte ne correspond pas au RHS , 2 sinon
+Délai depuis la date d'entrée du séjour;;;5;;;;;en nombre de jours (date de l'acte - date d'entrée du séjour), blanc si date non renseignée
+Nombre réel de patients;;;2;;;;;
+Nombre d'intervenants;;;2;;;;;
+Extension documentaire;;;2;;;;;
+Acte CSARR n°nbCSARR — Code principal;;;7;;;;;
+Code supplémentaire "appareillage";;;3;;;;;
+Code modulateur de lieu;;;2;;;;;L3 accepté en plus en 2025
+Code "modulateur de patient";;;2;;;;;
+Code "modulateur de technicité";;;2;;;;;
+Module / Niveau de technicité;;;1;;;;;Obligatoire si code modulateur de technicité appartient à la liste des "PTS avec plusieurs modules ou niveaux"
+Code de l'intervenant;;;2;;;;;
+Nombre de patients en acte individuel non dédié ou collectif (classe);;;1;;;;;
+Nombre de réalisations;;;2;;;;;
+Acte compatible avec la semaine;;;1;;;;;1 si période d'effet de l'acte ne correspond pas au RHS , 2 sinon
+Délai depuis la date d'entrée du séjour;;;5;;;;;en nombre de jours (date de l'acte - date d'entrée du séjour), blanc si date non renseignée
+Nombre réel de patients;;;2;;;;;
+Nombre d'intervenants;;;2;;;;;
+Extension documentaire;;;2;;;;;
+Acte CSAR n°1 — Code principal;215 + 6*nbDA + 34*nbCSARR;;5;;;;;
+Code modulateur de lieu;;;2;;;;;L1,L2 ou L3
+Code modulateur de temps;;;2;;;;;T0,T1,T2,T3 ou T4
+Code modulateur de technicité;;;2;;;;;QM, QI, QF, QS, QQ, QC
+Module/Niveau de technicité;;;1;;;;;Obligatoire si code modulateur de technicité appartient à la liste des "PTS avec plusieurs modules ou niveaux"
+Code intervenant;;;2;;;;;Code intervenant du professionnel ayant la responsabilité de la réalisation de l'acte
+Modalité collective;;;1;;;;;Si Vrai =1
+[Sans libellé — champ] Si Faux ou NC = 0;;;;;;;;Si Faux ou NC = 0
+Modalité pluriprofessionnelle;;;1;;;;;Si Vrai =1
+[Sans libellé — champ] Si Faux ou NC = 0;;;;;;;;Si Faux ou NC = 0
+Nombre de réalisations;;;2;;;;;
+Acte compatible avec la semaine;;;1;;;;;1 si période d'effet de l'acte ne correspond pas au RHS , 2 sinon
+Délai depuis la date d'entrée du séjour;;;5;;;;;en nombre de jours (date de l'acte - date d'entrée du séjour), blanc si date non renseignée
+Extension documentaire;;;2;;;;;
+Acte CSAR n°nbCSAR — Code principal;;;5;;;;;
+Code modulateur de lieu;;;2;;;;;
+Code modulateur de temps;;;2;;;;;
+Code modulateur de technicité;;;2;;;;;
+Module/Niveau de technicité;;;1;;;;;Obligatoire si code modulateur de technicité appartient à la liste des "PTS avec plusieurs modules ou niveaux"
+Code intervenant;;;2;;;;;Code intervenant du professionnel ayant la responsabilité de la réalisation de l'acte
+
+================================================================================
+## LAMDA N-1 SHA
+  > Extension ".sha" | DGF / OQN
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS e-PMSI;1;9;9;;;;;
+Version du Format du SSRHA;10;12;3;;;;;M41
+Version de GENRHA;13;15;3;;;;;
+Numéro séquentiel du séjour;16;22;7;;;;;
+Type de suite;23;23;1;;;;;1 à 5
+Durée du séjour;24;27;4;;;;;Vide si date de sortie non fournie (séjours non clos) ou non comprise dans la période , sinon (date de sortie - date d'entrée + 1)
+Nombre des journées de présence du séjour;28;31;4;;;;;journées de présence des RHA transmis en années N pour HP, en anénes N et N-1 pour HC
+Mode d'entrée du séjour;32;32;1;;;;;
+Provenance;33;33;1;;;;;
+Mode de sortie du séjour;34;34;1;;;;;
+Destination;35;35;1;;;;;
+Type d'hospitalisation;36;36;1;;;;;1 à 4
+Nombre de mutations;37;39;3;;;;;
+Filler;40;40;1;;;;;
+Nombre de RHA;41;43;3;;;;;
+Nombre de zones de groupage (nbZG);44;46;3;;;;;si HTP : nb de RHA
+[Sans libellé — champ] si HC : 1;;;;;;;;si HC : 1
+Zone de groupage n°1 — GME;47;53;7;;;;;
+GMT;54;57;4;;;;;
+Nombre de jours de présence valorisables;58;60;3;;;;;
+.. — …;..;..;..;;;;;..
+Zone de groupage n°nbZG — GME;47 + 14*nbZG;;7;;;;;
+GMT;;;4;;;;;
+
+================================================================================
+## LAMDA N-1 ANO
+  > Extension ".ano" | DGF / OQN
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS e-PMSI;1;9;9;;;;;
+Numéro de format;10;12;3;;;;;
+Numéro de format VID-HOSP;13;15;3;;;;;014 ou 015
+Filler;16;21;6;;;;;
+Code retour contrôle « n° immatriculation assuré »;22;22;1;;;;;
+Code retour contrôle « date de naissance »;23;23;1;;;;;
+Code retour contrôle « sexe »;24;24;1;;;;;
+Code retour contrôle « n° d'identification administratif de séjour »;25;25;1;;;;;
+Code retour « fusion ANO-HOSP et HOSP-PMSI »;26;26;1;;;;;
+Code retour « fusion ANO-PMSI et fichier PMSI »;27;27;1;;;;;
+Code retour contrôle « date de référence» (date d'entrée du séjour);28;28;1;;;;;
+Code retour contrôle « Cohérence date naissance »;29;29;1;;;;;Cohérence entre les dates de naissance renseignées dans le RHS et VID-HOSP/RSF-A
+Code retour contrôle « Cohérence sexe »;30;30;1;;;;;Cohérence entre le sexe renseigné dans le RHS et VID-HOSP/RSF-A
+Pseudonyme;31;47;17;;;;;
+Filler;48;107;60;;;;;
+Date de naissance;108;115;8;;;;;
+Filler;116;124;9;;;;;
+Délai à la date d'entrée;125;129;5;;;;;délai entre la date d'entrée du séjour et une date fictive (différente pour chaque patient)
+Numéro séquentiel du séjour;130;136;7;;;;;
+Filler;137;139;3;;;;;
+Date d'entrée du séjour;140;147;8;;;;;JJMMAAAA
+Date de sortie du séjour;148;155;8;;;;;JJMMAAAA
+Code retour contrôle « code grand régime »;156;156;1;;;;;
+Code retour contrôle « code gestion »;157;157;1;;;;;
+Code retour contrôle « code justification d'exonération du ticket modérateur »;158;158;1;;;;;
+Code retour contrôle « code de prise en charge du forfait journalier »;159;159;1;;;;;
+Code retour contrôle « nature d'assurance »;160;160;1;;;;;
+Code retour contrôle « type de contrat souscrit auprès d'un organisme complémentaire »;161;161;1;;;;;
+Code retour contrôle « séjour facturable à l'assurance maladie »;162;162;1;;;;;
+Code retour contrôle « motif de la non facturation à l'assurance maladie »;163;163;1;;;;;
+Code retour contrôle "facturation du ticket modérateur forfaitaire";164;164;1;;;;;
+Code retour contrôle « nombre de venues de la facture »;165;165;1;;;;;
+Code retour contrôle « montant à facturer au titre du ticket modérateur»;166;166;1;;;;;
+Code retour contrôle « montant à facturer au titre du forfait journalier »;167;167;1;;;;;
+Code retour contrôle « montant total du séjour remboursé par l'assurance maladie (i.e. hors prestations annexes »);168;168;1;;;;;
+Code retour contrôle « montant lié à la majoration au parcours de soin »;169;169;1;;;;;
+Code retour contrôle « montant base remboursement »;170;170;1;;;;;
+Code retour contrôle « taux de remboursement »;171;171;1;;;;;
+Code retour contrôle « Patient bénéficiaire de la CMU »;172;172;1;;;;;
+Filler;173;175;3;;;;;Mis en place au M10 2024 : 1 - séjour sans facture et sans vidchainage 2 - séjour sans facture et avec vidchainage 3 - facture sans séjour ou séjour avec fature et sans vidcahnaige
+Code retour contrôle "date de l'hospitalisation";176;176;1;;;;;
+Code retour contrôle « Montant total du séjour remboursable pour l'AMC »;177;177;1;;;;;
+Code retour contrôle « Code participation assuré »;178;178;1;;;;;
+Code retour contrôle « N° d'entrée »;179;179;1;;;;;
+Code retour contrôle « Rang de naissance »;180;180;1;;;;;
+Code retour contrôle « Rang du bénéficiaire »;181;181;1;;;;;
+Code retour contrôle « N° caisse gestionnaire »;182;182;1;;;;;
+Code retour contrôle « N° centre gestionnaire »;183;183;1;;;;;
+Code retour contrôle "Confirmation de la prise en charge dans le cadre du dispositif des soins urgents";184;184;1;;;;;
+Code retour contrôle "Numéro accident du travail ou date d'accident de droit commun";185;185;1;;;;;
+Code retour contrôle "N° d'organisme complémentaire";186;186;1;;;;;
+Code retour contrôle "N° FINESS d'inscription e-PMSI";187;187;1;;;;;
+Filler;188;188;1;;;;;
+Code retour contrôle "Nature de la pièce justificative des droits";189;189;1;;;;;
+Code retour contrôle "Prise en charge établie le";190;190;1;;;;;
+Code retour contrôle "Attestation de droits, carte Vitale ou prise en charge valable à compter du.";191;191;1;;;;;
+Code retour contrôle "Délivrée par";192;192;1;;;;;
+Code retour contrôle "Régime de prestation de l'assuré";193;193;1;;;;;
+Code retour contrôle "Top éclatement des flux par l'établissement";194;194;1;;;;;
+Code retour contrôle "Date d'entrée";195;195;1;;;;;
+Code retour contrôle "Date de sortie";196;196;1;;;;;
+Code retour contrôle " Montant total du séjour facturé au patient ";197;197;1;;;;;
+Code retour contrôle " Rejet AMO ";198;198;1;;;;;
+Code retour contrôle " Date de facturation AMO ";199;199;1;;;;;
+Code retour contrôle " Date de facturation AMC ";200;200;1;;;;;
+Code retour contrôle " Date de facturation patient ";201;201;1;;;;;
+Code retour contrôle " Date de paiement AMO ";202;202;1;;;;;
+Code retour contrôle " Date de paiement AMC ";203;203;1;;;;;
+Code retour contrôle " Date de paiement patient ";204;204;1;;;;;
+Code retour contrôle " Statut FT AMO ";205;205;1;;;;;
+Code retour contrôle " Statut FT AMC ";206;206;1;;;;;
+Code retour contrôle " Statut FT patient ";207;207;1;;;;;
+Code retour contrôle " Pays d'assurance social ";208;208;1;;;;;
+Code retour contrôle " N° d'identification permanent du patient";209;209;1;;;;;
+Code retour contrôle "Identifant nationale de santé";210;210;1;;;;;
+Code retour contrôle "Article 51";211;211;1;;;;;
+Filler;212;241;30;;;;;
+Code grand régime;242;243;2;;;;;Type 2 CP positions 49-50
+Code gestion;244;245;2;;;;;
+Code justification d'exonération du ticket modérateur;246;246;1;;;;;cf. annexe 9 du cahier des charges normes B2 {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, C, X}
+Code de prise en charge du forfait journalier;247;247;1;;;;;cf. annexe 16 du cahier des charges normes B2
+Nature d'assurance;248;249;2;;;;;{10, 13, 30, 41, 90, XX} cf. normes B2
+Type de contrat souscrit auprès d'un organisme complémentaire;250;251;2;;;;;
+Séjour facturable à l'assurance maladie;252;252;1;;;;;
+Motif de non facturation à l'Assurance Maladie;253;253;1;;;;;
+Facturation du ticket modérateur forfaitaire;254;254;1;;;;;0 : non / 1 : oui
+Nombre de venues de la facture;255;258;4;;;;;
+Montant à facturer au titre du ticket modérateur;259;268;10;;;;;8+2 : montant en centimes d'euro
+Montant à facturer au titre du forfait journalier;269;278;10;;;;;8+2 : montant en centimes d'euro
+Montant total du séjour remboursé par l'assurance maladie (i.e. hors prestations annexes);279;288;10;;;;;8+2 : montant en centimes d'euro
+Montant lié à la majoration au parcours de soins;289;292;4;;;;;2+2 : montant en centimes d'euro
+Montant base remboursement;293;302;10;;;;;8+2 : montant en centimes d'euro
+Taux de remboursement;303;307;5;;;;;3+2
+Patient bénéficiaire de la CMU;308;308;1;;;;;
+Filler;309;374;66;;;;;
+Identifiant anonyme d'hospitalisation;375;382;8;;;;;identifiant permettant de vérifier si la date d'entrée du séjour dans le RHS est antérieure ou pas à la date d'hospitalisation indiquée dans le ANO-HOSP, prend la valeur DEPHDEPH si dateent< datehosp, PERRPERR si dateent erronée ou si souci quelconque dans calcul, vide si datehosp vide, sinon délai de la datehosp sur 8 caractères
+Montant total du séjour remboursable pour l'AMC;383;392;10;;;;;8+2 : montant en centimes d'euro
+Code participation assuré;393;393;1;;;;;
+Délai à la date de la première hospitalisation;394;398;5;;;;;délai entre la date de première hospitalisation et une date fictive (différente pour chaque patient)
+Code retour "Délai à la date de la première hospitalisation";399;399;1;;;;;
+Filler;400;402;3;;;;;
+Rang de naissance;403;403;1;;;;;
+Rang du bénéficiaire;404;406;3;;;;;
+N° caisse gestionnaire;407;409;3;;;;;
+N° centre gestionnaire;410;413;4;;;;;
+Confirmation de la prise en charge dans le cadre du dispositif des soins urgents;414;414;1;;;;;
+Numéro d'accident du travail ou date d'accident de droit commun;415;423;9;;;;;Type 2 CP positions 86-94
+N° d'organisme complémentaire;424;433;10;;;;;Type 2 CP positions 119-128
+Nature de la pièce justificative des droits;434;434;1;;;;;
+Prise en charge établie le;435;442;8;;;;;
+Attestation de droits, carte Vitale ou prise en charge valable à compter du.;443;450;8;;;;;
+Délivrée par;451;453;3;;;;;
+Régime de prestation de l'assuré;454;456;3;;;;;
+Top éclatement des flux par l'établissement;457;457;1;;;;;
+Date de début de la période de facturation;458;465;8;;;;;
+Date de fin de la période de facturation;466;473;8;;;;;
+Montant total du séjour facturé au patient;474;481;8;;;;;Indicateur Simphonie Montant facturé au titre de la part patient
+Rejet AMO;482;482;1;;;;;Indicateur Simphonie Nombre de fois où FT AMO a été rejetée (0 à 9)
+Date de facturation AMO;483;490;8;;;;;Indicateur Simphonie Date de l'envoi de la FT AMO
+Date de facturation AMC;491;498;8;;;;;Indicateur Simphonie Date de l'envoi de la FT AMC
+Date de facturation patient;499;506;8;;;;;Indicateur Simphonie Date de l'envoi de la FT patient
+Date de paiement AMO;507;514;8;;;;;Indicateur Simphonie Date à laquelle la FT AMO est payée en totalité (statut S16)
+Date de paiement AMC;515;522;8;;;;;Indicateur Simphonie Date à laquelle la FT AMC est payée en totalité (statut S16)
+Date de paiement patient;523;530;8;;;;;Indicateur Simphonie Date à laquelle la FT patient est payée en totalité (statut S16)
+Statut FT AMO;531;531;1;;;;;0 : avant FT validée (statut S2 à S5) 1 : FT validée (statut S6 à S12, S14, S19, et S20) 2 : FT en NiNi (statut S13) 3 : FT payée (S15+S16+S17+S18) 9 : sans objet
+Statut FT AMC;532;532;1;;;;;0 : avant FT validée (statut S2 à S5) 1 : FT validée (statut S6 à S12, S14, S19, et S20) 2 : FT en NiNi (statut S13) 3 : FT payée (S15+S16+S17+S18) 9 : sans objet
+Statut FT patient;533;533;1;;;;;0 : avant FT validée (statut S2 à S5) 1 : FT validée (statut S6 à S12, S14, S19, et S20) 2 : FT en NiNi (statut S13) 3 : FT payée (S15+S16+S17+S18) 9 : sans objet
+Pays d'assurance social;534;536;3;;;;;Code INSEE à 5 chiffres, sans les deux premiers chiffres 99. Ou bien code ISO ISO 3166-1 Alpha-3. Pour renseigner cette donnée, il est important de prendre en compte le contexte assurantiel du patient (et non son pays d'origine).Par exemple, un patient français peut avoir une assurance étrangère (anglaise, américaine ou autre…). De même, un patient américain peut avoir une assurance anglaise ou autre. Le code pays à renseigner est bien le code pays de l'assurance du patient. » Mettre 000 ou laisser à blanc quand l'information n'est pas disponible.
+N° d'identification permanent du patient anonymisé;537;580;44;;;;;valable pour un Finess PMSI, dans tous les champs d'hospitalisation, vide si IPP non renseigné , XXXX... si IPP égal à XXXX..
+Identifiant national de santé anonymisé;581;644;64;;;;;valable pour un Finess PMSI, dans tous les champs d'hospitalisation, vide si INS non renseigné , XXXX... si INS égal à XXXX..
+Article 51;645;645;1;;;;;
+Filler;646;650;5;;;;;
+Filler;651;682;32;;;;;
+Empreinte numérique;683;714;32;;;;;prévue pour Lamda
+Zone chiffrée;715;1058;344;;;;;
+Nombre de disciplines de prestations (NbDMT);1059;1060;2;;;;;
+Code retour contrôle "Nombre de disciplines de pretastions (NbDMT)";1061;1061;1;;;;;
+Code retour contrôle associé à la DMT n°1 — Code retour contrôle "DMT";1062;1062;1;;;;;
+Code retour contrôle "DMT Mode traitement";1063;1063;1;;;;;
+Code retour contrôle "DMT Date début séjour";1064;1064;1;;;;;
+Code retour contrôle "DMT Date de fin de séjour";1065;1065;1;;;;;
+Code retour contrôle "DMT Quantite";1066;1066;1;;;;;
+Code retour contrôle "DMT Prix unitaire";1067;1067;1;;;;;
+Code retour contrôle "DMT Base remboursement";1068;1068;1;;;;;
+Code retour contrôle "DMT Taux applicable à la prestation";1069;1069;1;;;;;
+Code retour contrôle "DMT Montant remboursable par la caisse";1070;1070;1;;;;;
+Code retour contrôle associé à la DMT n° NbDMT — Code retour contrôle "DMT";;;1;;;;;
+Code retour contrôle "DMT Mode traitement";;;1;;;;;
+Code retour contrôle "DMT Date début séjour";;;1;;;;;
+Code retour contrôle "DMT Date de fin de séjour";;;1;;;;;
+Code retour contrôle "DMT Quantite";;;1;;;;;
+Code retour contrôle "DMT Prix unitaire";;;1;;;;;
+Code retour contrôle "DMT Base remboursement";;;1;;;;;
+Code retour contrôle "DMT Taux applicable à la prestation";;;1;;;;;
+Code retour contrôle "DMT Montant remboursable par la caisse";;;1;;;;;
+DMT n°1 : Discipline de prestations (ex DMT) — DMT : Discipline de prestations (ex DMT);;;3;;;;;
+Mode de traitement;;;2;;;;;
+Date de début de séjour;;;8;;;;;
+Date de fin de séjour;;;8;;;;;
+Quantite;;;3;;;;;
+Prix unitaire;;;7;;;;;
+Base de remboursement;;;8;;;;;
+Taux applicable à la prestation;;;3;;;;;
+Montant remboursable par la caisse;;;8;;;;;
+DMT n°NbDMT : Discipline de prestations (ex DMT) — DMT : Discipline de prestations (ex DMT);;;3;;;;;
+Mode de traitement;;;2;;;;;
+Date de début de séjour;;;8;;;;;
+Date de fin de séjour;;;8;;;;;
+Quantite;;;3;;;;;
+Prix unitaire;;;7;;;;;
+Base de remboursement;;;8;;;;;
+Taux applicable à la prestation;;;3;;;;;
+Montant remboursable par la caisse;;;8;;;;;
+Code retour contrôle "DMT n°1 cohérence DMT/MT";;;1;;;;;Contrôle fait dans DRUIDES, vérification de l'existence de la combinaison code DMT + Mode traitement par champ selon le référentiel. 0 : Ok, combinaison autorisée 1 : combinaison non autorisée pour ce champ
+Code retour contrôle "DMT n°NbDNT cohérence DMT/MT";;;1;;;;;
+
+================================================================================
+## LAMDA N-1 FICHCOMP
+  > Extension ".med" liste en sus (LES) | ex-DAF
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS e-PMSI;1;9;9;;;;;
+Filler;10;18;9;;;;;Finess d'entrée en MCO
+Type de prestation;19;20;2;;;;;17
+Année période de transmission;21;24;4;;;;;
+Mois période de transmission;25;26;2;;;;;
+Numéro séquentiel de séjour;27;33;7;;;;;
+Numéro séquentiel du RHS;34;36;3;;;;;
+Filler;37;50;14;;;;;Nb séjours impliqués en MCO
+Code UCD;51;63;13;;;;;
+Nombre administré (éventuellement fractionnaire);64;73;10;;;;;7+3
+Prix d'achat multiplié par le nombre administré;74;83;10;;;;;7+3
+Mois de la date d'administration;84;85;2;;;;;MM
+Année de la date d'administration;86;89;4;;;;;AAAA
+Délai à la date d'entrée du séjour;90;93;4;;;;;date d'administration - date d'entrée du séjour
+Filler;94;94;1;;;;;Validation prescription en MCO
+Top transcodage UCD13 auto;95;95;1;;;;;1 : oui (si ES a renseigné code UCD 7 caractères)
+[Sans libellé — champ] 2 : non;;;;;;;;2 : non
+Indication;96;102;7;;;;;Code indication issu de la liste en sus
+Filler;103;120;18;;;;;Code indication en MCO
+Extension ".medatu" liste AP-AC;;;;;;;;ex-DAF
+Libellé des variables;Début;Fin;Taille;;;;;Commentaire
+Numéro FINESS e-PMSI;1;9;9;;;;;
+Filler;10;18;9;;;;;Finess d'entrée en MCO
+Type de prestation;19;20;2;;;;;18
+Année période de transmission;21;24;4;;;;;AAAA
+Mois période de transmission;25;26;2;;;;;MM
+Numéro séquentiel de séjour;27;33;7;;;;;
+Numéro séquentiel du RHS;34;36;3;;;;;
+Filler;37;50;14;;;;;Nb séjours impliqués en MCO
+Code UCD;51;63;13;;;;;
+Nombre administré éventuellement fractionnaire;64;73;10;;;;;7+3
+Prix d'achat multiplié par le nombre administré;74;83;10;;;;;7+3
+Mois de la date d'administration;84;85;2;;;;;
+Année de la date d'administration;86;89;4;;;;;
+Délai à la date d'entrée du séjour;90;93;4;;;;;date d'administration - date d'entrée du séjour
+Filler;94;94;1;;;;;Validation prescription en MCO
+Top transcodage UCD13 auto;95;95;1;;;;;1 : oui (si ES a renseigné code UCD 7 caractères)
+[Sans libellé — champ] 2 : non;;;;;;;;2 : non
+Indication;96;102;7;;;;;Code indication issu de la liste en sus
+Filler;103;120;18;;;;;
+Extension ".medsmr" liste des méd spécifiques (LES SMR);;;;;;;;ex-DAF
+Libellé des variables;Début;Fin;Taille;;;;;Commentaire
+Numéro FINESS e-PMSI;1;9;9;;;;;
+Filler;10;18;9;;;;;Finess d'entrée en MCO
+Type de prestation;19;20;2;;;;;19
+Année période de transmission;21;24;4;;;;;AAAA
+Mois période de transmission;25;26;2;;;;;MM
+Numéro séquentiel de séjour;27;33;7;;;;;
+Numéro séquentiel du RHS;34;36;3;;;;;
+Filler;37;50;14;;;;;Nb séjours impliqués en MCO
+Code UCD;51;63;13;;;;;
+Nombre administré éventuellement fractionnaire;64;73;10;;;;;7+3
+Prix d'achat multiplié par le nombre administré;74;83;10;;;;;7+3
+Mois de la date d'administration;84;85;2;;;;;
+Année de la date d'administration;86;89;4;;;;;
+Délai à la date d'entrée du séjour;90;93;4;;;;;date d'administration - date d'entrée du séjour
+Filler;94;94;1;;;;;Validation prescription en MCO
+Top transcodage UCD13 auto;95;95;1;;;;;1 : oui (si ES a renseigné code UCD 7 caractères)
+[Sans libellé — champ] 2 : non;;;;;;;;2 : non
+Indication;96;102;7;;;;;Code indication issu de la liste en sus
+Filler;103;120;18;;;;;
+Extension ".transport";;;;;;;;DGF
+Libellé des variables;Début;Fin;Taille;;;;;Commentaire
+Numéro FINESS e-PMSI;1;9;9;;;;;oui
+Filler;10;18;9;;;;;
+Type de prestation;19;20;2;;;;;16
+Année période de transmission;21;24;4;;;;;oui
+Mois période de transmission;25;26;2;;;;;oui
+Numéro séquentiel de séjour;27;33;7;;;;;lié au RHA via le n° séquentiel de séjour
+Numéro séquentiel du RHS;34;36;3;;;;;Correspond au RHS incluant la date d'aller , vide si pas de date ou date incorrecte
+Date d'aller;37;44;8;;;;;Date du transport aller au format JJMMAAAA
+Code;45;47;3;;;;;ST4 ST5 ST6
+Classe de distance;48;49;2;;;;;Pour ST4 valeur égale à :
+[Sans libellé — champ] 01 : [0-25 km[;;;;;;;;01 : [0-25 km[
+[Sans libellé — champ] 02 : [25-75 km[;;;;;;;;02 : [25-75 km[
+[Sans libellé — champ] 03 : [75-150 km[;;;;;;;;03 : [75-150 km[
+[Sans libellé — champ] 04 : [150-300 km];;;;;;;;04 : [150-300 km]
+[Sans libellé — champ] 05 : ]300-∞ km[;;;;;;;;05 : ]300-∞ km[
+[Sans libellé — champ] Pour ST5 et ST6 valeur égale à :;;;;;;;;Pour ST5 et ST6 valeur égale à :
+[Sans libellé — champ] 06 : [0-20 km[;;;;;;;;06 : [0-20 km[
+[Sans libellé — champ] 07 : [20-50 km[;;;;;;;;07 : [20-50 km[
+[Sans libellé — champ] 08 : [50-120 km];;;;;;;;08 : [50-120 km]
+[Sans libellé — champ] 09 : ]120-∞ km[;;;;;;;;09 : ]120-∞ km[
+
+================================================================================
+## LAMDA N-1 LEG
+  > Extension ".leg" | DGF / OQN
+  > Liste d'erreurs de génération | Commentaire
+  > Numéro FINESS e-PMSI
+Extension ".leg" | DGF / OQN
+Liste d'erreurs de génération | Commentaire
+Numéro FINESS e-PMSI
+Mois période de transmission
+Année période de transmission
+Numéro séquentiel de séjour
+Numéro séquentiel du RHS
+Nombre d'erreurs (nbERR)
+Code erreur n°1 | Comprend erreurs de groupage, erreurs de séquencement et erreurs de cohérence des données
+…
+Code erreur n° nbERR
+
+================================================================================
+## LAMDA N-1 STA
+  > Extension ".sta" | DGF / OQN
+  > Format du sta dans DRUIDES
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS e-PMSI;1;9;9;;;;;
+Mois de la période de transmission;10;11;2;;;;;
+Année de la période de transmission;12;15;4;;;;;
+Numéro séquentiel du séjour;16;22;7;;;;;
+Numéro séquentiel du RHS;23;25;3;;;;;
+Séparateur;26;26;1;;;;;pipe
+Signature STA;27;58;32;;;;;
+Empreinte numérique;59;90;32;;;;;
+
+================================================================================
+## LAMDA N-1 ANO-ACE
+  > Extension ".ano-ace" | DGF
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro FINESS e-PMSI;1;9;9;;;;;
+Code retour contrôle « n° sécurité sociale »;10;10;1;;;;;
+Code retour contrôle « date de naissance »;11;11;1;;;;;
+Code retour contrôle « sexe »;12;12;1;;;;;
+Code retour contrôle « n° d'identification administratif de séjour;13;13;1;;;;;
+Code retour contrôle « date de référence» (date de début de facturation);14;14;1;;;;;
+Pseudonyme;15;31;17;;;;;auparavant appelé "N° anonyme"
+[Sans libellé — champ] pour la CNAM : FOIN 2 , dernier caractère = 'D';;;;;;;;pour la CNAM : FOIN 2 , dernier caractère = 'D'
+[Sans libellé — champ] pour ATIH : FOIN 3, dernier caractère = 'E' (tvi_hnir);;;;;;;;pour ATIH : FOIN 3, dernier caractère = 'E' (tvi_hnir)
+Filler;32;91;60;;;;;lié à la nouvelle pseudonimysation ATIH à venir
+Date de naissance;92;99;8;;;;;
+Filler;100;108;9;;;;;
+Délai à la date de début de la période de facturation;109;113;5;;;;;permet d'ordonner chronologiquement les factures
+N° séquentiel de facture;114;121;8;;;;;
+Date de début de la période de facturation;122;129;8;;;;;JJMMAAAA
+Date de fin de la période de facturation;130;137;8;;;;;JJMMAAAA
+Rang de bénéficiaire;138;140;3;;;;;
+Rang de naissance;141;141;1;;;;;
+Empreinte numérique;142;173;32;;;;;correspond à l'ancienne vairbale empreinte numérique (tvi_emplamda), calculé à partir du n° d'entrée+date entrée+date sortie+finess transmission+finessgéo+nature opération
+Filler;174;182;9;;;;;pour caler avec le MCO (Finess de fusion en MCO)
+Code retour contrôle " Montant total du séjour facturé au patient ";183;183;1;;;;;
+Code retour contrôle " Rejet AMO ";184;184;1;;;;;
+Code retour contrôle " Date de facturation AMO ";185;185;1;;;;;
+Code retour contrôle " Date de facturation AMC ";186;186;1;;;;;
+Code retour contrôle " Date de facturation patient ";187;187;1;;;;;
+Code retour contrôle " Date de paiement AMO ";188;188;1;;;;;
+Code retour contrôle " Date de paiement AMC ";189;189;1;;;;;
+Code retour contrôle " Date de paiement patient ";190;190;1;;;;;
+Code retour contrôle " Statut FT AMO ";191;191;1;;;;;
+Code retour contrôle " Statut FT AMC ";192;192;1;;;;;
+Code retour contrôle " Statut FT patient ";193;193;1;;;;;
+Code retour contrôle " Pays d'assurance social ";194;194;1;;;;;
+Code retour contrôle " N° d'identification permanent du patient";195;195;1;;;;;
+Code retour contrôle "Identifant nationale de santé";196;196;1;;;;;
+Code retour contrôle "Article 51";197;197;1;;;;;
+Filler;198;227;30;;;;;
+Montant total du séjour facturé au patient;228;235;8;;;;;Indicateur Simphonie
+[Sans libellé — champ] Montant facturé au titre de la part patient;;;;;;;;Montant facturé au titre de la part patient
+Rejet AMO;236;236;1;;;;;Indicateur Simphonie
+[Sans libellé — champ] Nombre de fois où FT AMO a été rejetée (0 à 9);;;;;;;;Nombre de fois où FT AMO a été rejetée (0 à 9)
+Date de facturation AMO;237;244;8;;;;;Indicateur Simphonie
+[Sans libellé — champ] Date de l'envoi de la FT AMO;;;;;;;;Date de l'envoi de la FT AMO
+Date de facturation AMC;245;252;8;;;;;Indicateur Simphonie
+[Sans libellé — champ] Date de l'envoi de la FT AMC;;;;;;;;Date de l'envoi de la FT AMC
+Date de facturation patient;253;260;8;;;;;Indicateur Simphonie
+[Sans libellé — champ] Date de l'envoi de la FT patient;;;;;;;;Date de l'envoi de la FT patient
+Date de paiement AMO;261;268;8;;;;;Indicateur Simphonie
+[Sans libellé — champ] Date à laquelle la FT AMO est payée en totalité (statut S16);;;;;;;;Date à laquelle la FT AMO est payée en totalité (statut S16)
+Date de paiement AMC;269;276;8;;;;;Indicateur Simphonie
+[Sans libellé — champ] Date à laquelle la FT AMC est payée en totalité (statut S16);;;;;;;;Date à laquelle la FT AMC est payée en totalité (statut S16)
+
+================================================================================
+## LAMDA N-1 RSFASTC
+  > Extension ".rsfa" | DGF
+  > RSFASTC-A : Début de facture
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+Numéro séquentiel de facture;1;8;8;;;;;
+Type d'enregistrement;9;9;1;;;;;A
+Filler;10;15;6;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Numéro FINESS géographique;25;33;9;;;;;
+Date de début de la période de facturation;34;41;8;;;;;JJMMAAAA
+Date de fin de la période de facturation;42;49;8;;;;;JJMMAAAA
+Age en années;50;52;3;;;;;en nombre d'années révolues : date d'entrée du séjour - date de naissance
+Age en jours;53;55;3;;;;;en nombre de jours (date de début de la période de facturation - date de naissance) , pour les moins d'1 an
+Sexe;56;56;1;;;;;1 : homme , 2 : femme, 3 : intéderminé
+Code géographique de résidence;57;61;5;;;;;
+Code postal;62;66;5;;;;;
+Code civilité;67;67;1;;;;;Recodage : M=1/MME=2:MLE=2/SAN=3
+Rang du bénéficiaire;68;70;3;;;;;
+Indicateur du parcours de soins;71;71;1;;;;;Valeurs acceptées {' ', A, B, D, H, J, M, N, O, R, S, T, U}
+Nature opération;72;72;1;;;;;
+Nature assurance;73;74;2;;;;;Valeurs acceptées {10, 13, 30, 41, 90}
+Type de contrat souscris auprès d'un organisme complémentaire;75;76;2;;;;;
+Justification d'exonération du TM;77;77;1;;;;;
+Séjour facturable à l'assurance maladie;78;78;1;;;;;Valeurs acceptées {0, 1, 2, 3}
+Filler;79;79;1;;;;;
+Motif de la non facturation à l'assurance maladie;80;80;1;;;;;si Séjour facturable à l'AM = 0, valeurs acceptées {' ', 1, 2, 3, 4, 5, 6, 7, 9, E}
+Code Gd régime;81;82;2;;;;;Valeurs acceptées {' ', 10, 02, 03, 04, 05, 06, 07, 08, 09, 10, 12, 14, 15, 16, 17, 80 ,90 ,91, 92, 93, 94, 95, 96, 99}
+Rang de naissance;83;83;1;;;;;
+Total Base Remboursement Prestation hospitalière;84;91;8;;;;;Total des lignes de type 3 (RSF B et P) : 6+2
+Total remboursable AMO Prestation hospitalières;92;99;8;;;;;6+2
+Total honoraire Facturé;100;107;8;;;;;Total des lignes de type 4 (RSF C et M) 6+2
+Total honoraire remboursable AM;108;115;8;;;;;6+2
+Total participation assuré avant OC;116;123;8;;;;;Total des lignes de type 3 (RSF B et P) : 6+2
+Total remboursable OC pour les PH;124;131;8;;;;;6+2
+Total remboursable OC pour les honoraires;132;139;8;;;;;6+2
+Montant total facturé pour PH;140;147;8;;;;;6+2
+Filler;148;148;1;;;;;
+Patient bénéficiaire de la CMU;149;149;1;;;;;0 : Non | 1 : Oui, laisser à vide si pas d'information
+Filler;150;150;1;;;;;
+Code gestion;151;152;2;;;;;Reporter l'information figurant dans la zone « régime obligatoire » de la carte vitale
+Filler;153;161;9;;;;;
+N° organisme complémentaire;162;171;10;;;;;L'organisme obligatoire peut selon conventions régler directement la part de l'organisme complémentaire à l'établissement ou à l'assuré ou transmettre l'image de son décompte à l'organisme complémentaire. Lorsque l'établissement pratique un tiers payant sur la part complémentaire, il doit obligatoirement positionner le n° de l'organisme complémentaire, cadré à droite, et complété par des zéros à gauche, ou le top mutualiste «M » en position 128, la zone étant complétée par des blancs.
+Numéro d'accident de travail ou date d'accident de droit commun;172;180;9;;;;;Obligatoire en cas d'accident. Lorsque la Nature d'Assurance est AT (41) : indiquer le numéro de l'AT (pour le RG, AAMMJJ + code CRAM + clé à contrôler, voir annexe 5) ou la date de l'AT (AAMMJJ, cadrée à droite et complétée par 3 zéros). Lorsque la Nature d'Assurance est AS (10 ou 13): indiquer la date d'accident de droit commun (AAMMJJ, cadrée à droite et complétée par 3 zéros)
+Numéro séquentiel de facture;1;8;8;;;;;
+Type d'enregistrement;9;9;1;;;;;B
+Filler;10;15;6;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Numéro FINESS géographique;25;33;9;;;;;
+Date des soins;34;41;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;42;46;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Mode de traitement;47;48;2;;;;;
+Discipline de prestation (ex DMT);49;51;3;;;;;
+Justification exo TM;52;52;1;;;;;
+Spécialité exécutant;53;54;2;;;;;
+Code acte;55;59;5;;;;;
+Quantité;60;62;3;;;;;
+Coefficient;63;68;6;;;;;
+Code de prise en charge FJ;69;69;1;;;;;s'appelle type de prestation intermédiaire en MCO ???
+Coefficient MCO;70;74;5;;;;;1+4
+Dénombrement;75;76;2;;;;;
+Prix Unitaire;77;83;7;;;;;5+2
+Montant Base remboursement;84;91;8;;;;;6+2
+Taux applicable à la prestation;92;94;3;;;;;
+Montant Remboursable par la caisse (AMO);95;102;8;;;;;6+2
+Montant des honoraire (dépassement compris) ou Montant total de la dépense pour PH;103;110;8;;;;;6+2
+Montant remboursable par l'organisme complémentaire (AMC);111;117;7;;;;;5+2
+Numéro séquentiel de facture;1;8;8;;;;;
+Type d'enregistrement;9;9;1;;;;;C
+Filler;10;15;6;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Numéro FINESS géographique;25;33;9;;;;;
+Date de l'acte;34;41;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;42;46;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Mode de traitement;47;48;2;;;;;
+Discipline de prestation (ex DMT);49;51;3;;;;;
+Justification exo TM;52;52;1;;;;;
+Spécialité exécutant;53;54;2;;;;;
+Code acte;55;59;5;;;;;
+Quantité;60;62;3;;;;;
+Coefficient;63;68;6;;;;;4+2
+Dénombrement;69;70;2;;;;;
+Prix Unitaire;71;77;7;;;;;5+2
+Montant Base remboursement;78;85;8;;;;;6+2
+Taux applicable à la prestation;86;88;3;;;;;
+Montant Remboursable par la caisse (AMO);89;96;8;;;;;6+2
+Montant des honoraire (dépassement compris) ou Montant total de la dépense pour PH;97;104;8;;;;;6+2
+Montant remboursable par l'organisme complémentaire (AMC);105;111;7;;;;;6+2
+Filler;112;122;11;;;;;
+Type d'unité fonctionnelle de consultations;123;124;2;;;;;(*)
+Coefficient SSR;125;129;5;;;;;1+4
+Numéro séquentiel de facture;1;8;8;;;;;
+Type d'enregistrement;9;9;1;;;;;H
+Filler;10;15;6;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Numéro FINESS géographique;25;33;9;;;;;
+Date de soins;34;41;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;42;46;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Code UCD;47;53;7;;;;;
+Filler;54;60;7;;;;;
+Coefficient de fractionnement;61;65;5;;;;;1+4
+Prix d'achat unitaire TTC;66;72;7;;;;;5+2
+Montant unitaire de l'écart indemnisable;73;79;7;;;;;5+2
+Montant total de l'écart indemnisable;80;86;7;;;;;5+2
+Quantité;87;89;3;;;;;
+Montant total facturé TTC;90;96;7;;;;;5+2
+Numéro séquentiel de facture;1;8;8;;;;;
+Type d'enregistrement;9;9;1;;;;;L
+Filler;10;15;6;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Numéro FINESS géographique;25;33;9;;;;;
+Rang de bénéficiaire;34;36;3;;;;;
+Mode de traitement;37;38;2;;;;;
+Discipline de prestation (ex DMT);39;41;3;;;;;
+Date de l'acte 1;42;49;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;50;54;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Quantité acte 1;55;56;2;;;;;
+Code acte 1;57;64;8;;;;;
+Date de l'acte 2;65;72;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;73;77;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Quantité acte 2;78;79;2;;;;;
+Code acte 2;80;87;8;;;;;
+Date de l'acte 3;88;95;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;96;100;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Quantité acte 3;101;102;2;;;;;
+Code acte 3;103;110;8;;;;;
+Date de l'acte 4;111;118;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;119;123;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Quantité acte 4;124;125;2;;;;;
+Code acte 4;126;133;8;;;;;
+Date de l'acte 5;134;141;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;142;146;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Quantité acte 5;147;148;2;;;;;
+Code acte 5;149;156;8;;;;;
+Numéro séquentiel de facture;1;8;8;;;;;
+Type d'enregistrement;9;9;1;;;;;M
+Filler;10;15;6;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Numéro FINESS géographique;25;33;9;;;;;
+Date de l'acte;34;41;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;42;46;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Mode de traitement;47;48;2;;;;;
+Discipline de prestation (ex DMT);49;51;3;;;;;
+Code CCAM;52;64;13;;;;;
+Extension documentaire;65;65;1;;;;;
+Activité;66;66;1;;;;;
+Phase;67;67;1;;;;;
+Modificateur 1;68;68;1;;;;;
+Modificateur 2;69;69;1;;;;;
+Modificateur 3;70;70;1;;;;;
+Modificateur 4;71;71;1;;;;;
+Code association d'actes non prévue;72;72;1;;;;;
+Code remboursement sous condition;73;73;1;;;;;
+N° dent 1;74;75;2;;;;;
+N° dent 2;76;77;2;;;;;
+N° dent 3;78;79;2;;;;;
+N° dent 4;80;81;2;;;;;
+N° dent 5;82;83;2;;;;;
+N° dent 6;84;85;2;;;;;
+N° dent 7;86;87;2;;;;;
+N° dent 8;88;89;2;;;;;
+N° dent 9;90;91;2;;;;;
+N° dent 10;92;93;2;;;;;
+N° dent 11;94;95;2;;;;;
+N° dent 12;96;97;2;;;;;
+N° dent 13;98;99;2;;;;;
+N° dent 14;100;101;2;;;;;
+N° dent 15;102;103;2;;;;;
+N° dent 16;104;105;2;;;;;
+Numéro séquentiel de facture;1;8;8;;;;;
+Type d'enregistrement;9;9;1;;;;;P
+Filler;10;15;6;;;;;
+Numéro FINESS e-PMSI;16;24;9;;;;;
+Numéro FINESS géographique;25;33;9;;;;;
+Date de soins;34;41;8;;;;;JJMMAAAA
+Délai par rapport à la date d'entrée;42;46;5;;;;;[sera supprimé en 2021] Délai par rapport à la date d'entrée indiquée dans la partie A du RSF
+Code référence LPP;47;59;13;;;;;
+Quantité;60;61;2;;;;;
+Tarif référence LPP ou Prix Unitaire sur devis;62;68;7;;;;;5+2
+Montant total facturé;69;75;7;;;;;5+2
+Prix d'achat unitaire;76;82;7;;;;;5+2
+Montant unitaire de l'écart indemnisable;83;89;7;;;;;5+2
+Montant total de l'écart indemnisable;90;96;7;;;;;5+2
