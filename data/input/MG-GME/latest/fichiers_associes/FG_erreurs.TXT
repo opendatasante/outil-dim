@@ -1,0 +1,234 @@
+04|Erreur m�moire|Bloquant
+05|Table endommag�e|Bloquant
+07|Table introuvable|Bloquant
+10|Num�ro FINESS : taille incorrecte ou pr�sence de caract�res non autoris�s|Bloquant
+11|Num�ro de s�jour SMR absent|Bloquant
+12|Num�ro de s�jour SMR non alphanum�rique|Bloquant
+13|Date de naissance absente|Bloquant
+14|Date de naissance : taille incorrecte ou non num�rique|Bloquant
+15|Date de naissance incoh�rente|Bloquant
+16|Date de naissance post�rieure � la semaine du RHS|Bloquant
+17|Date de naissance improbable par rapport � l'ann�e d'entr�e|Bloquant
+18|Code sexe : absent ou non num�rique|Bloquant
+19|Code sexe erron�|Bloquant
+20|Code postal absent|Non-bloquant
+21|Code postal non num�rique|Non-bloquant
+22|Type d'hospitalisation : absent ou non num�rique|Bloquant
+23|Type d'hospitalisation erron�|Bloquant
+24|Date d'entr�e dans l'unit� m�dicale: absente ou mauvais format|Bloquant
+25|Date d'entr�e dans l'unit� m�dicale incoh�rente|Bloquant
+26|Date d'entr�e dans l'unit� m�dicale post�rieure � la date syst�me|Non-bloquant
+28|Mode d'entr�e : absent ou non num�rique|Bloquant
+29|Mode d'entr�e erron�|Bloquant
+30|Provenance absente|Bloquant
+31|Provenance erron�e|Bloquant
+33|Date de sortie de l'unit� m�dicale : taille incorrecte|Bloquant
+34|Date de sortie de l'unit� m�dicale non num�rique|Bloquant
+35|Date de sortie de l'unit� m�dicale incoh�rente|Bloquant
+36|RHS avec incoh�rence entre date de sortie de l'unit� m�dicale et date d'entr�e dans l'unit� m�dicale|Bloquant
+37|Date de sortie de l'unit� m�dicale post�rieure � la date syst�me|Non-bloquant
+38|Mode de sortie absent|Bloquant
+39|Mode de sortie non num�rique|Bloquant
+40|Mode de sortie erron�|Bloquant
+41|Destination absente|Bloquant
+42|Destination erron�e|Bloquant
+43|Destination incoh�rente|Bloquant
+44|Num�ro de semaine : erreur sur N� semaine|Bloquant
+45|Num�ro de semaine : erreur sur ann�e|Bloquant
+46|Num�ro de semaine : ann�e < 1980|Non-bloquant
+47|Num�ro de semaine < num�ro de semaine de la date d'entr�e dans l'unit� m�dicale|Bloquant
+48|Num�ro de semaine > num�ro de semaine de la date de sortie de l'unit� m�dicale|Bloquant
+49|Indicateur de pr�sence erron�|Bloquant
+50|Num�ro unit� m�dicale absent|Bloquant
+51|Type d'autorisation d'unit� m�dicale non accept�|Bloquant
+52|Date de derni�re intervention chirurgicale incoh�rente|Bloquant
+53|Semaine de la date de derni�re intervention chirurgicale post�rieure � la semaine du RHS|Bloquant
+54|Finalit� principale de prise en charge : absente, de format incorrect ou introuvable|Bloquant
+57|Finalit� principale de prise en charge non accept�e|Bloquant
+58|Manifestation morbide principale : absente, de format incorrect ou introuvable|Bloquant
+59|Longueur ou format du RHS incorrect|Bloquant
+61|Manifestation morbide principale = Finalit� principale de prise en charge|Bloquant
+65|Manifestation morbide principale non accept�e|Bloquant
+67|Affection �tiologique : format incorrect ou introuvable|Bloquant
+69|Affection �tiologique = Finalit� principale de prise en charge ou manifestation morbide principale|Bloquant
+71|Affection �tiologique non accept�e|Bloquant
+72|D�pendance erron�e|Bloquant
+73|Nombre de diagnostics associ�s significatifs absent|Bloquant
+74|Nombre de diagnostics associ�s significatifs non num�rique|Bloquant
+75|Nombre d'actes CSARR absent|Bloquant
+76|Nombre d'actes CSARR non num�rique|Bloquant
+77|Nombre d'actes CCAM absent|Bloquant
+78|Nombre d'actes CCAM non num�rique|Bloquant
+79|Diagnostic associ� significatif : format incorrect ou introuvable|Bloquant
+80|Diagnostic associ� significatif non accept�|Bloquant
+82|Acte CSARR: n'existe pas dans le catalogue de r�f�rence|Bloquant
+83|Nombre de r�alisations de l'acte CSARR absent|Bloquant
+84|Nombre de r�alisations de l'acte CSARR non num�rique ou �gal � z�ro|Bloquant
+85|Acte CSARR : code intervenant non accept�|Bloquant
+86|Acte CSARR : code extension documentaire non accept�|Non-bloquant
+87|Code d'acte CCAM ne respectant pas le format de r�f�rence|Bloquant
+88|Acte CCAM: n'existe pas dans le catalogue de r�f�rence|Bloquant
+89|Nombre d�occurrence d'actes CCAM absent|Bloquant
+90|Nombre d�occurrence d'actes CCAM non num�rique ou �gal � z�ro|Bloquant
+91|Acte CSAR: n'existe pas dans le catalogue de r�f�rence|Bloquant
+92|Date de d�but de s�jour : absente ou mauvais format|Bloquant
+93|Date de d�but de s�jour incoh�rente|Bloquant
+94|Date de d�but de s�jour ant�rieure � 1980|Non-bloquant
+95|Date de fin de s�jour : mauvais format|Bloquant
+96|Date de fin de s�jour : incoh�rente|Bloquant
+97|Date de d�but de s�jour post�rieure � la date d'entr�e dans l'UM|Bloquant
+98|Date d'entr�e dans l'UM post�rieure � la date de fin du s�jour|Bloquant
+99|Date de fin du s�jour ant�rieure � la date de sortie de l'UM|Bloquant
+100|Date de fin du s�jour ant�rieure � la semaine du RHS|Bloquant
+101|Date de fin du s�jour post�rieure � la date syst�me|Non-bloquant
+102|Journ�e de pr�sence ant�rieure � la date de d�but du s�jour|Bloquant
+103|Journ�e de pr�sence post�rieure � la date de fin du s�jour|Bloquant
+104|Code modulateur de lieu non accept�|Non-bloquant
+105|Code modulateur patient non accept�|Non-bloquant
+106|Code modulateur de technicit� non accept�|Non-bloquant
+107|Acte CSARR : code extension documentaire non accept�|Bloquant
+108|Acte CSAR : code extension documentaire non accept�|Bloquant
+109|Date de r�alisation de l�acte CCAM non renseign�e|Non-bloquant
+110|Num�ro de semaine incompatible avec l'utilisation d'un acte CCAM|Bloquant
+111|Date de r�alisation de l'acte CCAM incompatible avec le num�ro de semaine|Bloquant
+112|Num�ro de semaine incompatible avec l'utilisation d'un acte CSARR|Bloquant
+113|Date de r�alisation de l'acte CSARR incompatible avec le num�ro de semaine|Bloquant
+114|Code suppl�mentaire appareillage de l'acte CSARR non accept�|Bloquant
+115|Code modulateur de lieu non accept� pour un acte CSAR|Non-bloquant
+116|Nombre r�els de patients non num�rique|Bloquant
+118|Code modulateur de technicit� non accept� pour un acte CSAR|Non-bloquant
+119|Nombre d�intervenants non num�rique|Bloquant
+122|Nombre d�intervenants incoh�rent|Non-bloquant
+124|Date de r�alisation de l�acte CSARR non renseign�e|Bloquant
+125|Num�ro de semaine incompatible avec l'utilisation d'un acte CSAR|Bloquant
+126|Date de r�alisation de l'acte CSAR incompatible avec le num�ro de semaine|Bloquant
+127|Date de r�alisation de l�acte CSAR non renseign�e|Bloquant
+128|Nombre de r�alisations de l'acte CSAR absent|Bloquant
+129|Nombre de r�alisations de l'acte CSAR non num�rique ou �gal � z�ro|Bloquant
+130|Finalit� principale de prise en charge : code OMS r�serv� pour usage urgent|Bloquant
+131|Manifestation morbide principale : code OMS r�serv� pour usage urgent|Bloquant
+132|Affection �tiologique : code OMS r�serv� pour usage urgent|Bloquant
+133|Diagnostic associ� significatif : code OMS r�serv� pour usage urgent|Bloquant
+134|Code modulateur de lieu non �ligible pour un acte CSAR|Non-bloquant
+136|Code modulateur de temps non accept�|Non-bloquant
+137|Code modulateur de technicit� non �ligible pour un acte CSAR|Non-bloquant
+138|Code modulateur de temps non �ligible pour un acte CSAR|Non-bloquant
+139|Code module / niveau de technicit� d'un acte CSAR non accept�|Non-bloquant
+140|Code module / niveau de technicit� non �ligible pour le modulateur de technicit� d'un acte CSAR|Non-bloquant
+141|Acte CCAM : format incorrect de l'extension ATIH|Bloquant 
+143|Acte CCAM : extension ATIH non accept�e|Bloquant
+144|Acte CCAM dont l'extension ATIH existe mais n'est pas renseign�e|Non-bloquant
+145|Poursuite du m�me projet th�rapeutique : valeur non accept�e|Bloquant
+146|Code activit� d'un acte CCAM non renseign� ou valeur erron�e|Bloquant 
+147|Lits (ou places) identifi�(e)s ou d�di�(e)s : valeur non accept�e|Non-bloquant
+148|Type d'unit� sp�cifique : valeur non accept�e|Non-bloquant
+149|Code module / niveau de technicit� d'un acte CSARR non accept�|Non-bloquant
+150|RHS sans journ�es de pr�sence dans un s�jour HTC multi-RHS|Non-bloquant
+151|Nombre r�els de patients incorrect|Bloquant
+152|Code suppl�mentaire appareillage de l'acte CSARR requis mais absent|Bloquant
+153|Pr�sence non attendue d'un code suppl�mentaire appareillage d'un acte CSARR|Non-bloquant
+154|S�jour HTC : journ�e de sortie coch�e dans les indicateurs de pr�sence|Bloquant
+155|Jour du d�c�s non coch� dans les indicateurs de pr�sence|Bloquant
+156|Code module / niveau de technicit� non �ligible pour le modulateur de technicit� d'un acte CSARR|Non-bloquant
+157|Code modulateur de lieu L3 non associ� � un modulateur de technicit� pour un acte CSARR|Non-bloquant
+158|Sexe ind�termin� incompatible avec l�age � la date du lundi du RHS|Non-bloquant
+160|Nombre total de r�alisations de l'acte CSARR sup�rieur � 14|Non-bloquant
+161|Acte CSARR ZZC+221 : nombre de r�alisations incoh�rent|Non-bloquant
+162|Acte CSARR : code intervenant 21 (Infirmier) non attendu|Non-bloquant
+163|Acte CSARR : code intervenant 88 (Autre intervenant) non attendu|Non-bloquant
+164|Pr�sence non attendue d'un code suppl�mentaire appareillage d'un acte CSARR|Bloquant
+165|Nombre total de r�alisations de l'acte CSAR par RHS sup�rieur � 14|Non-bloquant
+166|Acte CSAR : code intervenant 21 (Infirmier) non attendu|Non-bloquant
+167|Acte CSAR : code intervenant 88 (Autre intervenant) non attendu|Non-bloquant
+170|Acte CSARR : code suppl�mentaire �appareillage� non autoris�|Non-bloquant
+171|Nombre r�els de patients incorrect|Non-bloquant
+172|Acte CSARR : geste compl�mentaire cod� isol�ment|Non-bloquant
+173|Nombre de r�alisations de l'acte CSARR en une journ�e d'HTP sup�rieur � 2|Non-bloquant
+174|Nombre de r�alisations de l'acte CSAR en une journ�e d'HTP sup�rieur � 2|Non-bloquant
+175|Nombre d'actes CSAR absent|Bloquant
+176|Nombre d'actes CSAR non num�rique|Bloquant
+179|Modalit� collective non accept�e pour l'acte CSAR|Bloquant
+180|Modalit� collective non �ligible pour l'acte CSAR|Non-bloquant
+181|Modalit� pluriprofessionnelle non accept�e pour l'acte CSAR|Bloquant
+183|Num�ro de semaine incompatible avec l'utilisation de l'extension d'un acte CCAM|Bloquant
+185|Acte CSAR : code intervenant non accept�|Bloquant
+200|Type d'hospitalisation diff�rent de la r�f�rence|Bloquant
+201|Sexe diff�rent de la r�f�rence|Bloquant
+202|Date de naissance diff�rente de la r�f�rence|Bloquant
+203|Date de d�but de s�jour diff�rente de la r�f�rence|Bloquant
+204|Date de fin du s�jour diff�rente de la r�f�rence|Bloquant
+205|Ann�e de la semaine diff�rente de celle de la r�f�rence|Bloquant
+230|Incoh�rence dans la num�rotation du num�ro de semaine|Bloquant
+231|Journ�es de pr�sences communes pour les RHS d'une m�me semaine|Bloquant
+232|Suite de RHS en hospitalisation compl�te ne contenant pas le premier RHS du s�jour|Bloquant
+233|RHS hors p�riode|Bloquant
+234|Date de derni�re intervention chirurgicale absente sur le 1er RHS du s�jour et renseign�e sur d'autres RHS|Non-bloquant
+235|Date d'entr�e dans l'unit� m�dicale inchang�e apr�s une mutation|Non-bloquant
+236|S�jour HTC multi-RHS : nombre de journ�es de pr�sence total �gal � z�ro|Bloquant
+300|Aucune CM trouv�e|Bloquant
+301|Aucun GN trouv� dans la CM 01|Bloquant
+302|Aucun GN trouv� dans la CM 03|Bloquant
+303|Aucun GN trouv� dans la CM 04|Bloquant
+304|Aucun GN trouv� dans la CM 05|Bloquant
+305|Aucun GN trouv� dans la CM 06|Bloquant
+306|Aucun GN trouv� dans la CM 08|Bloquant
+307|Aucun GN trouv� dans la CM 09|Bloquant
+308|Aucun GN trouv� dans la CM 10|Bloquant
+309|Aucun GN trouv� dans la CM 11|Bloquant
+310|Aucun GN trouv� dans la CM 16|Bloquant
+311|Aucun GN trouv� dans la CM 18|Bloquant
+312|Aucun GN trouv� dans la CM 19|Bloquant
+313|Aucun GN trouv� dans la CM 23|Bloquant
+314|Aucun GN trouv� dans la CM 27|Bloquant
+401|Groupe de r�adaptation non trouv�|Bloquant
+402|Groupe de lourdeur non trouv�|Bloquant
+
+
+
+Erreur 162�: liste des actes concern�s
+
+ANQ+126	�valuation de la sensibilit� de la peau et des articulations d'un patient douloureux
+ANQ+173	�valuation de la sensibilit� de la peau et des articulations d'un patient indolore
+DKQ+008	Quantification des capacit�s fonctionnelles cardiovasculaires et/ou respiratoires pour la r�alisation des gestes quotidiens
+EQQ+206	Mesure transcutan�e de la pression partielle en oxyg�ne [TcPO2] au cours d'un exercice � puissance croissante
+PEQ+017	�valuation initiale du risque de chute
+PEQ+038	�valuation interm�diaire du risque de chute
+PEQ+238	�valuation finale du risque de chute
+QAQ+067	�valuation finale qualitative et quantitative de l'�tat cutan� et trophique de la t�te et/ou de main
+QAQ+093	�valuation interm�diaire qualitative et quantitative de l'�tat cutan� et trophique de la t�te et/ou de main
+QAQ+198	�valuation initiale qualitative et quantitative de l'�tat cutan� et trophique de la t�te et/ou de main
+QZQ+104	�valuation interm�diaire qualitative et quantitative de l'�tat cutan� et trophique en dehors de la t�te et des mains
+QZQ+186	�valuation finale qualitative et quantitative de l'�tat cutan� et trophique en dehors de la t�te et des mains
+QZQ+255	�valuation initiale qualitative et quantitative de l'�tat cutan� et trophique en dehors de la t�te et des mains
+ZGQ+046	�valuation interm�diaire ou �valuation ponctuelle cibl�e sur une activit�, des capacit�s du patient pour les activit�s de la vie quotidienne [AVQ] avec mise en situation
+ZGQ+137	�valuation initiale des capacit�s du patient pour les activit�s de la vie quotidienne [AVQ] avec mise en situation
+ZGQ+279	�valuation finale des capacit�s du patient pour les activit�s de la vie quotidienne [AVQ] avec mise en situation
+HQQ+136	�valuation initiale des troubles de la d�glutition
+HQQ+106	�valuation interm�diaire des troubles de la d�glutition
+HQQ+257	�valuation finale des troubles de la d�glutition
+ALQ+114	�valuation comportementale structur�e
+NKR+010	S�ance individuelle de r��ducation et/ou r�adaptation � la marche 
+HQR+293	S�ance de r��ducation des troubles de la d�glutition
+
+Erreur 163�: actes concern�s
+
+ANQ+126	�valuation de la sensibilit� de la peau et des articulations d'un patient douloureux
+ANQ+173	�valuation de la sensibilit� de la peau et des articulations d'un patient indolore
+DKQ+008	Quantification des capacit�s fonctionnelles cardiovasculaires et/ou respiratoires pour la r�alisation des gestes quotidiens
+EQQ+206	Mesure transcutan�e de la pression partielle en oxyg�ne [TcPO2] au cours d'un exercice � puissance croissante
+HSQ+237	�valuation interm�diaire qualitative et quantitative des objectifs nutritionnels
+PEQ+017	�valuation initiale du risque de chute
+PEQ+038	�valuation interm�diaire du risque de chute
+PEQ+238	�valuation finale du risque de chute
+QAQ+067	�valuation finale qualitative et quantitative de l'�tat cutan� et trophique de la t�te et/ou de main
+QAQ+093	�valuation interm�diaire qualitative et quantitative de l'�tat cutan� et trophique de la t�te et/ou de main
+QAQ+198	�valuation initiale qualitative et quantitative de l'�tat cutan� et trophique de la t�te et/ou de main
+QZQ+104	�valuation interm�diaire qualitative et quantitative de l'�tat cutan� et trophique en dehors de la t�te et des mains
+QZQ+186	�valuation finale qualitative et quantitative de l'�tat cutan� et trophique en dehors de la t�te et des mains
+QZQ+255	�valuation initiale qualitative et quantitative de l'�tat cutan� et trophique en dehors de la t�te et des mains
+ZGQ+046	�valuation interm�diaire ou �valuation ponctuelle cibl�e sur une activit�, des capacit�s du patient pour les activit�s de la vie quotidienne [AVQ] avec mise en situation
+ZGQ+137	�valuation initiale des capacit�s du patient pour les activit�s de la vie quotidienne [AVQ] avec mise en situation
+ZGQ+279	�valuation finale des capacit�s du patient pour les activit�s de la vie quotidienne [AVQ] avec mise en situation
+ZZC+221	Synth�se interdisciplinaire de r��ducation et/ou de r�adaptation
+ALQ+114	�valuation comportementale structur�e
+NKR+010	S�ance individuelle de r��ducation et/ou r�adaptation � la marche 

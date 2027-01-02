@@ -6,9 +6,9 @@ Ce dossier regroupe les 3 volumes des éditions provisoires **2025** et **2026**
 
 ## Organisation
 
-- `2025/` : édition provisoire 2025 (Vol. 1, 2 et 3).
-- `2026/` : édition provisoire 2026 (Vol. 1, 2 et 3).
-- `latest/` : copies uniques de la dernière version (2026) avec `manifest.json`.
+- `2025/` : édition provisoire 2025 (Vol. 1, 2 et 3) + édition définitive BO (`mg_gme_2025_vol{1,2,3}_bo.pdf` / `.txt`).
+- `2026/` : édition provisoire 2026 (Vol. 1, 2 et 3) + `fichiers_associes/` (11 fichiers associés provisoires du 05/01/2026 + compagnons `.json` / `.utf8.txt`).
+- `latest/` : copies uniques de la dernière version (2026) avec `manifest.json` et `fichiers_associes/`.
 
 ## Fichiers archivés
 

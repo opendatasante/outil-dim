@@ -16,7 +16,7 @@ from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INPUT_DIR = os.path.join(ROOT, "data", "input")
-ASSOC_DIR = os.path.join(INPUT_DIR, "fichiers_associes_provisoire_050126")
+ASSOC_DIR = os.path.join(INPUT_DIR, "MG-GME", "latest", "fichiers_associes")
 CSAR_LATEST_DIR = os.path.join(INPUT_DIR, "CSARR-CSAR", "latest")
 OUT_DIR = os.path.join(ROOT, "data", "generated")
 

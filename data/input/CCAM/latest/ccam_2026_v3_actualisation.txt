@@ -1,0 +1,70 @@
+===== PAGE 1 =====
+CCAM descriptive à usage PMSI — version 3 – 20 2 6
+1 / 2
+fr-FRCCAM descriptive à usage PMSI
+_V 3 _ 20 2 6
+Cette publication est la 3
+e
+liste analytique de la CCAM descriptive à usage PMSI en 202 6 . Elle prend en
+compte l es évolutions tarifaires de la CCAM publiées au Journal Officiel de la République Française du
+Journal Officiel de la République Française du 07 octobre 2026 et intégrées dans la CCAM V8 5.
+Introduction de nouveaux acte s
+Au sous-paragraphe : 04.02.02.07 Autres actes sur les orifices du cœur , est inscrit l’acte suivant :
+DBBF339 Réduction d’une régurgitation de l’orifice atrioventriculaire droit par dispositif introduit
+par voie veineuse transcutanée avec guidage échocardiographique transœsophagien
+Activité 1 : rétrécissement de l’orifice atrioventriculaire droit par dispositif par voie veineuse transcutanée
+Activité 2 : guidage échocardiographique transoesophagien
+Au sous-paragraphe : 06.01.11.05 Examen de génétique somatique à visée oncothéranostique , est
+inscrit l’acte suivant :
+ZZQX331 Test de détection d’altérations moléculaires [mutations génétiques] d’une tumeur
+maligne de l’appareil respiratoire pour thérapie ciblée, par séquençage haut débit [NGS] ciblé d’un panel
+de gènes sur prélèvement tissulaire [Test compagnon]
+Au sous-paragraphe : 07.01.13.05 Examens de génétique somatique à visée oncothéranostique , est
+inscrit l’acte suivant :
+ZZQX355 Test de détection d’altérations moléculaires [mutations génétiques] d’une tumeur de
+type mésenchymateux du tube digestif pour thérapie ciblée, par séquençage haut débit [NGS] ciblé d’un
+panel de gènes [Test compagnon]
+Au sous-paragraphe : 07.01.08.02 Epreuves fonctionnelles au niveau du tube digestif , est inscrit l’acte
+suivant :
+HEQD151 PH-métrie œsophagienne sur au moins 24 heures par mise en place de capsule
+télémétrique avec oeso gastroduodénoscopie
+Au sous-paragraphe : 07.01.09.01 Endoscopie des conduits salivaires et du tube digestif , est inscrit
+l’acte suivant :
+HDQE390 Endoscopie par voie nasale et pharyngée sous sommeil induit, en vue de l’implantation
+d’un système de stimulation du nerf hypoglosse
+
+===== PAGE 2 =====
+CCAM descriptive à usage PMSI — version 3 – 20 2 6
+2 / 2
+fr-FRAu sous
+-paragraphe : 10.02.03.02 Exérèse de la glande thyroïde , est inscrit l’acte suivant :
+KCNB229 Destruction d’un ou plusieurs nodules bénins de la glande thyroïde par radiofréquence,
+par voie transcutanée avec guidage échographique
+Au sous-paragraphe : 13.04.01.01 : « Suture et réinsertion de muscle et de tendon à la ceinture
+scapulaire et au bras , sont inscrits l es deux actes suivants :
+MJEC465 Réinsertion ou suture d’un tendon de la coiffe des rotateurs de l’épaule avec pose de
+membrane de collagène bio-inductive, par arthroscopie
+MJEC788 Réinsertion et/ou suture de plusieurs tendons de la coiffe des rotateurs de l’épaule avec
+pose de membrane de collagène bio-inductive, par arthroscopie
+Modification de libellé d’acte
+Au sous-paragraphe : 13.04.01.01 Suture et réinsertion de muscle et de tendon à la ceinture
+scapulaire et au bras , sont modifiés les deux actes suivant s :
+MJEC001 Réinsertion ou suture d’un tendon de la coiffe des rotateurs de l’épaule sans pose de
+membrane de collagène bio-inductive, par arthroscopie
+MJEC002 Réinsertion et/ou suture de plusieurs tendons de la coiffe des rotateurs de l’épaule sans
+pose de membrane de collagène bio-inductive, par arthroscopie
+Présentation du fichier CCAM descriptive à usage PMSI – version 3 – 202 6 –
+Ce fichier présente la liste analytique complète de la CCAM descriptive à usage PMSI – version 3 –
+20 2 6 . Il est composé de 4 onglets.
+Le premier onglet présente le fichier ; le deuxième correspond au sommaire ; le troisième aux chapitre s
+1 à 18 de la liste analytique et le quatrième au chapitre 19 de la liste analytique .
+L es codes de la CCAM descriptive à usage PMSI sont présentés sous 2 formats : soit code à 7
+caractères et extension ATIH de 3 caractères dans des colonnes séparées, soit code à 7 caractères uni
+à l’extension ATIH .
+Les codes, libellés et notes concernés par des modifications de cette version, sont repérables par un
+signalement V 4 en colonne K (11).
+Cette publication est accompagnée d’un fichier complémentaire de la version 1 de la CCAM descriptive
+à usage PMSI qui apporte des informations supplémentaires telles que les ICR ou les listes d’affectation
+dans la fonction groupage MCO.
+Les remarques et demandes d'évolution de la CCAM descriptive à usage PMSI peuvent être adressées
+à nomenclatures-de-sante@atih.sante .fr

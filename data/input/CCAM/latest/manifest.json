@@ -1,0 +1,56 @@
+{
+  "generatedAt": "2027-01-02",
+  "activeVersion": "2026 V3",
+  "files": [
+    {
+      "file": "ccam_2026_descriptive_bo_annexe_ii.pdf",
+      "sourceArchive": "data/input/CCAM/2026/ccam_2026_descriptive_bo_annexe_ii.pdf",
+      "sizeKB": 7721.6
+    },
+    {
+      "file": "ccam_2026_descriptive_bo_annexe_ii.txt",
+      "sourceArchive": "data/input/CCAM/2026/ccam_2026_descriptive_bo_annexe_ii.txt",
+      "sizeKB": 3026.3
+    },
+    {
+      "file": "ccam_2026_format_v2.pdf",
+      "sourceArchive": "data/input/CCAM/2026/ccam_2026_format_v2.pdf",
+      "sizeKB": 281.9
+    },
+    {
+      "file": "ccam_2026_format_v2.txt",
+      "sourceArchive": "data/input/CCAM/2026/ccam_2026_format_v2.txt",
+      "sizeKB": 2.1
+    },
+    {
+      "file": "ccam_2026_v3_actualisation.pdf",
+      "sourceArchive": "data/input/CCAM/2026/ccam_2026_v3_actualisation.pdf",
+      "sizeKB": 179.8
+    },
+    {
+      "file": "ccam_2026_v3_actualisation.txt",
+      "sourceArchive": "data/input/CCAM/2026/ccam_2026_v3_actualisation.txt",
+      "sizeKB": 4.7
+    },
+    {
+      "file": "ccam_2026_v3_fichier_complementaire.json",
+      "sourceArchive": "data/input/CCAM/2026/ccam_2026_v3_fichier_complementaire.json",
+      "sizeKB": 9295.8
+    },
+    {
+      "file": "ccam_2026_v3_fichier_complementaire.xlsx",
+      "sourceArchive": "data/input/CCAM/2026/ccam_2026_v3_fichier_complementaire.xlsx",
+      "sizeKB": 7183.9
+    },
+    {
+      "file": "ccam_2026_v3_liste_analytique.json",
+      "sourceArchive": "data/input/CCAM/2026/ccam_2026_v3_liste_analytique.json",
+      "sizeKB": 3257.4
+    },
+    {
+      "file": "ccam_2026_v3_liste_analytique.xlsx",
+      "sourceArchive": "data/input/CCAM/2026/ccam_2026_v3_liste_analytique.xlsx",
+      "sizeKB": 2197.3
+    }
+  ]
+}
