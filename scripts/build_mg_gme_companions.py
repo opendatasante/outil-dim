@@ -557,7 +557,7 @@ def main() -> None:
     history = {
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "sourceDir": "data/input/MG-GME",
-        "coverageNote": "Les 6 PDF classés couvrent les versions provisoires 2025 et 2026 des 3 volumes du Manuel des GME (SMR). Les fichiers Volume_1.pdf à Volume_3.pdf présents dans data/input/ correspondent au Manuel des GHM (MCO) et n'ont pas été déplacés ici.",
+        "coverageNote": "Les 6 PDF classés couvrent les versions provisoires 2025 et 2026 des 3 volumes du Manuel des GME (SMR). Les 3 volumes du Manuel des GHM (MCO 2026) sont classés à part dans data/input/GHM/ (onglet GHM).",
         "documents": catalog_out,
         "diffs": diffs,
     }
