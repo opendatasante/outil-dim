@@ -1,0 +1,55 @@
+05C02;Chirurgie de remplacement valvulaire avec circulation extracorporelle et avec cath�t�risme cardiaque ou coronarographie
+05C03;Chirurgie de remplacement valvulaire avec circulation extracorporelle, sans cath�t�risme cardiaque, ni coronarographie
+05C04;Pontages aortocoronariens avec cath�t�risme cardiaque ou coronarographie
+05C05;Pontages aortocoronariens sans cath�t�risme cardiaque, ni coronarographie
+05C06;Autres interventions cardiothoraciques, �ge sup�rieur � 1 an, ou vasculaires quel que soit l'�ge, avec circulation extracorporelle
+05C07;Autres interventions cardiothoraciques, �ge inf�rieur � 2 ans, avec circulation extracorporelle
+05C08;Autres interventions cardiothoraciques, �ge sup�rieur � 1 an, ou vasculaires quel que soit l'�ge, sans circulation extracorporelle
+05C09;Autres interventions cardiothoraciques, �ge inf�rieur � 2 ans, sans circulation extracorporelle
+05C10;Chirurgie majeure de revascularisation
+05C11;Autres interventions de chirurgie vasculaire
+05C12;Amputations du membre inf�rieur, sauf des orteils, pour troubles circulatoires
+05C13;Amputations pour troubles circulatoires portant sur le membre sup�rieur ou les orteils
+05C14;Poses d'un stimulateur cardiaque permanent avec infarctus aigu du myocarde ou insuffisance cardiaque congestive ou �tat de choc
+05C15;Poses d'un stimulateur cardiaque permanent sans infarctus aigu du myocarde, ni insuffisance cardiaque congestive, ni �tat de choc
+05C17;Ligatures de veines et �veinages
+05C18;Autres interventions sur le syst�me circulatoire
+05C19;Poses d'un d�fibrillateur cardiaque
+05C20;Remplacements ou ablations chirurgicale d'�lectrodes ou repositionnements de bo�tier de stimulation cardiaque permanente
+05C21;Cr�ations et r�fections de fistules art�rioveineuses pour affections de la CMD 05
+05C22;Remplacements de stimulateurs cardiaques permanents
+05K05;Endoproth�ses vasculaires avec infarctus du myocarde
+05K06;Endoproth�ses vasculaires sans infarctus du myocarde
+05K10;Actes diagnostiques par voie vasculaire
+05K12;Actes th�rapeutiques par voie vasculaire sauf endoproth�ses, �ge inf�rieur � 18 ans
+05K14;Mise en place de certains acc�s vasculaires pour des affections de la CMD 05, s�jours de moins de 2 jours
+05K15;Surveillances de greffes de coeur avec acte diagnostique par voie vasculaire
+05K17;Affections cardiovasculaires sans acte op�ratoire de la CMD 05, avec anesth�sie, en ambulatoire
+05K19;Traitements majeurs de troubles du rythme par voie vasculaire
+05K20;Autres traitements de troubles du rythme par voie vasculaire
+05K21;Poses de bioproth�ses de valves cardiaques par voie vasculaire
+05K22;Actes th�rapeutiques par voie vasculaire sur les orifices du coeur, �ge sup�rieur � 17 ans
+05K23;Ablations, repositionnements et poses de sondes cardiaques suppl�mentaires par voie vasculaire, �ge sup�rieur � 17 ans
+05K24;Dilatations coronaires et autres actes th�rapeutiques sur le coeur par voie vasculaire, �ge sup�rieur � 17 ans
+05K25;Actes th�rapeutiques sur les art�res par voie vasculaire, �ge sup�rieur � 17 ans
+05K26;Actes th�rapeutiques sur les acc�s vasculaires ou les veines par voie vasculaire, �ge sup�rieur � 17 ans
+05M04;Infarctus aigu du myocarde
+05M05;Syncopes et lipothymies
+05M06;Angine de poitrine
+05M07;Thrombophl�bites veineuses profondes
+05M08;Arythmies et troubles de la conduction cardiaque
+05M09;Insuffisances cardiaques et �tats de choc circulatoire
+05M10;Cardiopathies cong�nitales et valvulopathies, �ge inf�rieur � 18 ans
+05M11;Cardiopathies cong�nitales et valvulopathies, �ge sup�rieur � 17 ans
+05M12;Troubles vasculaires p�riph�riques
+05M13;Douleurs thoraciques
+05M14;Arr�t cardiaque
+05M15;Hypertension art�rielle
+05M16;Ath�roscl�rose coronarienne
+05M17;Autres affections de l'appareil circulatoire
+05M18;Endocardites aigu�s et subaigu�s
+05M19;Surveillances de greffes de coeur sans acte diagnostique par voie vasculaire
+05M20;Explorations et surveillance pour affections de l'appareil circulatoire
+05M21;Infarctus aigu du myocarde avec d�c�s : s�jours de moins de 2 jours
+05M22;Autres affections de la CMD 05 avec d�c�s : s�jours de moins de 2 jours
+05M23;Sympt�mes et autres recours aux soins de la CMD 05

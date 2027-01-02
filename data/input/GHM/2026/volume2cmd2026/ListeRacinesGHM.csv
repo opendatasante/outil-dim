@@ -1,0 +1,675 @@
+CMD;ListeRacineGHM;Libell� liste
+01;01C03;Craniotomies pour traumatisme, �ge sup�rieur � 17 ans
+01;01C04;Craniotomies en dehors de tout traumatisme, �ge sup�rieur � 17 ans
+01;01C05;Interventions sur le rachis et la moelle pour des affections neurologiques
+01;01C06;Interventions sur le syst�me vasculaire pr�c�r�bral
+01;01C08;Interventions sur les nerfs cr�niens ou p�riph�riques et autres interventions sur le syst�me nerveux
+01;01C09;Pose d'un stimulateur c�r�bral
+01;01C10;Pose d'un stimulateur m�dullaire
+01;01C11;Craniotomies pour tumeurs, �ge inf�rieur � 18 ans
+01;01C12;Craniotomies pour affections non tumorales, �ge inf�rieur � 18 ans
+01;01C14;Lib�rations de nerfs superficiels � l'exception du m�dian au canal carpien
+01;01C15;Lib�rations du m�dian au canal carpien
+01;01K02;Autres embolisations intracr�niennes et m�dullaires
+01;01K03;Autres actes th�rapeutiques par voie vasculaire du syst�me nerveux
+01;01K04;Injections de toxine botulique, en ambulatoire
+01;01K05;S�jours pour douleurs chroniques rebelles comprenant un bloc ou une infiltration, en ambulatoire
+01;01K06;Affections du syst�me nerveux sans acte op�ratoire avec anesth�sie, en ambulatoire
+01;01K07;Embolisations intracr�niennes et m�dullaires pour h�morragie
+01;01M04;M�ningites virales
+01;01M05;Infections du syst�me nerveux � l'exception des m�ningites virales
+01;01M07;Maladies d�g�n�ratives du syst�me nerveux, �ge sup�rieur � 79 ans
+01;01M08;Maladies d�g�n�ratives du syst�me nerveux, �ge inf�rieur � 80 ans
+01;01M09;Affections et l�sions du rachis et de la moelle
+01;01M10;Autres affections c�r�brovasculaires
+01;01M11;Affections des nerfs cr�niens et rachidiens
+01;01M12;Autres affections du syst�me nerveux
+01;01M13;Troubles de la conscience et comas d'origine non traumatique
+01;01M15;Accidents isch�miques transitoires et occlusions des art�res pr�c�r�brales, �ge sup�rieur � 79 ans
+01;01M16;Accidents isch�miques transitoires et occlusions des art�res pr�c�r�brales, �ge inf�rieur � 80 ans
+01;01M17;Scl�rose en plaques et ataxie c�r�belleuse
+01;01M18;L�sions traumatiques intracr�niennes s�v�res
+01;01M19;Autres l�sions traumatiques intracr�niennes, sauf commotions
+01;01M20;Commotions c�r�brales
+01;01M21;Douleurs chroniques rebelles
+01;01M22;Migraines et c�phal�es
+01;01M23;Convulsions hyperthermiques
+01;01M24;Epilepsie, �ge inf�rieur � 18 ans
+01;01M25;Epilepsie, �ge sup�rieur � 17 ans
+01;01M26;Tumeurs malignes du syst�me nerveux
+01;01M27;Autres tumeurs du syst�me nerveux
+01;01M28;Hydroc�phalies
+01;01M29;An�vrysmes c�r�braux
+01;01M30;Accidents vasculaires intrac�r�braux non transitoires
+01;01M31;Autres accidents vasculaires c�r�braux non transitoires
+01;01M32;Explorations et surveillance pour affections du syst�me nerveux
+01;01M33;Troubles du sommeil
+01;01M34;Anomalies de la d�marche d'origine neurologique
+01;01M35;Sympt�mes et autres recours aux soins de la CMD 01
+01;01M36;Accidents vasculaires c�r�braux non transitoires avec d�c�s : s�jours de moins de 2 jours
+01;01M37;Autres affections de la CMD 01 avec d�c�s : s�jours de moins de 2 jours
+01;01M38;Autres affections neurologiques concernant majoritairement la petite enfance
+01;01M39;Troubles de la r�gulation thermique du nouveau-n� et du nourrisson
+02;02C02;Interventions sur la r�tine
+02;02C03;Interventions sur l'orbite
+02;02C05;Interventions sur le cristallin avec ou sans vitrectomie
+02;02C06;Interventions primaires sur l'iris
+02;02C07;Autres interventions extraoculaires, �ge inf�rieur � 18 ans
+02;02C08;Autres interventions extraoculaires, �ge sup�rieur � 17 ans
+02;02C09;Allogreffes de corn�e
+02;02C10;Autres interventions intraoculaires pour affections s�v�res
+02;02C11;Autres interventions intraoculaires en dehors des affections s�v�res
+02;02C12;Interventions sur le cristallin avec trab�culectomie
+02;02C13;Interventions sur les muscles oculomoteurs, �ge inf�rieur � 18 ans
+02;02M02;Hyph�ma
+02;02M03;Infections oculaires aigu�s s�v�res
+02;02M04;Affections oculaires d'origine neurologique
+02;02M05;Autres affections oculaires, �ge inf�rieur � 18 ans
+02;02M07;Autres affections oculaires d'origine diab�tique, �ge sup�rieur � 17 ans
+02;02M08;Autres affections oculaires d'origine non diab�tique, �ge sup�rieur � 17 ans
+02;02M09;Explorations et surveillance pour affections de l'oeil
+02;02M10;Sympt�mes et autres recours aux soins de la CMD 02
+03;03C05;R�parations de fissures labiale et palatine
+03;03C06;Interventions sur les sinus et l'apophyse masto�de, �ge inf�rieur � 18 ans
+03;03C07;Interventions sur les sinus et l'apophyse masto�de, �ge sup�rieur � 17 ans
+03;03C09;Rhinoplasties
+03;03C10;Amygdalectomies et/ou ad�no�dectomies isol�es, �ge inf�rieur � 18 ans
+03;03C11;Amygdalectomies et/ou ad�no�dectomies isol�es, �ge sup�rieur � 17 ans
+03;03C12;Interventions sur les amygdales et les v�g�tations ad�no�des autres que les amygdalectomies et/ou les ad�no�dectomies isol�es, �ge inf�rieur � 18 ans
+03;03C13;Interventions sur les amygdales et les v�g�tations ad�no�des autres que les amygdalectomies et/ou les ad�no�dectomies isol�es, �ge sup�rieur � 17 ans
+03;03C14;Drains transtympaniques, �ge inf�rieur � 18 ans
+03;03C15;Drains transtympaniques, �ge sup�rieur � 17 ans
+03;03C16;Autres interventions chirurgicales portant sur les oreilles, le nez, la gorge ou le cou
+03;03C17;Interventions sur la bouche
+03;03C18;Pose d'implants cochl�aires
+03;03C19;Ost�otomies de la face
+03;03C20;Interventions de reconstruction de l'oreille moyenne
+03;03C21;Interventions pour oreilles d�coll�es
+03;03C24;Interventions sur les glandes salivaires
+03;03C25;Interventions majeures sur la t�te et le cou
+03;03C26;Autres interventions sur la t�te et le cou
+03;03C27;Interventions sur les amygdales, en ambulatoire
+03;03C28;Interventions sur les v�g�tations ad�no�des, en ambulatoire
+03;03C29;Autres interventions sur l'oreille, le nez ou la gorge pour tumeurs malignes
+03;03C30;Interventions sur l'oreille externe
+03;03K02;Affections de la bouche et des dents avec certaines extractions, r�parations et proth�ses dentaires
+03;03K03;S�jours comprenant une endoscopie oto-rhino-laryngologique, en ambulatoire
+03;03K04;S�jours comprenant certains actes non op�ratoires de la CMD 03, en ambulatoire
+03;03M02;Traumatismes et d�formations du nez
+03;03M03;Otites moyennes et autres infections des voies a�riennes sup�rieures, �ge inf�rieur � 18 ans
+03;03M04;Otites moyennes et autres infections des voies a�riennes sup�rieures, �ge sup�rieur � 17 ans
+03;03M05;Troubles de l'�quilibre
+03;03M06;Epistaxis
+03;03M07;Tumeurs malignes des oreilles, du nez, de la gorge ou de la bouche
+03;03M08;Autres diagnostics portant sur les oreilles, le nez, la gorge ou la bouche, �ge inf�rieur � 18 ans
+03;03M09;Autres diagnostics portant sur les oreilles, le nez, la gorge ou la bouche, �ge sup�rieur � 17 ans
+03;03M10;Affections de la bouche et des dents sans certaines extractions, r�parations ou proth�ses dentaires, �ge inf�rieur � 18 ans
+03;03M11;Affections de la bouche et des dents sans certaines extractions, r�parations ou proth�ses dentaires, �ge sup�rieur � 17 ans
+03;03M12;Infections aig�es s�v�res des voies a�riennes sup�rieures, �ge inf�rieur � 18 ans
+03;03M13;Infections aig�es s�v�res des voies a�riennes sup�rieures, �ge sup�rieur � 17 ans
+03;03M14;Explorations et surveillance pour affections ORL
+03;03M15;Sympt�mes et autres recours aux soins de la CMD 03
+04;04C02;Interventions majeures sur le thorax
+04;04C03;Autres interventions chirurgicales sur le syst�me respiratoire
+04;04C04;Interventions sous thoracoscopie
+04;04K02;S�jours comprenant une endoscopie bronchique, en ambulatoire
+04;04M02;Bronchites et asthme, �ge inf�rieur � 18 ans
+04;04M03;Bronchites et asthme, �ge sup�rieur � 17 ans
+04;04M04;Pneumonies et pleur�sies banales, �ge inf�rieur � 18 ans
+04;04M05;Pneumonies et pleur�sies banales, �ge sup�rieur � 17 ans
+04;04M06;Infections et inflammations respiratoires, �ge inf�rieur � 18 ans
+04;04M07;Infections et inflammations respiratoires, �ge sup�rieur � 17 ans
+04;04M08;Bronchopneumopathies chroniques
+04;04M09;Tumeurs de l'appareil respiratoire
+04;04M10;Embolies pulmonaires
+04;04M11;Signes et sympt�mes respiratoires
+04;04M12;Pneumothorax
+04;04M13;Oed�me pulmonaire et d�tresse respiratoire
+04;04M14;Maladies pulmonaires interstitielles
+04;04M15;Autres diagnostics portant sur le syst�me respiratoire
+04;04M16;Traumatismes thoraciques
+04;04M17;Epanchements pleuraux
+04;04M18;Bronchiolites
+04;04M19;Tuberculoses
+04;04M20;Bronchopneumopathies chroniques surinfect�es
+04;04M21;Suivis de greffe pulmonaire
+04;04M22;Explorations et surveillance pour affections de l'appareil respiratoire
+04;04M23;Autres sympt�mes et recours aux soins de la CMD 04
+04;04M24;Affections de la CMD 04 avec d�c�s : s�jours de moins de 2 jours
+04;04M25;Grippes
+04;04M26;Fibroses kystiques avec manifestations pulmonaires
+04;04M27;Autres affections respiratoires concernant majoritairement la petite enfance
+05;05C02;Chirurgie de remplacement valvulaire avec circulation extracorporelle et avec cath�t�risme cardiaque ou coronarographie
+05;05C03;Chirurgie de remplacement valvulaire avec circulation extracorporelle, sans cath�t�risme cardiaque, ni coronarographie
+05;05C04;Pontages aortocoronariens avec cath�t�risme cardiaque ou coronarographie
+05;05C05;Pontages aortocoronariens sans cath�t�risme cardiaque, ni coronarographie
+05;05C06;Autres interventions cardiothoraciques, �ge sup�rieur � 1 an, ou vasculaires quel que soit l'�ge, avec circulation extracorporelle
+05;05C07;Autres interventions cardiothoraciques, �ge inf�rieur � 2 ans, avec circulation extracorporelle
+05;05C08;Autres interventions cardiothoraciques, �ge sup�rieur � 1 an, ou vasculaires quel que soit l'�ge, sans circulation extracorporelle
+05;05C09;Autres interventions cardiothoraciques, �ge inf�rieur � 2 ans, sans circulation extracorporelle
+05;05C10;Chirurgie majeure de revascularisation
+05;05C11;Autres interventions de chirurgie vasculaire
+05;05C12;Amputations du membre inf�rieur, sauf des orteils, pour troubles circulatoires
+05;05C13;Amputations pour troubles circulatoires portant sur le membre sup�rieur ou les orteils
+05;05C14;Poses d'un stimulateur cardiaque permanent avec infarctus aigu du myocarde ou insuffisance cardiaque congestive ou �tat de choc
+05;05C15;Poses d'un stimulateur cardiaque permanent sans infarctus aigu du myocarde, ni insuffisance cardiaque congestive, ni �tat de choc
+05;05C17;Ligatures de veines et �veinages
+05;05C18;Autres interventions sur le syst�me circulatoire
+05;05C19;Poses d'un d�fibrillateur cardiaque
+05;05C20;Remplacements ou ablations chirurgicale d'�lectrodes ou repositionnements de bo�tier de stimulation cardiaque permanente
+05;05C21;Cr�ations et r�fections de fistules art�rioveineuses pour affections de la CMD 05
+05;05C22;Remplacements de stimulateurs cardiaques permanents
+05;05K05;Endoproth�ses vasculaires avec infarctus du myocarde
+05;05K06;Endoproth�ses vasculaires sans infarctus du myocarde
+05;05K10;Actes diagnostiques par voie vasculaire
+05;05K12;Actes th�rapeutiques par voie vasculaire sauf endoproth�ses, �ge inf�rieur � 18 ans
+05;05K14;Mise en place de certains acc�s vasculaires pour des affections de la CMD 05, s�jours de moins de 2 jours
+05;05K15;Surveillances de greffes de coeur avec acte diagnostique par voie vasculaire
+05;05K17;Affections cardiovasculaires sans acte op�ratoire de la CMD 05, avec anesth�sie, en ambulatoire
+05;05K19;Traitements majeurs de troubles du rythme par voie vasculaire
+05;05K20;Autres traitements de troubles du rythme par voie vasculaire
+05;05K21;Poses de bioproth�ses de valves cardiaques par voie vasculaire
+05;05K22;Actes th�rapeutiques par voie vasculaire sur les orifices du coeur, �ge sup�rieur � 17 ans
+05;05K23;Ablations, repositionnements et poses de sondes cardiaques suppl�mentaires par voie vasculaire, �ge sup�rieur � 17 ans
+05;05K24;Dilatations coronaires et autres actes th�rapeutiques sur le coeur par voie vasculaire, �ge sup�rieur � 17 ans
+05;05K25;Actes th�rapeutiques sur les art�res par voie vasculaire, �ge sup�rieur � 17 ans
+05;05K26;Actes th�rapeutiques sur les acc�s vasculaires ou les veines par voie vasculaire, �ge sup�rieur � 17 ans
+05;05M04;Infarctus aigu du myocarde
+05;05M05;Syncopes et lipothymies
+05;05M06;Angine de poitrine
+05;05M07;Thrombophl�bites veineuses profondes
+05;05M08;Arythmies et troubles de la conduction cardiaque
+05;05M09;Insuffisances cardiaques et �tats de choc circulatoire
+05;05M10;Cardiopathies cong�nitales et valvulopathies, �ge inf�rieur � 18 ans
+05;05M11;Cardiopathies cong�nitales et valvulopathies, �ge sup�rieur � 17 ans
+05;05M12;Troubles vasculaires p�riph�riques
+05;05M13;Douleurs thoraciques
+05;05M14;Arr�t cardiaque
+05;05M15;Hypertension art�rielle
+05;05M16;Ath�roscl�rose coronarienne
+05;05M17;Autres affections de l'appareil circulatoire
+05;05M18;Endocardites aigu�s et subaigu�s
+05;05M19;Surveillances de greffes de coeur sans acte diagnostique par voie vasculaire
+05;05M20;Explorations et surveillance pour affections de l'appareil circulatoire
+05;05M21;Infarctus aigu du myocarde avec d�c�s : s�jours de moins de 2 jours
+05;05M22;Autres affections de la CMD 05 avec d�c�s : s�jours de moins de 2 jours
+05;05M23;Sympt�mes et autres recours aux soins de la CMD 05
+06;06C03;R�sections rectales
+06;06C04;Interventions majeures sur l'intestin gr�le et le c�lon
+06;06C05;Interventions sur l'oesophage, l'estomac et le duod�num, �ge inf�rieur � 18 ans
+06;06C07;Interventions mineures sur l'intestin gr�le et le c�lon
+06;06C08;Appendicectomies compliqu�es
+06;06C09;Appendicectomies non compliqu�es
+06;06C10;Interventions r�paratrices pour hernies et �ventrations, �ge inf�rieur � 18 ans
+06;06C12;Interventions r�paratrices pour hernies inguinales et crurales, �ge sup�rieur � 17 ans
+06;06C13;Lib�rations d'adh�rences p�riton�ales
+06;06C14;Interventions sur le rectum et l'anus autres que les r�sections rectales
+06;06C15;Autres interventions sur le tube digestif en dehors des laparotomies
+06;06C16;Interventions sur l'oesophage, l'estomac et le duod�num pour tumeurs malignes, �ge sup�rieur � 17 ans
+06;06C19;H�morro�dectomies
+06;06C20;Interventions sur l'oesophage, l'estomac et le duod�num pour ulc�res, �ge sup�rieur � 17 ans
+06;06C21;Autres interventions sur le tube digestif par laparotomie
+06;06C22;Interventions sur l'oesophage, l'estomac et le duod�num pour affections autres que malignes ou ulc�res, �ge sup�rieur � 17 ans
+06;06C23;Certaines interventions pour stomies
+06;06C24;Cures d'�ventrations postop�ratoires, �ge sup�rieur � 17 ans
+06;06C25;Interventions r�paratrices pour hernies � l'exception des hernies inguinales, crurales, �ge sup�rieur � 17 ans
+06;06K02;Endoscopies digestives th�rapeutiques et anesth�sie : s�jours de moins de 2 jours
+06;06K03;S�jours comprenant une endoscopie digestive th�rapeutique sans anesth�sie, en ambulatoire
+06;06K04;Endoscopie digestive diagnostique et anesth�sie, en ambulatoire
+06;06K05;S�jours comprenant une endoscopie digestive diagnostique sans anesth�sie, en ambulatoire
+06;06K06;Affections digestives sans acte op�ratoire de la CMD 06, avec anesth�sie, en ambulatoire
+06;06M02;Autres gastroent�rites et maladies diverses du tube digestif, �ge inf�rieur � 18 ans
+06;06M03;Autres gastroent�rites et maladies diverses du tube digestif, �ge sup�rieur � 17 ans
+06;06M04;H�morragies digestives
+06;06M05;Autres tumeurs malignes du tube digestif
+06;06M06;Occlusions intestinales non dues � une hernie
+06;06M07;Maladies inflammatoires de l'intestin
+06;06M08;Autres affections digestives, �ge inf�rieur � 18 ans
+06;06M09;Autres affections digestives, �ge sup�rieur � 17 ans
+06;06M10;Ulc�res gastroduod�naux compliqu�s
+06;06M11;Ulc�res gastroduod�naux non compliqu�s
+06;06M12;Douleurs abdominales
+06;06M13;Tumeurs malignes de l'oesophage et de l'estomac
+06;06M14;Invaginations intestinales aig�es
+06;06M15;Suivi de greffes de l'appareil digestif
+06;06M16;Explorations et surveillance pour affections de l'appareil digestif
+06;06M17;Soins de stomies digestives
+06;06M18;Sympt�mes et autres recours aux soins de la CMD 06
+06;06M19;Affections s�v�res du tube digestif
+06;06M20;Tumeurs b�nignes de l'appareil digestif
+06;06M21;Autres affections digestives concernant majoritairement la petite enfance
+07;07C06;Interventions diagnostiques sur le syst�me h�pato-biliaire et pancr�atique pour affections malignes
+07;07C07;Interventions diagnostiques sur le syst�me h�pato-biliaire et pancr�atique pour affections non malignes
+07;07C08;Autres interventions sur le syst�me h�pato-biliaire et pancr�atique
+07;07C09;Interventions sur le foie, le pancr�as et les veines porte ou cave pour tumeurs malignes
+07;07C10;Interventions sur le foie, le pancr�as et les veines porte ou cave pour affections non malignes
+07;07C11;D�rivations biliaires
+07;07C12;Autres interventions sur les voies biliaires sauf chol�cystectomies isol�es
+07;07C13;Chol�cystectomies sans exploration de la voie biliaire principale pour affections aig�es
+07;07C14;Chol�cystectomies sans exploration de la voie biliaire principale � l'exception des affections aig�es
+07;07K02;Endoscopies biliaires th�rapeutiques et anesth�sie : s�jours de moins de 2 jours
+07;07K04;Endoscopie biliaire diagnostique et anesth�sie, en ambulatoire
+07;07K05;S�jours comprenant une endoscopie biliaire th�rapeutique ou diagnostique sans anesth�sie, en ambulatoire
+07;07K06;Actes th�rapeutiques par voie vasculaire pour des affections malignes du syst�me h�patobiliaire
+07;07M02;Affections des voies biliaires
+07;07M04;Autres affections h�patiques
+07;07M06;Affections malignes du syst�me h�pato-biliaire ou du pancr�as
+07;07M07;Cirrhoses alcooliques
+07;07M08;Autres cirrhoses et fibrose h�patique
+07;07M09;H�patites chroniques
+07;07M10;Pancr�atites aig�es
+07;07M11;Autres affections non malignes du pancr�as
+07;07M12;Suivis de greffe de foie et de pancr�as
+07;07M13;Explorations et surveillance des affections du syst�me h�patobiliaire et du pancr�as
+07;07M14;Sympt�mes et autres recours aux soins de la CMD 07
+07;07M15;Affections h�patiques s�v�res � l'exception des tumeurs malignes, des cirrhoses et des h�patites alcooliques
+07;07M16;Ict�res du nouveau-n�
+08;08C02;Interventions majeures multiples sur les genoux et/ou les hanches
+08;08C04;Interventions sur la hanche et le f�mur, �ge inf�rieur � 18 ans
+08;08C06;Amputations pour affections de l'appareil musculosquelettique et du tissu conjonctif
+08;08C12;Biopsies ost�oarticulaires
+08;08C13;R�sections osseuses localis�es et/ou ablation de mat�riel de fixation interne au niveau de la hanche et du f�mur
+08;08C14;R�sections osseuses localis�es et/ou ablation de mat�riel de fixation interne au niveau d'une localisation autre que la hanche et le f�mur
+08;08C20;Greffes de peau pour maladie de l'appareil musculosquelettique ou du tissu conjonctif
+08;08C21;Autres interventions portant sur l'appareil musculosquelettique et le tissu conjonctif
+08;08C22;Interventions pour reprise de proth�ses articulaires
+08;08C24;Proth�ses de genou
+08;08C25;Proth�ses d'�paule
+08;08C27;Autres interventions sur le rachis
+08;08C28;Interventions maxillofaciales
+08;08C29;Interventions sur le tissu mou pour tumeurs malignes
+08;08C31;Interventions sur la jambe, �ge inf�rieur � 18 ans
+08;08C32;Interventions sur la jambe, �ge sup�rieur � 17 ans
+08;08C33;Interventions sur la cheville et l'arri�re-pied � l'exception des fractures
+08;08C34;Interventions sur les ligaments crois�s sous arthroscopie
+08;08C35;Interventions sur le bras, coude et �paule
+08;08C36;Interventions sur le pied, �ge inf�rieur � 18 ans
+08;08C37;Interventions sur le pied, �ge sup�rieur � 17 ans
+08;08C38;Autres arthroscopies du genou
+08;08C39;Interventions sur l'avant-bras
+08;08C40;Arthroscopies d'autres localisations
+08;08C42;Interventions non mineures sur les tissus mous
+08;08C43;Interventions non mineures sur la main
+08;08C44;Autres interventions sur la main
+08;08C45;M�nisectomie sous arthroscopie
+08;08C46;Autres interventions sur les tissus mous
+08;08C47;Proth�ses de hanche pour traumatismes r�cents
+08;08C48;Proth�ses de hanche pour des affections autres que des traumatismes r�cents
+08;08C49;Interventions sur la hanche et le f�mur pour traumatismes r�cents, �ge sup�rieur � 17 ans
+08;08C50;Interventions sur la hanche et le f�mur sauf traumatismes r�cents, �ge sup�rieur � 17 ans
+08;08C51;Interventions majeures sur le rachis pour fractures, cyphoses et scolioses
+08;08C52;Autres interventions majeures sur le rachis
+08;08C53;Interventions sur le genou pour traumatismes
+08;08C54;Interventions sur le genou pour des affections autres que traumatiques
+08;08C55;Interventions sur la cheville et l'arri�re-pied pour fractures
+08;08C57;Lib�rations articulaires du membre inf�rieur � l'exception de la hanche et du pied
+08;08C58;Arthroscopies de l'�paule
+08;08C59;T�nosynovectomies du poignet
+08;08C60;Interventions sur le poignet autres que les t�nosynovectomies
+08;08C61;Interventions majeures pour infections ost�oarticulaires
+08;08C62;Autres interventions pour infections ost�oarticulaires
+08;08K02;Affections de l'appareil musculosquelettique sans acte op�ratoire de la CMD 08, avec anesth�sie, en ambulatoire
+08;08K03;Tractions continues et r�ductions progressives : autres que hanche et f�mur
+08;08K04;Tractions continues et r�ductions progressives : hanche et f�mur
+08;08K05;Spondyloplasties
+08;08K06;Autres actes interventionnels sur le rachis, s�jours de moins de 2 nuits
+08;08M04;Fractures de la hanche et du bassin
+08;08M05;Fractures de la diaphyse, de l'�piphyse ou d'une partie non pr�cis�e du f�mur
+08;08M06;Fractures, entorses, luxations et dislocations de la jambe, �ge inf�rieur � 18 ans
+08;08M07;Fractures, entorses, luxations et dislocations de la jambe, �ge sup�rieur � 17 ans
+08;08M08;Entorses et luxations de la hanche et du bassin
+08;08M09;Arthropathies non sp�cifiques
+08;08M10;Maladies osseuses et arthropathies sp�cifiques
+08;08M14;Affections du tissu conjonctif
+08;08M15;Tendinites, myosites et bursites
+08;08M18;Suites de traitement apr�s une affection de l'appareil musculosquelettique ou du tissu conjonctif
+08;08M19;Autres pathologies de l'appareil musculosquelettique et du tissu conjonctif
+08;08M20;Fractures, entorses, luxations et dislocations du bras et de l'avant-bras, �ge inf�rieur � 18 ans
+08;08M21;Entorses, luxations et dislocations du bras et de l'avant-bras, �ge sup�rieur � 17 ans
+08;08M22;Fractures, entorses, luxations et dislocations de la main
+08;08M23;Fractures, entorses, luxations et dislocations du pied
+08;08M24;Tumeurs primitives malignes des os, du cartilage ou des tissus mous
+08;08M25;Fractures pathologiques et autres tumeurs malignes de l'appareil musculosquelettique et du tissu conjonctif
+08;08M26;Fractures du rachis
+08;08M27;Sciatiques et autres radiculopathies
+08;08M28;Autres rachialgies
+08;08M29;Autres pathologies rachidiennes relevant d'un traitement m�dical
+08;08M30;Rhumatismes et raideurs articulaires
+08;08M31;Ost�omy�lites aig�es (y compris vert�brales) et arthrites septiques
+08;08M32;Ost�omy�lites chroniques
+08;08M33;Ablation de mat�riel sans acte classant
+08;08M34;Algoneurodystrophie
+08;08M35;Explorations et surveillance de l'appareil musculosquelettique et du tissu conjonctif
+08;08M36;Sympt�mes et autres recours aux soins de la CMD 08
+08;08M37;Fractures du bras et de l'avant-bras, �ge sup�rieur � 17 ans
+08;08M38;Entorses et luxations du rachis
+09;09C08;Interventions sur la r�gion anale et p�rianale
+09;09C09;Interventions plastiques en dehors de la chirurgie esth�tique
+09;09C13;Interventions pour condylomes anog�nitaux
+09;09C14;Certains curages lymphonodaux pour des affections de la peau, des tissus sous-cutan�s ou des seins
+09;09C16;Mastectomies totales avec reconstructions complexes
+09;09C17;Reconstructions complexes isol�es
+09;09C18;Interventions majeures pour tumeur maligne du sein avec reconstruction proth�tique
+09;09C19;Interventions majeures pour tumeur maligne du sein
+09;09C20;Autres interventions pour tumeur maligne du sein
+09;09C21;Interventions majeures hors tumeur maligne du sein
+09;09C22;Autres interventions hors tumeur maligne du sein
+09;09C23;Interventions majeures pour tumeur maligne de la peau
+09;09C24;Interventions interm�diaires pour tumeur maligne de la peau
+09;09C25;Autres interventions pour tumeur maligne de la peau
+09;09C26;Interventions pour tumeurs b�nignes, naevus, kystes ou atteintes de l'ongle
+09;09C27;Interventions d'ex�r�se ou de greffe pour infection
+09;09C28;Interventions majeures d'ex�r�se ou de greffe
+09;09C29;Interventions interm�diaires d'ex�r�se ou de greffe
+09;09C30;Ex�r�se de l�sions fasciales ou sousfasciales des tissus mous
+09;09C31;Autres interventions d'ex�r�se ou de greffe
+09;09C32;Chirurgie superficielle des orifices sensoriels de la face
+09;09C33;Autres interventions majeures de la CMD09
+09;09C34;Autres interventions de la CMD09
+09;09K02;Affections de la peau, des tissus sous-cutan�s et des seins sans acte op�ratoire de la CMD 09, avec anesth�sie, en ambulatoire
+09;09M02;Traumatismes de la peau et des tissus sous-cutan�s, �ge inf�rieur � 18 ans
+09;09M03;Traumatismes de la peau et des tissus sous-cutan�s, �ge sup�rieur � 17 ans
+09;09M04;L�sions, infections et inflammations de la peau et des tissus sous-cutan�s, �ge inf�rieur � 18 ans
+09;09M05;L�sions, infections et inflammations de la peau et des tissus sous-cutan�s, �ge sup�rieur � 17 ans
+09;09M06;Ulc�res cutan�s
+09;09M07;Autres affections dermatologiques
+09;09M08;Affections dermatologiques s�v�res
+09;09M09;Affections non malignes des seins
+09;09M10;Tumeurs malignes des seins
+09;09M11;Tumeurs de la peau
+09;09M12;Explorations et surveillance des affections de la peau
+09;09M13;Explorations et surveillance des affections des seins
+09;09M14;Sympt�mes et autres recours aux soins concernant les affections de la peau
+09;09M15;Sympt�mes et autres recours aux soins concernant les affections des seins
+09;09Z02;Chirurgie esth�tique
+10;10C02;Interventions sur l'hypophyse
+10;10C03;Interventions sur les glandes surr�nales
+10;10C05;Interventions sur les parathyro�des
+10;10C07;Interventions sur le tractus thyr�oglosse
+10;10C08;Autres interventions pour troubles endocriniens, m�taboliques ou nutritionnels
+10;10C09;Gastroplasties pour ob�sit�
+10;10C10;Autres interventions pour ob�sit�
+10;10C11;Interventions sur la thyro�de pour tumeurs malignes
+10;10C12;Interventions sur la thyro�de pour affections non malignes
+10;10C13;Interventions digestives autres que les gastroplasties, pour ob�sit�
+10;10M02;Diab�te, �ge sup�rieur � 35 ans
+10;10M03;Diab�te, �ge inf�rieur � 36 ans
+10;10M07;Autres troubles endocriniens
+10;10M08;Acidoc�tose et coma diab�tique
+10;10M09;Ob�sit�
+10;10M10;Maladies m�taboliques cong�nitales s�v�res
+10;10M11;Autres maladies m�taboliques cong�nitales
+10;10M12;Tumeurs des glandes endocrines
+10;10M13;Explorations et surveillance pour affections endocriniennes et m�taboliques
+10;10M14;Sympt�mes et autres recours aux soins de la CMD 10
+10;10M15;Troubles m�taboliques, �ge inf�rieur � 18 ans
+10;10M16;Troubles m�taboliques, �ge sup�rieur � 17 ans
+10;10M17;Troubles nutritionnels divers, �ge inf�rieur � 18 ans
+10;10M18;Troubles nutritionnels divers, �ge sup�rieur � 17 ans
+10;10M19;Autres affections de la CMD 10 concernant majoritairement la petite enfance
+10;10M20;Probl�mes alimentaires du nouveau-n� et du nourrisson
+11;11C02;Interventions sur les reins et les uret�res et chirurgie majeure de la vessie pour une affection tumorale
+11;11C03;Interventions sur les reins et les uret�res et chirurgie majeure de la vessie pour une affection non tumorale
+11;11C04;Autres interventions sur la vessie � l'exception des interventions transur�trales
+11;11C06;Interventions sur l'ur�tre, �ge inf�rieur � 18 ans
+11;11C07;Interventions sur l'ur�tre, �ge sup�rieur � 17 ans
+11;11C08;Autres interventions sur les reins et les voies urinaires
+11;11C09;Cr�ations et r�fections de fistules art�rioveineuses pour affections de la CMD 11
+11;11C10;Interventions pour incontinence urinaire en dehors des interventions transur�trales
+11;11C11;Interventions par voie transur�trale ou transcutan�e pour lithiases urinaires
+11;11C12;Injections de toxine botulique dans l'appareil urinaire
+11;11C13;Interventions par voie transur�trale ou transcutan�e pour des affections non lithiasiques
+11;11K02;Insuffisance r�nale, avec dialyse
+11;11K03;Endoscopies g�nito-urinaires th�rapeutiques et anesth�sie : s�jours de la CMD 11 et de moins de 2 jours
+11;11K04;S�jours de la CMD 11 comprenant une endoscopie g�nito-urinaire th�rapeutique sans anesth�sie : s�jours de moins de 2 jours
+11;11K05;Endoscopies g�nito-urinaires diagnostiques et anesth�sie : s�jours de la CMD 11 et de moins de 2 jours
+11;11K06;S�jours de la CMD 11 comprenant une endoscopie g�nito-urinaire diagnostique sans anesth�sie : s�jours de moins de 2 jours
+11;11K07;S�jours de la CMD 11 comprenant la mise en place de certains acc�s vasculaires, en ambulatoire
+11;11K08;Lithotritie extracorporelle de l'appareil urinaire, en ambulatoire
+11;11M02;Lithiases urinaires
+11;11M03;Infections des reins et des voies urinaires, �ge inf�rieur � 18 ans
+11;11M04;Infections des reins et des voies urinaires, �ge sup�rieur � 17 ans
+11;11M06;Insuffisance r�nale, sans dialyse
+11;11M07;Tumeurs des reins et des voies urinaires
+11;11M08;Autres affections des reins et des voies urinaires, �ge inf�rieur � 18 ans
+11;11M10;R�tr�cissement ur�tral
+11;11M11;Signes et sympt�mes concernant les reins et les voies urinaires, �ge inf�rieur � 18 ans
+11;11M12;Signes et sympt�mes concernant les reins et les voies urinaires, �ge sup�rieur � 17 ans
+11;11M15;Autres affections des reins et des voies urinaires d'origine diab�tique, �ge sup�rieur � 17 ans
+11;11M16;Autres affections des reins et des voies urinaires, � l'exception de celles d'origine diab�tique, �ge sup�rieur � 17 ans
+11;11M17;Surveillances de greffes de rein
+11;11M18;Explorations et surveillance pour affections du rein et des voies urinaires
+11;11M19;Autres sympt�mes et recours aux soins de la CMD 11
+11;11M20;Autres affections uron�phrologiques concernant majoritairement la petite enfance
+12;12C03;Interventions sur le p�nis
+12;12C04;Prostatectomies transur�trales
+12;12C05;Interventions sur les testicules pour tumeurs malignes
+12;12C06;Interventions sur les testicules pour affections non malignes, �ge inf�rieur � 18 ans
+12;12C07;Interventions sur les testicules pour affections non malignes, �ge sup�rieur � 17 ans
+12;12C08;Circoncision
+12;12C09;Autres interventions pour tumeurs malignes de l'appareil g�nital masculin
+12;12C10;Autres interventions pour affections non malignes de l'appareil g�nital masculin
+12;12C11;Interventions pelviennes majeures chez l'homme pour tumeurs malignes
+12;12C12;Interventions pelviennes majeures chez l'homme pour affections non malignes
+12;12C13;St�rilisation et vasoplastie
+12;12K02;Endoscopies g�nito-urinaires et anesth�sie : s�jours de la CMD 12 et de moins de deux jours
+12;12K03;S�jours de la CMD 12 comprenant une endoscopie g�nito-urinaire sans anesth�sie : s�jours de moins de deux jours
+12;12K06;S�jours comprenant une biopsie prostatique, en ambulatoire
+12;12M03;Tumeurs malignes de l'appareil g�nital masculin
+12;12M04;Hypertrophie prostatique b�nigne
+12;12M05;Autres affections de l'appareil g�nital masculin
+12;12M06;Prostatites aig�es et orchites
+12;12M07;Autres infections et inflammations de l'appareil g�nital masculin
+12;12M08;Explorations et surveillance des affections de l'appareil g�nital masculin
+12;12M09;Sympt�mes et autres recours aux soins de la CMD 12
+13;13C03;Hyst�rectomies
+13;13C04;Interventions r�paratrices sur l'appareil g�nital f�minin
+13;13C05;Interventions sur le syst�me ut�roannexiel pour tumeurs malignes
+13;13C06;Interruptions tubaires
+13;13C07;Interventions sur le syst�me ut�roannexiel pour des affections non malignes, autres que les interruptions tubaires
+13;13C08;Interventions sur la vulve, le vagin ou le col ut�rin
+13;13C09;Laparoscopies ou coelioscopies diagnostiques
+13;13C10;Ligatures tubaires par laparoscopie ou coelioscopie
+13;13C11;Dilatations et curetages, conisations pour tumeurs malignes
+13;13C12;Dilatations et curetages, conisations pour affections non malignes
+13;13C13;Autres interventions sur l'appareil g�nital f�minin
+13;13C14;Exent�rations pelviennes, hyst�rectomies �largies ou vulvectomies pour tumeurs malignes
+13;13C15;Exent�rations pelviennes, hyst�rectomies �largies ou vulvectomies pour affections non malignes
+13;13C16;Pr�l�vements d'ovocytes, en ambulatoire
+13;13C17;Cervicocystopexie
+13;13C18;Myomectomies de l'ut�rus
+13;13C19;Interventions pour st�rilit� ou motifs de soins li�s � la reproduction
+13;13C20;Ex�r�ses ou destructions de l�sions du col de l'ut�rus sauf conisations
+13;13K02;Endoscopies g�nito-urinaires th�rapeutiques et anesth�sie : s�jours de la CMD 13 et de moins de 2 jours
+13;13K03;S�jours de la CMD 13 comprenant une endoscopie g�nito-urinaire th�rapeutique sans anesth�sie : s�jours de moins de 2 jours
+13;13K04;Endoscopies g�nito-urinaires diagnostiques et anesth�sie : s�jours de la CMD 13 et de moins de 2 jours
+13;13K05;Endoscopies g�nito-urinaires diagnostiques sans anesth�sie : s�jours de la CMD 13 et de moins de 2 jours
+13;13K06;Affections de l'appareil g�nital f�minin sans acte op�ratoire de la CMD 13, avec anesth�sie, en ambulatoire
+13;13M03;Tumeurs malignes de l'appareil g�nital f�minin
+13;13M04;Autres affections de l'appareil g�nital f�minin
+13;13M05;Infections de l'ut�rus et de ses annexes
+13;13M06;Autres infections de l'appareil g�nital f�minin
+13;13M07;Autres tumeurs de l'appareil g�nital f�minin
+13;13M08;Assistance m�dicale � la procr�ation
+13;13M09;Explorations et surveillance gyn�cologiques
+13;13M10;Autres sympt�mes et recours aux soins de la CMD 13
+14;14C03;Accouchements uniques par voie basse avec autres interventions
+14;14C04;Affections du post-partum ou du post abortum avec intervention chirurgicale
+14;14C05;Avortements avec aspiration ou curetage ou hyst�rotomie
+14;14C06;C�sariennes avec naissance d'un mort-n�
+14;14C07;C�sariennes pour grossesse multiple
+14;14C08;C�sariennes pour grossesse unique
+14;14C09;Grossesses ectopiques avec intervention chirurgicale
+14;14C10;Affections de l'ante partum avec intervention chirurgicale
+14;14M02;Affections m�dicales du post-partum ou du post-abortum
+14;14M03;Affections de l'ante partum sans intervention chirurgicale
+14;14Z04;Avortements sans aspiration, ni curetage, ni hyst�rotomie
+14;14Z06;Menaces d'avortement
+14;14Z08;Interruptions volontaires de grossesse : s�jours de moins de 3 jours
+14;14Z09;Accouchements hors de l'�tablissement
+14;14Z10;Accouchements par voie basse avec naissance d'un mort-n�
+14;14Z11;Accouchements multiples par voie basse chez une primipare
+14;14Z12;Accouchements multiples par voie basse chez une multipare
+14;14Z13;Accouchements uniques par voie basse chez une primipare
+14;14Z14;Accouchements uniques par voie basse chez une multipare
+14;14Z15;Grossesses ectopiques sans intervention chirurgicale
+14;14Z16;Faux travail et menaces d'accouchements pr�matur�s
+15;15C02;Interventions majeures sur l'appareil digestif, groupes nouveau-n�s 1 � 7
+15;15C03;Interventions majeures sur l'appareil cardiovasculaire, groupes nouveau-n�s 1 � 7
+15;15C04;Autres interventions chirurgicales, groupes nouveau-n�s 1 � 7
+15;15C05;Interventions chirurgicales, groupes nouveau-n�s 8 � 9
+15;15C06;Interventions chirurgicales, groupe nouveau-n�s 10
+15;15M02;Transferts pr�coces de nouveau-n�s vers un autre �tablissement MCO
+15;15M03;D�c�s pr�coces de nouveau-n�s
+15;15M04;D�c�s tardifs de nouveau-n�s
+15;15M05;Nouveau-n�s de 3300g et �ge gestationnel de 40 SA et assimil�s (groupe nouveau-n�s 1)
+15;15M06;Nouveau-n�s de 2400g et �ge gestationnel de 38 SA et assimil�s (groupe nouveau-n�s 2)
+15;15M07;Nouveau-n�s de 2200g et �ge gestationnel de 37 SA et assimil�s (groupe nouveau-n�s 3)
+15;15M08;Nouveau-n�s de 2000g et �ge gestationnel de 37 SA et assimil�s (groupe nouveau-n�s 4)
+15;15M09;Nouveau-n�s de 1800g et �ge gestationnel de 36 SA et assimil�s (groupe nouveau-n�s 5)
+15;15M10;Nouveau-n�s de 1700g et �ge gestationnel de 35 SA et assimil�s (groupe nouveau-n�s 6)
+15;15M11;Nouveau-n�s de 1500g et �ge gestationnel de 33 SA et assimil�s (groupe nouveau-n�s 7)
+15;15M12;Nouveau-n�s de 1300g et �ge gestationnel de 32 SA et assimil�s (groupe nouveau-n�s 8)
+15;15M13;Nouveau-n�s de 1100g et �ge gestationnel de 30 SA et assimil�s (groupe nouveau-n�s 9)
+15;15M14;Nouveau-n�s de 800g et �ge gestationnel de 28 SA et assimil�s (groupe nouveau-n�s 10)
+15;15Z10;Mort-n�s
+16;16C02;Interventions sur la rate
+16;16C03;Autres interventions pour affections du sang et des organes h�matopo��tiques
+16;16M06;Affections de la rate
+16;16M07;Donneurs de moelle
+16;16M08;D�ficits immunitaires
+16;16M09;Autres affections du syst�me r�ticuloendoth�lial ou immunitaire
+16;16M10;Troubles s�v�res de la lign�e �rythrocytaire, �ge sup�rieur � 17 ans
+16;16M11;Autres troubles de la lign�e �rythrocytaire, �ge sup�rieur � 17 ans
+16;16M12;Purpuras
+16;16M13;Autres troubles de la coagulation
+16;16M14;Explorations et surveillance pour affections du sang et des organes h�matopo��tiques
+16;16M15;Sympt�mes et autres recours aux soins de la CMD 16
+16;16M16;Troubles s�v�res de la lign�e �rythrocytaire, �ge inf�rieur � 18 ans
+16;16M17;Autres troubles de la lign�e �rythrocytaire, �ge inf�rieur � 18 ans
+16;16M18;Autres affections h�matologiques concernant majoritairement la petite enfance
+17;17C06;Interventions majeures de la CMD17
+17;17C07;Interventions interm�diaires de la CMD17
+17;17C08;Interventions mineures de la CMD17
+17;17K04;Autres irradiations
+17;17K05;Curieth�rapies de la prostate par implants permanents
+17;17K07;Affections my�loprolif�ratives et tumeurs de si�ge impr�cis sans acte op�ratoire, avec anesth�sie, en ambulatoire
+17;17K08;Autres curieth�rapies
+17;17K09;Irradiations internes
+17;17M05;Chimioth�rapie pour leuc�mie aig�e
+17;17M06;Chimioth�rapie pour autre tumeur
+17;17M08;Leuc�mies aig�es, �ge inf�rieur � 18 ans
+17;17M09;Leuc�mies aig�es, �ge sup�rieur � 17 ans
+17;17M14;Explorations et surveillance pour affections my�loprolif�ratives et tumeurs de si�ge impr�cis ou diffus
+17;17M15;Lymphomes et autres affections malignes lympho�des
+17;17M16;H�mopathies my�lo�des chroniques
+17;17M17;Autres affections et tumeurs de si�ge impr�cis ou diffus
+18;18C02;Interventions pour maladies infectieuses ou parasitaires
+18;18M02;Maladies virales et fi�vres d'�tiologie ind�termin�e, �ge inf�rieur � 18 ans
+18;18M03;Maladies virales, �ge sup�rieur � 17 ans
+18;18M04;Fi�vres d'�tiologie ind�termin�e, �ge sup�rieur � 17 ans
+18;18M06;Sepsis, �ge inf�rieur � 18 ans
+18;18M07;Sepsis, �ge sup�rieur � 17 ans
+18;18M09;Paludisme
+18;18M10;Maladies infectieuses s�v�res
+18;18M11;Autres maladies infectieuses ou parasitaires
+18;18M12;Explorations et surveillance pour maladies infectieuses ou parasitaires
+18;18M13;Affections de la CMD 18 avec d�c�s : s�jours de moins de 2 jours
+18;18M14;Sympt�mes et autres recours aux soins de la CMD 18
+18;18M15;Autres maladies infectieuses concernant majoritairement la petite enfance
+19;19C02;Interventions chirurgicales avec un diagnostic principal de maladie mentale
+19;19M02;Troubles aigus de l'adaptation et du fonctionnement psychosocial
+19;19M06;Troubles mentaux d'origine organique et retards mentaux, �ge sup�rieur � 79 ans
+19;19M07;Troubles mentaux d'origine organique et retards mentaux, �ge inf�rieur � 80 ans
+19;19M10;N�vroses autres que les n�vroses d�pressives
+19;19M11;N�vroses d�pressives
+19;19M12;Anorexie mentale et boulimie
+19;19M13;Autres troubles de la personnalit� et du comportement avec r�actions impulsives
+19;19M14;Troubles bipolaires et syndromes d�pressifs s�v�res
+19;19M15;Autres psychoses, �ge sup�rieur � 79 ans
+19;19M16;Autres psychoses, �ge inf�rieur � 80 ans
+19;19M17;Maladies et troubles du d�veloppement psychologiques de l'enfance
+19;19M18;Autres maladies et troubles mentaux de l'enfance
+19;19M19;Troubles de l'humeur
+19;19M20;Autres troubles mentaux
+19;19M21;Explorations et surveillance pour maladies et troubles mentaux
+19;19M22;Sympt�mes et autres recours aux soins de la CMD 19
+20;20Z02;Toxicomanies non �thyliques avec d�pendance
+20;20Z03;Abus de drogues non �thyliques sans d�pendance
+20;20Z04;Ethylisme avec d�pendance
+20;20Z05;Ethylisme aigu
+20;20Z06;Troubles mentaux organiques induits par l'alcool ou d'autres substances
+21;21C04;Interventions sur la main ou le poignet � la suite de blessures
+21;21C05;Autres interventions pour blessures ou complications d'acte
+21;21C06;Greffes de peau ou parages de plaies pour l�sions autres que des br�lures
+21;21K02;Traumatismes, allergies et empoisonnements sans acte op�ratoire, avec anesth�sie, en ambulatoire
+21;21M02;Effets toxiques des m�dicaments et substances biologiques, �ge inf�rieur � 18 ans
+21;21M04;R�actions allergiques non class�es ailleurs, �ge inf�rieur � 18 ans
+21;21M05;R�actions allergiques non class�es ailleurs, �ge sup�rieur � 17 ans
+21;21M06;Traumatismes impr�cis, �ge inf�rieur � 18 ans
+21;21M07;Traumatismes impr�cis, �ge sup�rieur � 17 ans
+21;21M10;Effets toxiques des m�dicaments et substances biologiques, �ge sup�rieur � 17 ans
+21;21M11;Effets toxiques des autres substances chimiques
+21;21M12;Autres effets toxiques
+21;21M13;Maltraitance
+21;21M14;Autres traumatismes et effets nocifs autres que les intoxications
+21;21M15;Rejets de greffe
+21;21M16;Autres complications iatrog�niques non class�es ailleurs
+22;22C02;Br�lures non �tendues avec greffe cutan�e
+22;22C03;Br�lures non �tendues avec parages de plaie ou autres interventions chirurgicales
+22;22K02;Br�lures sans acte op�ratoire, avec anesth�sie, en ambulatoire
+22;22M02;Br�lures et gelures non �tendues sans intervention chirurgicale
+22;22Z02;Br�lures �tendues
+22;22Z03;Br�lures avec transfert vers un autre �tablissement MCO : s�jours de moins de 2 jours
+23;23C02;Interventions chirurgicales avec autres motifs de recours aux services de sant�
+23;23K02;Explorations nocturnes et apparent�es : s�jours de moins de 2 jours
+23;23K03;Motifs de recours de la CMD 23 sans acte op�ratoire, avec anesth�sie, en ambulatoire
+23;23M02;R��ducation
+23;23M06;Autres facteurs influant sur l'�tat de sant�
+23;23M07;Autres motifs de recours pour infection � VIH, en ambulatoire
+23;23M08;Autres motifs de recours chez un patient diab�tique, en ambulatoire
+23;23M09;Chimioth�rapie pour affections non tumorales
+23;23M10;Soins de contr�le chirurgicaux
+23;23M11;Autres motifs concernant majoritairement la petite enfance
+23;23M14;Traitements prophylactiques
+23;23M15;Actes non effectu�s en raison d'une contre-indication
+23;23M16;Convalescences et autres motifs sociaux
+23;23M19;Explorations et surveillance pour autres motifs de recours aux soins
+23;23M20;Autres sympt�mes et motifs de recours aux soins de la CMD 23
+23;23M21;D�sensibilisations et tests allergologiques n�cessitant une hospitalisation
+23;23Z02;Soins Palliatifs, avec ou sans acte
+23;23Z03;Interventions de confort et autres interventions non prises en charge par l'assurance maladie obligatoire
+25;25C02;Interventions pour maladie due au VIH
+25;25M02;Autres maladies dues au VIH
+25;25Z02;Maladies dues au VIH, avec d�c�s
+25;25Z03;Maladies dues au VIH, �ge inf�rieur � 13 ans
+26;26C02;Interventions pour traumatismes multiples graves
+26;26M02;Traumatismes multiples graves
+27;27C02;Transplantations h�patiques
+27;27C03;Transplantations pancr�atiques
+27;27C04;Transplantations pulmonaires
+27;27C05;Transplantations cardiaques
+27;27C06;Transplantations r�nales
+27;27C07;Autres transplantations
+27;27Z02;Allogreffes de cellules souches h�matopo��tiques
+27;27Z03;Autogreffes de cellules souches h�matopo��tiques
+27;27Z04;Greffes de cellules souches h�matopo��tiques, en ambulatoire
+28;28Z01;Entra�nements � la dialyse p�riton�ale automatis�e, en s�ances
+28;28Z02;Entra�nements � la dialyse p�riton�ale continue ambulatoire, en s�ances
+28;28Z03;Entra�nements � l'h�modialyse, en s�ances
+28;28Z04;H�modialyse, en s�ances
+28;28Z07;Chimioth�rapie pour tumeur, en s�ances
+28;28Z10;Curieth�rapie, en s�ances
+28;28Z11;Techniques sp�ciales d'irradiation externe, en s�ances
+28;28Z14;Transfusions, en s�ances
+28;28Z15;Oxyg�noth�rapie hyperbare, en s�ances
+28;28Z16;Aph�r�ses sanguines, en s�ances
+28;28Z17;Chimioth�rapie pour affection non tumorale, en s�ances
+28;28Z18;Radioth�rapie conformationnelle avec modulation d'intensit�, en s�ances
+28;28Z19;Pr�parations � une irradiation externe par RCMI ou techniques sp�ciales
+28;28Z20;Pr�parations � une irradiation externe avec dosim�trie tridimensionnelle avec HDV
+28;28Z21;Pr�parations � une irradiation externe avec dosim�trie tridimensionnelle sans HDV
+28;28Z22;Autres pr�parations � une irradiation externe
+28;28Z23;Techniques complexes d'irradiation externe avec repositionnement, en s�ances
+28;28Z24;Techniques complexes d'irradiation externe sans repositionnement, en s�ances
+28;28Z25;Autres techniques d'irradiation externe, en s�ances
