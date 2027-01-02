@@ -10,6 +10,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  History,
   Info,
   Loader2,
   Plus,
@@ -30,16 +31,18 @@ import {
 } from "@/lib/csarPresets";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import { CsarPointsSimulator } from "./CsarPointsSimulator";
+import { CsarHistoryView } from "./CsarHistoryView";
 import type {
   CsarAct,
   CsarChapter,
   CsarGnRef,
+  CsarHistoryData,
   CsarIntervenantRef,
   CsarModTranscode,
   CsarModulateurRef,
 } from "@/lib/pmsiExtras";
 
-type SubTab = "csar" | "simulator" | "modulateurs";
+type SubTab = "csar" | "simulator" | "modulateurs" | "history";
 type ActTypeFilter = "" | "E" | "S" | "M" | "P";
 
 const TYPE_META: Record<string, { label: string; badge: string }> = {
@@ -72,6 +75,13 @@ function splitDescription(text: string): string[] {
 export function CsarFgTab() {
   const [sub, setSub] = useLocalStorage<SubTab>("dim:csar:subtab", "csar");
   const [simLines, setSimLines] = useLocalStorage<SimLine[]>(SIM_LINES_KEY, []);
+
+  // Repli si localStorage contenait encore l'ancien sous-onglet "ccam"
+  useEffect(() => {
+    if ((sub as string) === "ccam") {
+      setSub("csar");
+    }
+  }, [sub, setSub]);
   const [lastAdded, setLastAdded] = useState<{ code: string; label: string; count: number } | null>(null);
   const addedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -109,8 +119,29 @@ export function CsarFgTab() {
   const [gnList, setGnList] = useState<CsarGnRef[]>([]);
   const [modulateurs, setModulateurs] = useState<CsarModulateurRef[]>([]);
   const [modulateursTranscodage, setModulateursTranscodage] = useState<CsarModTranscode[]>([]);
+  const [csarHistory, setCsarHistory] = useState<CsarHistoryData | null>(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const historyFetchedRef = useRef(false);
   const csarAbortRef = useRef<AbortController | null>(null);
   const csarRefsLoadedRef = useRef(false);
+
+  useEffect(() => {
+    if (sub !== "history" || historyFetchedRef.current) return;
+    historyFetchedRef.current = true;
+    setHistoryLoading(true);
+    fetch("/api/csar-history")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: CsarHistoryData | null) => {
+        if (data) setCsarHistory(data);
+        else historyFetchedRef.current = false;
+      })
+      .catch(() => {
+        historyFetchedRef.current = false;
+      })
+      .finally(() => {
+        setHistoryLoading(false);
+      });
+  }, [sub]);
 
   const loadCsar = useCallback(async () => {
     csarAbortRef.current?.abort();
@@ -265,6 +296,7 @@ export function CsarFgTab() {
               ["csar", "Catalogue & Transcodeur CSAR", ArrowRightLeft],
               ["simulator", "Simulateur de points", Calculator],
               ["modulateurs", "Modulateurs & Transcodage", SlidersHorizontal],
+              ["history", "Historique", History],
             ] as const
           ).map(([key, label, Icon]) => (
             <button
@@ -345,7 +377,7 @@ export function CsarFgTab() {
             <div className="text-xs text-indigo-950 dark:text-indigo-100">
               <span className="font-semibold">Évolutions CSAR 2027</span>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {["05E02", "05S02", "10S04", "11E10", "11E12", "11E13", "11S13"].map((code) => (
                 <button
                   key={code}
@@ -356,6 +388,14 @@ export function CsarFgTab() {
                   {code}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => setSub("history")}
+                className="ml-1 inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-indigo-700 dark:bg-indigo-500 dark:text-slate-950 dark:hover:bg-indigo-400"
+              >
+                Historique
+                <ArrowRight className="h-3 w-3" />
+              </button>
             </div>
           </div>
 
@@ -700,7 +740,7 @@ export function CsarFgTab() {
                           ))}
                         {intervenant && !act.intervenants.includes(intervenant) && (
                           <span
-                            title="Liste indicative inter_actes : cet intervenant n'est pas marqué comme attendu (1) pour cet acte dans v2027_fichier_associe_CSAR.xlsx"
+                            title="Liste indicative inter_actes : cet intervenant n'est pas marqué comme attendu (1) pour cet acte dans CSARR-CSAR/latest/csar_fichier_associe.xlsx"
                             className="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300"
                           >
                             Hors liste indicative int. {intervenant}
@@ -1110,7 +1150,7 @@ export function CsarFgTab() {
               Table de transcodage des modulateurs CSARR → CSAR
             </h3>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Source : <code className="font-mono">v2027_fichier_associe_CSAR.xlsx</code> (onglet{" "}
+              Source : <code className="font-mono">data/input/CSARR-CSAR/latest/csar_fichier_associe.xlsx</code> (onglet{" "}
               <code className="font-mono">transcodage_modulateurs</code>).
             </p>
             <div className="mt-3 overflow-x-auto">
@@ -1217,6 +1257,18 @@ export function CsarFgTab() {
             ))}
           </div>
         </div>
+      )}
+
+      {/* Sub-tab 4: Historique des évolutions CSAR / CSARR */}
+      {sub === "history" && (
+        historyLoading || !csarHistory ? (
+          <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-10 text-xs text-slate-500 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+            <Loader2 className="h-4 w-4 animate-spin text-teal-600" />
+            Chargement de l’historique CSAR / CSARR…
+          </div>
+        ) : (
+          <CsarHistoryView history={csarHistory} onSelectCode={jumpToCode} />
+        )
       )}
     </div>
   );

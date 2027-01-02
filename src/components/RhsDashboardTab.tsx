@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Clock,
   Download,
   FileCode2,
   FileJson,
@@ -21,7 +22,9 @@ import {
   Search,
   Share2,
   ShieldAlert,
+  TrendingUp,
   Upload,
+  X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -38,6 +41,19 @@ import {
   RHS_SNAPSHOT_SCHEMA,
 } from "@/lib/rhsExport";
 import { buildInteractiveDashboardHtmlReport } from "@/lib/rhsInteractiveExport";
+import {
+  AVQ_ITEM_LABELS,
+  type AvqDeltaFilter,
+  type AvqItemFilter,
+  formatAvqDeltaLabel,
+  formatWeekdayFilterLabel,
+  type IntensityFilter,
+  matchesAvqDeltaFilter,
+  matchesAvqItemFilter,
+  matchesIntensityFilter,
+  matchesWeekdayFilter,
+  type WeekdayFilter,
+} from "@/lib/rhsClinicalFilters";
 import { parseRhsContent, SMR_RHS_FIXED_FIELDS } from "@/lib/rhsParser";
 import { generateSampleRhsFile } from "@/lib/rhsSample";
 import {
@@ -59,10 +75,14 @@ import {
   SeverityRingChart,
   WeeklyActivityChart,
 } from "./RhsCharts";
+import { FormatsHistoryView } from "./FormatsHistoryView";
 import { RhsClinicalAnalysisView } from "./RhsClinicalAnalysisView";
+import { RhsOngoingTab } from "./RhsOngoingTab";
 import { RhsShareModal } from "./RhsShareModal";
+import { RhsTemporalModal } from "./RhsTemporalModal";
+import type { TemporalMetricId } from "@/lib/rhsTemporal";
 
-type SubView = "overview" | "quality" | "clinical" | "stays";
+type SubView = "overview" | "quality" | "clinical" | "ongoing" | "stays" | "formats";
 type SortField = "severity" | "numSejour" | "dms" | "days" | "avq" | "csar" | "issues";
 
 const PAGE_SIZE = 20;
@@ -169,6 +189,7 @@ export function RhsDashboardTab() {
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [anonymizeHtml, setAnonymizeHtml] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [temporalMetric, setTemporalMetric] = useState<TemporalMetricId | null>(null);
   const [shareMeta, setShareMeta] = useState<{
     exportedAt: string;
     encrypted: boolean;
@@ -188,20 +209,24 @@ export function RhsDashboardTab() {
   const [dictCheckEnabled, setDictCheckEnabled] = useState(true);
 
   const [subView, setSubView] = useState<SubView>("overview");
+  const [emptyTab, setEmptyTab] = useState<"import" | "formats">("import");
   const [hospFilter, setHospFilter] = useState<"ALL" | "HC" | "HTP">("ALL");
   const [cmFilter, setCmFilter] = useState("");
   const [gnFilter, setGnFilter] = useState("");
+  const [gmeFilter, setGmeFilter] = useState("");
   const [severityFilter, setSeverityFilter] = useState<"ALL" | IssueSeverity | "ok">("ALL");
   const [ruleFilter, setRuleFilter] = useState("");
-  const [heteroOnly, setHeteroOnly] = useState(false);
   const [csarRateFilter, setCsarRateFilter] = useState<"ALL" | "ZERO" | "LT1" | "MID" | "HIGH">("ALL");
+  const [intensityFilter, setIntensityFilter] = useState<IntensityFilter | null>(null);
+  const [avqItemFilter, setAvqItemFilter] = useState<AvqItemFilter | null>(null);
+  const [avqDeltaFilter, setAvqDeltaFilter] = useState<AvqDeltaFilter>("");
+  const [weekdayFilter, setWeekdayFilter] = useState<WeekdayFilter | null>(null);
   const [searchText, setSearchText] = useState("");
   const [sortField, setSortField] = useState<SortField>("severity");
   const [sortAsc, setSortAsc] = useState(true);
   const [page, setPage] = useState(1);
   const [expandedStay, setExpandedStay] = useState<string | null>(null);
   const [qualitySevFilter, setQualitySevFilter] = useState<"ALL" | IssueSeverity>("ALL");
-  const [showHeteroDetails, setShowHeteroDetails] = useState(false);
 
   useEffect(() => {
     if (!exportMenuOpen) return;
@@ -239,8 +264,11 @@ export function RhsDashboardTab() {
     setGnFilter("");
     setSeverityFilter("ALL");
     setHospFilter("ALL");
-    setHeteroOnly(false);
     setCsarRateFilter("ALL");
+    setIntensityFilter(null);
+    setAvqItemFilter(null);
+    setAvqDeltaFilter("");
+    setWeekdayFilter(null);
     setSearchText("");
     setCodeRefs(null);
     setTarifs(null);
@@ -330,6 +358,7 @@ export function RhsDashboardTab() {
       const cimSet = new Set<string>();
       const ccamSet = new Set<string>();
       const gmtSet = new Set<string>();
+      const gnSet = new Set<string>();
       for (const r of res.records) {
         if (r.parseError) continue;
         if (r.fppc) cimSet.add(r.fppc);
@@ -338,8 +367,9 @@ export function RhsDashboardTab() {
         for (const d of r.das) cimSet.add(d);
         for (const c of r.ccamActs) ccamSet.add(c.code);
         if (r.gmt) gmtSet.add(r.gmt);
+        if (r.gme && r.gme.length >= 4) gnSet.add(r.gme.slice(0, 4));
       }
-      if (cimSet.size === 0 && ccamSet.size === 0 && gmtSet.size === 0) return;
+      if (cimSet.size === 0 && ccamSet.size === 0 && gmtSet.size === 0 && gnSet.size === 0) return;
 
       setValidatingCodes(true);
       try {
@@ -350,11 +380,17 @@ export function RhsDashboardTab() {
             cimCodes: Array.from(cimSet),
             ccamCodes: Array.from(ccamSet),
             gmtCodes: Array.from(gmtSet),
+            gnCodes: Array.from(gnSet),
           }),
         });
         if (!resp.ok) return;
         const data = (await resp.json()) as RhsCodeRefMap & { gmtTarifs?: TarifsLookup };
-        setCodeRefs({ cim: data.cim || {}, cmaCcam: data.cmaCcam || {} });
+        setCodeRefs({
+          cim: data.cim || {},
+          cmaCcam: data.cmaCcam || {},
+          ccamLabels: data.ccamLabels || {},
+          gnThresholds: data.gnThresholds || {},
+        });
         setTarifs(data.gmtTarifs || null);
       } catch {
         // Silently degrade to structural checks if dictionary API is unreachable
@@ -376,6 +412,11 @@ export function RhsDashboardTab() {
       setGnFilter("");
       setSeverityFilter("ALL");
       setHospFilter("ALL");
+      setCsarRateFilter("ALL");
+      setIntensityFilter(null);
+      setAvqItemFilter(null);
+      setAvqDeltaFilter("");
+      setWeekdayFilter(null);
       setSearchText("");
       setCodeRefs(null);
       setTarifs(null);
@@ -384,6 +425,7 @@ export function RhsDashboardTab() {
       setShareMeta(null);
       setPendingEncryptedHash(null);
       setShareModalOpen(false);
+      setTemporalMetric(null);
       setExportMenuOpen(false);
       clearShareHash();
 
@@ -445,6 +487,11 @@ export function RhsDashboardTab() {
           setGnFilter("");
           setSeverityFilter("ALL");
           setHospFilter("ALL");
+          setCsarRateFilter("ALL");
+          setIntensityFilter(null);
+          setAvqItemFilter(null);
+          setAvqDeltaFilter("");
+          setWeekdayFilter(null);
           setSearchText("");
           setCodeRefs(null);
           setTarifs(null);
@@ -525,9 +572,9 @@ export function RhsDashboardTab() {
       if (hospFilter !== "ALL" && s.typeHosp !== hospFilter) return false;
       if (cmFilter && s.cm !== cmFilter) return false;
       if (gnFilter && s.gn !== gnFilter) return false;
+      if (gmeFilter && s.gme !== gmeFilter) return false;
       if (severityFilter !== "ALL" && s.worstSeverity !== severityFilter) return false;
       if (ruleFilter && !s.issues.some((i) => i.ruleId === ruleFilter)) return false;
-      if (heteroOnly && !s.gmeHeterogeneous) return false;
       if (csarRateFilter !== "ALL") {
         const rate = s.csarActsPerDay ?? 0;
         if (csarRateFilter === "ZERO" && s.csarCount > 0) return false;
@@ -535,6 +582,10 @@ export function RhsDashboardTab() {
         if (csarRateFilter === "MID" && !(rate >= 1 && rate <= 1.5)) return false;
         if (csarRateFilter === "HIGH" && !(rate > 1.5)) return false;
       }
+      if (intensityFilter && !matchesIntensityFilter(s, intensityFilter)) return false;
+      if (avqItemFilter && !matchesAvqItemFilter(s, avqItemFilter)) return false;
+      if (avqDeltaFilter && !matchesAvqDeltaFilter(s, avqDeltaFilter)) return false;
+      if (weekdayFilter && !matchesWeekdayFilter(s, weekdayFilter)) return false;
       if (q) {
         const hay = `${s.numSejour} ${s.um} ${s.mmp} ${s.ae} ${s.fppc} ${s.gme} ${s.gmt} ${s.das.join(" ")}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -560,19 +611,18 @@ export function RhsDashboardTab() {
     hospFilter,
     cmFilter,
     gnFilter,
+    gmeFilter,
     severityFilter,
     ruleFilter,
-    heteroOnly,
     csarRateFilter,
+    intensityFilter,
+    avqItemFilter,
+    avqDeltaFilter,
+    weekdayFilter,
     searchText,
     sortField,
     sortAsc,
   ]);
-
-  const heterogeneousStays = useMemo(
-    () => (fullSummary ? fullSummary.stays.filter((s) => s.gmeHeterogeneous) : []),
-    [fullSummary],
-  );
 
   const totalPages = Math.max(1, Math.ceil(filteredStays.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -594,10 +644,14 @@ export function RhsDashboardTab() {
     hospFilter !== "ALL" ||
       cmFilter ||
       gnFilter ||
+      gmeFilter ||
       severityFilter !== "ALL" ||
       ruleFilter ||
-      heteroOnly ||
       csarRateFilter !== "ALL" ||
+      intensityFilter ||
+      avqItemFilter ||
+      avqDeltaFilter ||
+      weekdayFilter ||
       searchText.trim(),
   );
 
@@ -605,10 +659,14 @@ export function RhsDashboardTab() {
     setHospFilter("ALL");
     setCmFilter("");
     setGnFilter("");
+    setGmeFilter("");
     setSeverityFilter("ALL");
     setRuleFilter("");
-    setHeteroOnly(false);
     setCsarRateFilter("ALL");
+    setIntensityFilter(null);
+    setAvqItemFilter(null);
+    setAvqDeltaFilter("");
+    setWeekdayFilter(null);
     setSearchText("");
     setPage(1);
   };
@@ -683,6 +741,44 @@ export function RhsDashboardTab() {
 
     return (
       <div className="space-y-4">
+        {/* Sub-navigation Dashboard (accessible sans import RHS) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+            <button
+              type="button"
+              onClick={() => setEmptyTab("import")}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                emptyTab === "import"
+                  ? "bg-white text-teal-700 shadow-xs dark:bg-slate-900 dark:text-teal-300"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+              }`}
+            >
+              <BarChart3 className="h-3.5 w-3.5" />
+              Analyse RHS
+            </button>
+            <button
+              type="button"
+              onClick={() => setEmptyTab("formats")}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                emptyTab === "formats"
+                  ? "bg-white text-teal-700 shadow-xs dark:bg-slate-900 dark:text-teal-300"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+              }`}
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              Formats
+            </button>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+            {emptyTab === "import"
+              ? "Secteur actif : SMR · MCO, HAD, PSY à venir"
+              : "16 classeurs ATIH 2026–2027 (standard, anonymes, Visual)"}
+          </span>
+        </div>
+
+        {emptyTab === "formats" ? (
+          <FormatsHistoryView />
+        ) : (
         <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
             <div>
@@ -811,7 +907,14 @@ export function RhsDashboardTab() {
               className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
             >
               {showSpec ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-              Spécification du format fixe RHS SMR pris en charge (et note Formats_SMR_2027.xlsx)
+              Spécification du format fixe RHS SMR pris en charge (source : data/input/Formats/2027/standard/formats_smr_2027.xlsx)
+            </button>
+            <button
+              type="button"
+              onClick={() => setEmptyTab("formats")}
+              className="ml-3 text-xs font-semibold text-teal-700 hover:underline dark:text-teal-400"
+            >
+              Ouvrir le référentiel des formats →
             </button>
 
             {showSpec && (
@@ -847,6 +950,7 @@ export function RhsDashboardTab() {
             )}
           </div>
         </div>
+        )}
       </div>
     );
   }
@@ -1118,14 +1222,17 @@ export function RhsDashboardTab() {
             shareMeta
               ? ([
                   ["overview", "Synthèse & Analytics", BarChart3],
-                  ["quality", `Qualité du codage (${fullSummary.quality.totalIssues})`, ShieldAlert],
                   ["clinical", "AVQ & Clinique", Activity],
+                  ["quality", `Qualité du codage (${fullSummary.quality.totalIssues})`, ShieldAlert],
+                  ["formats", "Formats", FileSpreadsheet],
                 ] as const)
               : ([
                   ["overview", "Synthèse & Analytics", BarChart3],
-                  ["quality", `Qualité du codage (${fullSummary.quality.totalIssues})`, ShieldAlert],
                   ["clinical", "AVQ & Clinique", Activity],
+                  ["quality", `Qualité du codage (${fullSummary.quality.totalIssues})`, ShieldAlert],
+                  ["ongoing", `En cours (${fullSummary.inProgressStays})`, Clock],
                   ["stays", `Séjours (${filteredStays.length})`, FileText],
+                  ["formats", "Formats", FileSpreadsheet],
                 ] as const)
           ).map(([key, label, Icon]) => (
             <button
@@ -1152,89 +1259,150 @@ export function RhsDashboardTab() {
         </span>
       </div>
 
-      {/* KPI Strip — flat single-elevation hairline-divided metrics */}
-      <div className="grid grid-cols-2 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-3 lg:grid-cols-6 lg:divide-x lg:divide-y-0">
-        <div className="p-4">
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Séjours</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums dark:text-slate-100">
-            {fullSummary.totalStays}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-            {fullSummary.hcStays} HC · {fullSummary.htpStays} HTP
-            {fullSummary.inProgressStays > 0 ? ` · ${fullSummary.inProgressStays} en cours` : ""}
-          </p>
-        </div>
-
-        <div className="p-4">
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">RHS &amp; Journées</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums dark:text-slate-100">
-            {fullSummary.totalPresenceDays.toLocaleString("fr-FR")}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-            {fullSummary.totalRhs} RHS · {fullSummary.totalMonFriDays} j lun–ven
-          </p>
-        </div>
-
-        <div className="p-4">
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">DMS globale</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums dark:text-slate-100">
-            {fullSummary.dms.overall.mean.toLocaleString("fr-FR")} <span className="text-sm font-normal text-slate-500">j</span>
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-            Méd. {fullSummary.dms.overall.median.toLocaleString("fr-FR")} j
-            {fullSummary.dms.overall.p25 !== undefined && fullSummary.dms.overall.p75 !== undefined
-              ? ` · IQR ${fullSummary.dms.overall.p25.toLocaleString("fr-FR")}–${fullSummary.dms.overall.p75.toLocaleString("fr-FR")}`
-              : ` · P90 ${fullSummary.dms.overall.p90.toLocaleString("fr-FR")} j`}
-          </p>
-        </div>
-
-        <div className="p-4">
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Qualité du codage</p>
-          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-rose-600 dark:text-rose-400">
-            {fullSummary.quality.criticalCount}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-            critiques · {fullSummary.quality.alertCount} alertes · {fullSummary.quality.infoCount} info
-          </p>
-        </div>
-
-        <div className="p-4">
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Points CSAR / j</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums dark:text-slate-100">
-            {fullSummary.avgCsarPointsPerMonFriDay !== null
-              ? fullSummary.avgCsarPointsPerMonFriDay.toLocaleString("fr-FR")
-              : "—"}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-            {fullSummary.totalCsarActs} actes ({fullSummary.avgCsarActsPerStay.toLocaleString("fr-FR")}/séj.)
-          </p>
-        </div>
-
-        <div className="p-4">
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Valorisation ind.</p>
-          <p className="mt-1 font-mono text-xl font-bold text-teal-700 tabular-nums dark:text-teal-300">
-            {fullSummary.valorisation ? formatEuro(fullSummary.valorisation.totalDaf) : "—"}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-            {fullSummary.valorisation
-              ? `DAF · ${fullSummary.valorisation.pricedStays} séj. (OQN ${formatEuro(fullSummary.valorisation.totalOqn)})`
-              : "GMT absent du fichier"}
-          </p>
-        </div>
-      </div>
-
       {/* === SUB-VIEW 1: OVERVIEW & ANALYTICS === */}
       {subView === "overview" && (
         <div className="space-y-4">
+          {/* KPI Strip — flat single-elevation hairline-divided metrics */}
+          <div className="grid grid-cols-2 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-3 lg:grid-cols-6 lg:divide-x lg:divide-y-0">
+            {(
+              [
+                {
+                  metric: "kpiStays" as const,
+                  title: "Séjours",
+                  tooltip: "Explorer l'évolution temporelle des séjours actifs",
+                  enabled: !shareMeta && fullSummary.stays.length > 0,
+                  value: String(fullSummary.totalStays),
+                  valueClass: "text-2xl text-slate-900 dark:text-slate-100",
+                  sub: `${fullSummary.hcStays} HC · ${fullSummary.htpStays} HTP${
+                    fullSummary.inProgressStays > 0 ? ` · ${fullSummary.inProgressStays} en cours` : ""
+                  }`,
+                },
+                {
+                  metric: "kpiDays" as const,
+                  title: "RHS & Journées",
+                  tooltip: "Explorer l'évolution temporelle des RHS et journées",
+                  enabled: !shareMeta && fullSummary.stays.length > 0,
+                  value: fullSummary.totalPresenceDays.toLocaleString("fr-FR"),
+                  valueClass: "text-2xl text-slate-900 dark:text-slate-100",
+                  sub: `${fullSummary.totalRhs} RHS · ${fullSummary.totalMonFriDays} j lun–ven`,
+                },
+                {
+                  metric: "dms" as const,
+                  title: "DMS (terminés)",
+                  tooltip: "Explorer l'évolution temporelle de la DMS des séjours terminés (sorties)",
+                  enabled: !shareMeta && fullSummary.stays.length > 0 && fullSummary.dms.overall.count > 0,
+                  value:
+                    fullSummary.dms.overall.count > 0 ? (
+                      <>
+                        {fullSummary.dms.overall.mean.toLocaleString("fr-FR")}{" "}
+                        <span className="text-sm font-normal text-slate-500">j</span>
+                      </>
+                    ) : (
+                      "—"
+                    ),
+                  valueClass: "text-2xl text-slate-900 dark:text-slate-100",
+                  sub:
+                    fullSummary.dms.overall.count > 0
+                      ? `Méd. ${fullSummary.dms.overall.median.toLocaleString("fr-FR")} j · ${fullSummary.dms.overall.count} sorties`
+                      : "Aucun séjour terminé",
+                },
+                {
+                  metric: "kpiQuality" as const,
+                  title: "Qualité du codage",
+                  tooltip: "Explorer l'évolution temporelle des anomalies",
+                  enabled: !shareMeta && fullSummary.stays.length > 0,
+                  value: String(fullSummary.quality.criticalCount),
+                  valueClass: "text-2xl text-rose-600 dark:text-rose-400",
+                  sub: `critiques · ${fullSummary.quality.alertCount} alertes · ${fullSummary.quality.infoCount} info`,
+                },
+                {
+                  metric: "kpiCsar" as const,
+                  title: "Points CSAR / j",
+                  tooltip: "Explorer l'évolution temporelle des points CSAR/j",
+                  enabled: !shareMeta && fullSummary.stays.length > 0,
+                  value:
+                    fullSummary.avgCsarPointsPerMonFriDay !== null
+                      ? fullSummary.avgCsarPointsPerMonFriDay.toLocaleString("fr-FR")
+                      : "—",
+                  valueClass: "text-2xl text-slate-900 dark:text-slate-100",
+                  sub: `${fullSummary.totalCsarActs} actes (${fullSummary.avgCsarActsPerStay.toLocaleString("fr-FR")}/séj.)`,
+                },
+                {
+                  metric: "kpiValorisation" as const,
+                  title: "Valorisation ind.",
+                  tooltip: "Explorer l'évolution temporelle de la valorisation indicative",
+                  enabled: !shareMeta && fullSummary.stays.length > 0 && Boolean(fullSummary.valorisation),
+                  value: fullSummary.valorisation ? formatEuro(fullSummary.valorisation.totalDaf) : "—",
+                  valueClass: "text-xl text-teal-700 dark:text-teal-300",
+                  sub: fullSummary.valorisation
+                    ? `DAF · ${fullSummary.valorisation.pricedStays} séj. (OQN ${formatEuro(fullSummary.valorisation.totalOqn)})`
+                    : "GMT absent du fichier",
+                },
+              ]
+            ).map((kpi) => {
+              const content = (
+                <>
+                  <div className="flex items-center justify-between gap-1.5">
+                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      {kpi.title}
+                    </p>
+                    {kpi.enabled && (
+                      <TrendingUp className="h-3 w-3 shrink-0 text-slate-300 transition group-hover:text-teal-600 dark:text-slate-600 dark:group-hover:text-teal-400" />
+                    )}
+                  </div>
+                  <p className={`mt-1 font-mono font-bold tabular-nums ${kpi.valueClass}`}>
+                    {kpi.value}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                    {kpi.sub}
+                  </p>
+                </>
+              );
+
+              if (!kpi.enabled) {
+                return (
+                  <div key={kpi.metric} className="p-4">
+                    {content}
+                  </div>
+                );
+              }
+
+              return (
+                <button
+                  key={kpi.metric}
+                  type="button"
+                  onClick={() => setTemporalMetric(kpi.metric)}
+                  title={kpi.tooltip}
+                  className="group p-4 text-left transition hover:bg-slate-50/90 focus:outline-none focus-visible:bg-teal-50/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-500 dark:hover:bg-slate-800/50 dark:focus-visible:bg-teal-950/30"
+                >
+                  {content}
+                </button>
+              );
+            })}
+          </div>
+
           <div className="grid gap-4 lg:grid-cols-12">
             <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:col-span-7">
-              <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   Distribution de la durée de séjour (DMS)
                 </h3>
-                <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-                  HC : {fullSummary.dms.hc.mean.toLocaleString("fr-FR")} j (méd. {fullSummary.dms.hc.median.toLocaleString("fr-FR")}) · HTP : {fullSummary.dms.htp.mean.toLocaleString("fr-FR")} j
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                    HC : {fullSummary.dms.hc.mean.toLocaleString("fr-FR")} j (méd. {fullSummary.dms.hc.median.toLocaleString("fr-FR")}) · HTP : {fullSummary.dms.htp.mean.toLocaleString("fr-FR")} j
+                  </span>
+                  {!shareMeta && fullSummary.stays.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setTemporalMetric("dms")}
+                      title="Explorer l'évolution temporelle de la DMS"
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-700 dark:hover:text-teal-300"
+                    >
+                      <TrendingUp className="h-3 w-3" />
+                      Évolution
+                    </button>
+                  )}
+                </div>
               </div>
               <DmsHistogramChart
                 data={fullSummary.dmsHistogram}
@@ -1243,68 +1411,40 @@ export function RhsDashboardTab() {
               />
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:col-span-5">
+            <div className="flex flex-col rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:col-span-5">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   Conformité des séjours
                 </h3>
-                <button
-                  type="button"
-                  onClick={() => setSubView("quality")}
-                  className="text-xs font-medium text-teal-700 hover:underline dark:text-teal-400"
-                >
-                  Voir l&apos;audit →
-                </button>
-              </div>
-              <SeverityRingChart
-                clean={fullSummary.quality.cleanStays}
-                infoOnly={fullSummary.quality.infoOnlyStays}
-                alertOnly={fullSummary.quality.alertOnlyStays}
-                critical={fullSummary.quality.criticalStays}
-              />
-              <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-center text-xs dark:border-slate-800">
-                <div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Âge moyen</p>
-                  <p className="font-mono font-semibold text-slate-900 tabular-nums dark:text-slate-100">
-                    {fullSummary.avgAge !== null ? `${fullSummary.avgAge.toLocaleString("fr-FR")} ans` : "—"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">AVQ phy. / cog.</p>
-                  <p className="font-mono font-semibold text-slate-900 tabular-nums dark:text-slate-100">
-                    {fullSummary.avgAvqPhy !== null ? fullSummary.avgAvqPhy.toLocaleString("fr-FR") : "—"} / {fullSummary.avgAvqCog !== null ? fullSummary.avgAvqCog.toLocaleString("fr-FR") : "—"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">DAS / RHS</p>
-                  <p className="font-mono font-semibold text-slate-900 tabular-nums dark:text-slate-100">
-                    {fullSummary.avgDasPerRhs.toLocaleString("fr-FR")}
-                  </p>
-                </div>
-              </div>
-              {(fullSummary.heterogeneousGmeCount ?? 0) > 0 && (
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] dark:border-slate-800">
-                  <span className="text-slate-600 dark:text-slate-300">
-                    Séjours HC à GME hétérogènes :{" "}
-                    <strong className="font-mono text-slate-900 tabular-nums dark:text-slate-100">
-                      {fullSummary.heterogeneousGmeCount}
-                    </strong>
-                  </span>
-                  {!shareMeta && (
+                <div className="flex items-center gap-2">
+                  {!shareMeta && fullSummary.stays.length > 0 && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setHeteroOnly(true);
-                        setPage(1);
-                        setSubView("stays");
-                      }}
-                      className="font-semibold text-teal-700 hover:underline dark:text-teal-400"
+                      onClick={() => setTemporalMetric("conformity")}
+                      title="Explorer l'évolution temporelle de la conformité"
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-700 dark:hover:text-teal-300"
                     >
-                      Filtrer →
+                      <TrendingUp className="h-3 w-3" />
+                      Évolution
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => setSubView("quality")}
+                    className="text-xs font-medium text-teal-700 hover:underline dark:text-teal-400"
+                  >
+                    Voir l&apos;audit →
+                  </button>
                 </div>
-              )}
+              </div>
+              <div className="flex flex-1 items-center justify-center py-2">
+                <SeverityRingChart
+                  clean={fullSummary.quality.cleanStays}
+                  infoOnly={fullSummary.quality.infoOnlyStays}
+                  alertOnly={fullSummary.quality.alertOnlyStays}
+                  critical={fullSummary.quality.criticalStays}
+                />
+              </div>
             </div>
           </div>
 
@@ -1321,16 +1461,113 @@ export function RhsDashboardTab() {
               <WeeklyActivityChart data={fullSummary.weeklyActivity} />
             </div>
 
+            <div className="grid gap-4 lg:col-span-6 sm:grid-cols-2">
+              <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Lourdeur (GL)
+                  </h3>
+                  {!shareMeta && fullSummary.stays.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setTemporalMetric("gl")}
+                      title="Explorer l'évolution temporelle de la lourdeur (GL)"
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-700 dark:hover:text-teal-300"
+                    >
+                      <TrendingUp className="h-3 w-3" />
+                      Évolution
+                    </button>
+                  )}
+                </div>
+                <DistributionBarList
+                  rows={fullSummary.glDistribution}
+                  barClassName="bg-teal-600 dark:bg-teal-500"
+                />
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Sévérité (GS)
+                  </h3>
+                  {!shareMeta && fullSummary.stays.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setTemporalMetric("gs")}
+                      title="Explorer l'évolution temporelle de la sévérité (GS)"
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-700 dark:hover:text-teal-300"
+                    >
+                      <TrendingUp className="h-3 w-3" />
+                      Évolution
+                    </button>
+                  )}
+                </div>
+                <DistributionBarList
+                  rows={fullSummary.gsDistribution}
+                  barClassName="bg-amber-500 dark:bg-amber-400"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-12">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:col-span-6">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Top Groupes Nosologiques (GN)
+                </h3>
+                {!shareMeta && fullSummary.stays.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setTemporalMetric("gn")}
+                    title="Explorer l'évolution temporelle des GN"
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-700 dark:hover:text-teal-300"
+                  >
+                    <TrendingUp className="h-3 w-3" />
+                    Évolution
+                  </button>
+                )}
+              </div>
+              <DistributionBarList
+                rows={fullSummary.gnDistribution.slice(0, 8)}
+                activeKey={gnFilter}
+                showDms
+                barClassName="bg-slate-700 dark:bg-slate-400"
+                onSelect={
+                  shareMeta
+                    ? undefined
+                    : (key) => {
+                        setGnFilter(key);
+                        setPage(1);
+                        if (key) setSubView("stays");
+                      }
+                }
+              />
+            </div>
+
             <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:col-span-6">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   Principales catégories majeures (CM)
                 </h3>
-                {!shareMeta && (
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Cliquer pour filtrer les séjours
-                  </span>
-                )}
+                <div className="flex items-center gap-2">
+                  {!shareMeta && (
+                    <span className="hidden text-[11px] text-slate-500 dark:text-slate-400 sm:inline">
+                      Cliquer pour filtrer
+                    </span>
+                  )}
+                  {!shareMeta && fullSummary.stays.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setTemporalMetric("cm")}
+                      title="Explorer l'évolution temporelle des CM"
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-700 dark:hover:text-teal-300"
+                    >
+                      <TrendingUp className="h-3 w-3" />
+                      Évolution
+                    </button>
+                  )}
+                </div>
               </div>
               <DistributionBarList
                 rows={fullSummary.cmDistribution.slice(0, 7)}
@@ -1349,98 +1586,51 @@ export function RhsDashboardTab() {
             </div>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-12">
-            <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:col-span-6">
-              <h3 className="mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Top Groupes Nosologiques (GN)
-              </h3>
+          {fullSummary.hasGmeData && (fullSummary.gmeDistribution?.length || 0) > 0 && (
+            <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Top Groupes Médico-Économiques (GME)
+                  </h3>
+                  <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                    {fullSummary.gmeDistribution!.length} GME distinct(s)
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {!shareMeta && (
+                    <span className="hidden text-[11px] text-slate-500 dark:text-slate-400 sm:inline">
+                      Cliquer pour filtrer
+                    </span>
+                  )}
+                  {!shareMeta && fullSummary.stays.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setTemporalMetric("gme")}
+                      title="Explorer l'évolution temporelle des GME"
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-700 dark:hover:text-teal-300"
+                    >
+                      <TrendingUp className="h-3 w-3" />
+                      Évolution
+                    </button>
+                  )}
+                </div>
+              </div>
               <DistributionBarList
-                rows={fullSummary.gnDistribution.slice(0, 8)}
-                activeKey={gnFilter}
+                rows={fullSummary.gmeDistribution!.slice(0, 10)}
+                activeKey={gmeFilter}
                 showDms
-                barClassName="bg-slate-700 dark:bg-slate-400"
+                barClassName="bg-teal-600 dark:bg-teal-500"
                 onSelect={
                   shareMeta
                     ? undefined
                     : (key) => {
-                        setGnFilter(key);
+                        setGmeFilter(key);
                         setPage(1);
                         if (key) setSubView("stays");
                       }
                 }
               />
-            </div>
-
-            <div className="grid gap-4 lg:col-span-6 sm:grid-cols-2">
-              <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                <h3 className="mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  Lourdeur (GL)
-                </h3>
-                <DistributionBarList
-                  rows={fullSummary.glDistribution}
-                  barClassName="bg-teal-600 dark:bg-teal-500"
-                />
-              </div>
-
-              <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                <h3 className="mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  Sévérité (GS)
-                </h3>
-                <DistributionBarList
-                  rows={fullSummary.gsDistribution}
-                  barClassName="bg-amber-500 dark:bg-amber-400"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Synthèse des principales anomalies */}
-          {fullSummary.quality.byRule.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  Règles qualité déclenchées ({fullSummary.quality.byRule.length})
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setSubView("quality")}
-                  className="text-xs font-medium text-teal-700 hover:underline dark:text-teal-400"
-                >
-                  Détail complet →
-                </button>
-              </div>
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                {fullSummary.quality.byRule.slice(0, 6).map((rule) => (
-                  <div
-                    key={rule.ruleId}
-                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <SeverityLabel severity={rule.severity} />
-                      <span className="truncate font-medium text-slate-800 dark:text-slate-200">
-                        {rule.label}
-                      </span>
-                      <span className="hidden text-slate-500 dark:text-slate-400 sm:inline">
-                        · {rule.category}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-slate-600 tabular-nums dark:text-slate-300">
-                        {rule.stayCount} séj. ({rule.count} occ.)
-                      </span>
-                      {!shareMeta && (
-                        <button
-                          type="button"
-                          onClick={() => jumpToRule(rule.ruleId)}
-                          className="whitespace-nowrap font-semibold text-teal-700 hover:underline dark:text-teal-400"
-                        >
-                          Voir
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
             </div>
           )}
         </div>
@@ -1531,75 +1721,6 @@ export function RhsDashboardTab() {
               ))}
             </div>
           )}
-
-          {!shareMeta && heterogeneousStays.length > 0 && (
-            <div className="border-t border-slate-200 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={() => setShowHeteroDetails((v) => !v)}
-                className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs font-semibold text-slate-800 transition hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800/40"
-              >
-                <span className="inline-flex items-center gap-2">
-                  {showHeteroDetails ? (
-                    <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-                  ) : (
-                    <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-                  )}
-                  Détail des séjours HC à GME hétérogènes ({heterogeneousStays.length})
-                </span>
-                <span className="text-[11px] font-normal text-slate-500 dark:text-slate-400">
-                  {showHeteroDetails ? "Masquer" : "Afficher le détail par semaine"}
-                </span>
-              </button>
-              {showHeteroDetails && (
-                <div className="overflow-x-auto border-t border-slate-100 dark:border-slate-800">
-                  <table className="w-full min-w-[640px] text-left text-xs">
-                    <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 dark:bg-slate-800/70 dark:text-slate-300">
-                      <tr>
-                        <th className="px-4 py-2">Séjour</th>
-                        <th className="px-4 py-2">UM</th>
-                        <th className="px-4 py-2 text-right">GME distincts</th>
-                        <th className="px-4 py-2">Répartition GME (RHS &amp; semaines)</th>
-                        <th className="px-4 py-2 text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {heterogeneousStays.map((s) => (
-                        <tr key={s.numSejour} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
-                          <td className="px-4 py-2 font-mono font-semibold text-slate-900 dark:text-slate-100">
-                            {s.numSejour}
-                          </td>
-                          <td className="px-4 py-2 text-slate-600 dark:text-slate-400">{s.um || "—"}</td>
-                          <td className="px-4 py-2 text-right font-mono font-semibold text-slate-900 tabular-nums dark:text-slate-100">
-                            {s.distinctGmeCount ?? s.gmeBreakdown?.length ?? 0}
-                          </td>
-                          <td className="px-4 py-2 font-mono text-[11px] text-slate-700 dark:text-slate-300">
-                            {(s.gmeBreakdown || [])
-                              .map((g) => `${g.gme} (${g.count} RHS : ${g.weeks.join(", ")})`)
-                              .join(" · ")}
-                          </td>
-                          <td className="px-4 py-2 text-right">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSearchText(s.numSejour);
-                                setExpandedStay(s.numSejour);
-                                setPage(1);
-                                setSubView("stays");
-                              }}
-                              className="font-semibold text-teal-700 hover:underline dark:text-teal-400"
-                            >
-                              Ouvrir
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          )}
         </div>
       )}
 
@@ -1609,11 +1730,66 @@ export function RhsDashboardTab() {
           summary={fullSummary}
           isShareView={Boolean(shareMeta)}
           onFilterCode={(code) => {
+            setHospFilter("ALL");
+            setIntensityFilter(null);
+            setAvqItemFilter(null);
+            setAvqDeltaFilter("");
+            setWeekdayFilter(null);
+            setRuleFilter("");
             setSearchText(code);
             setPage(1);
             setSubView("stays");
           }}
           onFilterRule={jumpToRule}
+          onFilterIntensity={(f) => {
+            setHospFilter("ALL");
+            setAvqItemFilter(null);
+            setAvqDeltaFilter("");
+            setWeekdayFilter(null);
+            setRuleFilter("");
+            setSearchText("");
+            setIntensityFilter(f);
+            setPage(1);
+            setSubView("stays");
+          }}
+          onFilterAvqItem={(f) => {
+            setHospFilter("ALL");
+            setIntensityFilter(null);
+            setAvqDeltaFilter("");
+            setWeekdayFilter(null);
+            setRuleFilter("");
+            setSearchText("");
+            setAvqItemFilter(f);
+            setPage(1);
+            setSubView("stays");
+          }}
+          onFilterAvqDelta={(f) => {
+            setHospFilter("ALL");
+            setIntensityFilter(null);
+            setAvqItemFilter(null);
+            setWeekdayFilter(null);
+            setRuleFilter("");
+            setSearchText("");
+            setAvqDeltaFilter(f);
+            setPage(1);
+            setSubView("stays");
+          }}
+          onFilterWeekday={(f) => {
+            setHospFilter("ALL");
+            setIntensityFilter(null);
+            setAvqItemFilter(null);
+            setAvqDeltaFilter("");
+            setRuleFilter("");
+            setSearchText("");
+            setWeekdayFilter(f);
+            setPage(1);
+            setSubView("stays");
+          }}
+          onOpenTemporal={
+            !shareMeta && fullSummary.stays.length > 0
+              ? (metric) => setTemporalMetric(metric)
+              : undefined
+          }
         />
       )}
 
@@ -1694,24 +1870,105 @@ export function RhsDashboardTab() {
               <option value="HIGH">&gt; 1,5 actes / j</option>
             </select>
 
-            <button
-              type="button"
-              onClick={() => {
-                setHeteroOnly((v) => !v);
-                setPage(1);
-              }}
-              className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
-                heteroOnly
-                  ? "border-teal-600 bg-teal-50 text-teal-800 dark:border-teal-500 dark:bg-teal-950/60 dark:text-teal-300"
-                  : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-              }`}
-            >
-              GME hétérogènes ({heterogeneousStays.length})
-            </button>
+            {gmeFilter && (
+              <span className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+                GME : <span className="font-mono">{gmeFilter}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGmeFilter("");
+                    setPage(1);
+                  }}
+                  aria-label={`Retirer le filtre GME ${gmeFilter}`}
+                  className="ml-0.5 rounded-xs p-0.5 text-teal-700 hover:bg-teal-100 hover:text-teal-900 dark:text-teal-300 dark:hover:bg-teal-900/70"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            )}
 
             {ruleFilter && (
               <span className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
                 Règle : {ruleFilter}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRuleFilter("");
+                    setPage(1);
+                  }}
+                  aria-label={`Retirer le filtre règle ${ruleFilter}`}
+                  className="ml-0.5 rounded-xs p-0.5 text-teal-700 hover:bg-teal-100 hover:text-teal-900 dark:text-teal-300 dark:hover:bg-teal-900/70"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            )}
+
+            {intensityFilter && (
+              <span className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+                Intensité {intensityFilter.mode} : {intensityFilter.code}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIntensityFilter(null);
+                    setPage(1);
+                  }}
+                  aria-label={`Retirer le filtre intensité ${intensityFilter.mode} ${intensityFilter.code}`}
+                  className="ml-0.5 rounded-xs p-0.5 text-teal-700 hover:bg-teal-100 hover:text-teal-900 dark:text-teal-300 dark:hover:bg-teal-900/70"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            )}
+
+            {avqItemFilter && (
+              <span className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+                {AVQ_ITEM_LABELS[avqItemFilter.key]} = {avqItemFilter.score}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAvqItemFilter(null);
+                    setPage(1);
+                  }}
+                  aria-label={`Retirer le filtre ${AVQ_ITEM_LABELS[avqItemFilter.key]} score ${avqItemFilter.score}`}
+                  className="ml-0.5 rounded-xs p-0.5 text-teal-700 hover:bg-teal-100 hover:text-teal-900 dark:text-teal-300 dark:hover:bg-teal-900/70"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            )}
+
+            {avqDeltaFilter && (
+              <span className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+                {formatAvqDeltaLabel(avqDeltaFilter)}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAvqDeltaFilter("");
+                    setPage(1);
+                  }}
+                  aria-label="Retirer le filtre évolution AVQ"
+                  className="ml-0.5 rounded-xs p-0.5 text-teal-700 hover:bg-teal-100 hover:text-teal-900 dark:text-teal-300 dark:hover:bg-teal-900/70"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            )}
+
+            {weekdayFilter && (
+              <span className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+                {formatWeekdayFilterLabel(weekdayFilter)}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWeekdayFilter(null);
+                    setPage(1);
+                  }}
+                  aria-label={`Retirer le filtre ${formatWeekdayFilterLabel(weekdayFilter)}`}
+                  className="ml-0.5 rounded-xs p-0.5 text-teal-700 hover:bg-teal-100 hover:text-teal-900 dark:text-teal-300 dark:hover:bg-teal-900/70"
+                >
+                  <X className="h-3 w-3" />
+                </button>
               </span>
             )}
 
@@ -1768,6 +2025,7 @@ export function RhsDashboardTab() {
                       <StayRow
                         key={s.numSejour}
                         stay={s}
+                        codeRefs={codeRefs}
                         expanded={expandedStay === s.numSejour}
                         onToggle={() =>
                           setExpandedStay((prev) => (prev === s.numSejour ? null : s.numSejour))
@@ -1808,22 +2066,49 @@ export function RhsDashboardTab() {
         </div>
       )}
 
+      {subView === "ongoing" && !shareMeta && (
+        <RhsOngoingTab
+          summary={fullSummary}
+          codeRefs={codeRefs}
+          onOpenStay={(numSejour) => {
+            resetFilters();
+            setSearchText(numSejour);
+            setExpandedStay(numSejour);
+            setPage(1);
+            setSubView("stays");
+          }}
+        />
+      )}
+
+      {subView === "formats" && <FormatsHistoryView />}
+
       <RhsShareModal
         open={shareModalOpen}
         onClose={() => setShareModalOpen(false)}
         parsed={parsed}
         summary={fullSummary}
       />
+
+      {temporalMetric && !shareMeta && fullSummary.stays.length > 0 && (
+        <RhsTemporalModal
+          metric={temporalMetric}
+          stays={fullSummary.stays}
+          codeRefs={codeRefs}
+          onClose={() => setTemporalMetric(null)}
+        />
+      )}
     </div>
   );
 }
 
 function StayRow({
   stay,
+  codeRefs,
   expanded,
   onToggle,
 }: {
   stay: RhsStay;
+  codeRefs: RhsCodeRefMap | null;
   expanded: boolean;
   onToggle: () => void;
 }) {
@@ -1903,6 +2188,9 @@ function StayRow({
                         <th className="px-3 py-1.5 font-semibold">Semaine</th>
                         <th className="px-3 py-1.5 font-semibold">Présence L→D</th>
                         <th className="px-3 py-1.5 font-semibold">MMP</th>
+                        {stay.records.some((r) => r.gme) && (
+                          <th className="px-3 py-1.5 font-semibold">GME</th>
+                        )}
                         <th className="px-3 py-1.5 text-right font-semibold">AVQ phy/cog</th>
                         <th className="px-3 py-1.5 text-right font-semibold">CSAR (pts)</th>
                       </tr>
@@ -1921,6 +2209,11 @@ function StayRow({
                             <td className="px-3 py-1.5 font-mono text-slate-800 dark:text-slate-200">
                               {r.mmp || "—"}
                             </td>
+                            {stay.records.some((rec) => rec.gme) && (
+                              <td className="px-3 py-1.5 font-mono text-slate-700 dark:text-slate-300">
+                                {r.gme || "—"}
+                              </td>
+                            )}
                             <td className="px-3 py-1.5 text-right font-mono tabular-nums text-slate-600 dark:text-slate-300">
                               {r.avqPhy ?? "—"} / {r.avqCog ?? "—"}
                             </td>
@@ -1939,6 +2232,45 @@ function StayRow({
                     <strong className="text-slate-800 dark:text-slate-200">DAS ({stay.das.length}) :</strong>{" "}
                     <span className="font-mono">{stay.das.join(", ")}</span>
                   </p>
+                )}
+
+                {stay.ccamCodes.length > 0 && (
+                  <div className="space-y-1 text-[11px] text-slate-600 dark:text-slate-400">
+                    <p className="font-semibold text-slate-800 dark:text-slate-200">
+                      Actes CCAM ({stay.ccamCodes.length}) :
+                    </p>
+                    <ul className="space-y-1">
+                      {stay.ccamCodes.map((code) => {
+                        const code7 = code.slice(0, 7).toUpperCase();
+                        const label2026 = codeRefs?.ccamLabels?.[code7];
+                        const isCma = Boolean(codeRefs?.cmaCcam?.[code7]);
+                        const isMissing = Boolean(codeRefs?.ccamLabels && !label2026);
+                        return (
+                          <li
+                            key={code}
+                            className="flex flex-wrap items-baseline gap-1.5 rounded-md border border-slate-200/80 bg-white/80 px-2 py-1 dark:border-slate-800 dark:bg-slate-900/80"
+                          >
+                            <span className="font-mono font-bold text-teal-700 dark:text-teal-300">
+                              {code}
+                            </span>
+                            {isCma && (
+                              <span className="rounded bg-rose-100 px-1 py-0.5 text-[9px] font-bold text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">
+                                CMA
+                              </span>
+                            )}
+                            {isMissing && (
+                              <span className="rounded bg-amber-100 px-1 py-0.5 text-[9px] font-semibold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
+                                Absent CCAM 2026
+                              </span>
+                            )}
+                            {label2026 && (
+                              <span className="text-slate-600 dark:text-slate-300">{label2026}</span>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
                 )}
               </div>
 

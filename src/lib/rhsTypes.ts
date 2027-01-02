@@ -171,9 +171,36 @@ export interface CimCodeRef {
   usage: "" | "dagger" | "aster";
 }
 
+export interface GnThresholdRef {
+  gn: string;
+  label?: string;
+  hc: {
+    P: boolean;
+    S: boolean;
+    T: boolean;
+    U: boolean;
+    seuilSejSpe: number | null;
+    seuilJourSpe: number | null;
+    seuilSejGlob: number | null;
+    seuilJourGlob: number | null;
+    commentaire?: string;
+  } | null;
+  hdj: {
+    H: boolean;
+    I: boolean;
+    J: boolean;
+    K: boolean;
+    L: boolean;
+    seuilHaut: number | null;
+    seuilBas: number | null;
+  } | null;
+}
+
 export interface RhsCodeRefMap {
   cim: Record<string, CimCodeRef>;
   cmaCcam: Record<string, string>; // code7 -> label
+  ccamLabels?: Record<string, string>; // code7 -> libellé officiel CCAM 2026
+  gnThresholds?: Record<string, GnThresholdRef>;
 }
 
 export interface DmsStats {
@@ -272,6 +299,7 @@ export interface RhsDashboardSummary {
   htpStays: number;
   seancesStays: number;
   inProgressStays: number;
+  completedStaysCount?: number;
   totalPresenceDays: number;
   totalMonFriDays: number;
   dms: {
@@ -295,6 +323,7 @@ export interface RhsDashboardSummary {
   grDistribution: DistributionRow[];
   glDistribution: DistributionRow[];
   gsDistribution: DistributionRow[];
+  gmeDistribution?: DistributionRow[];
   weeklyActivity: WeeklyActivityPoint[];
   hasGmeData: boolean;
   hasGmtData: boolean;
@@ -312,6 +341,7 @@ export interface RhsDashboardSummary {
   weeksWithoutCsarCount?: number;
   weeksWithoutCsarPct?: number | null;
   avgCsarActsPerDay?: number | null;
+  avgCsarActsPerHtpVenue?: number | null;
   intensityHcDistribution?: DistributionRow[];
   intensityHtpDistribution?: DistributionRow[];
   weekdayActivity?: WeekdayStat[];

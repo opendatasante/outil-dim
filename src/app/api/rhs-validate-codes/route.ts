@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getIndexMap, normCode } from "@/lib/cim10";
-import { getCmaCcamList } from "@/lib/pmsiExtras";
+import { getCcam2026Map, getCmaCcamList, getGnThresholdsMap } from "@/lib/pmsiExtras";
 import { normCcamCode } from "@/lib/pmsiLogic";
 import { getSmrTarifs } from "@/lib/smrTarifs";
-import type { CimCodeRef, RhsCodeRefMap } from "@/lib/rhsTypes";
+import type { CimCodeRef, GnThresholdRef, RhsCodeRefMap } from "@/lib/rhsTypes";
 
 interface ValidateCodesBody {
   cimCodes?: string[];
   ccamCodes?: string[];
   gmtCodes?: string[];
+  gnCodes?: string[];
 }
 
 /**
@@ -25,6 +26,7 @@ export async function POST(req: NextRequest) {
 
   const indexMap = getIndexMap();
   const ccamList = getCmaCcamList();
+  const ccam2026Map = getCcam2026Map();
 
   const cimInput = Array.isArray(body.cimCodes)
     ? Array.from(new Set(body.cimCodes.map((c) => normCode(String(c || ""))).filter(Boolean))).slice(0, 5000)
@@ -36,6 +38,16 @@ export async function POST(req: NextRequest) {
 
   const gmtInput = Array.isArray(body.gmtCodes)
     ? Array.from(new Set(body.gmtCodes.map((c) => String(c || "").trim().toUpperCase()).filter(Boolean))).slice(0, 1000)
+    : [];
+
+  const gnInput = Array.isArray(body.gnCodes)
+    ? Array.from(
+        new Set(
+          body.gnCodes
+            .map((c) => String(c || "").trim().replace(/\D/g, "").slice(0, 4))
+            .filter((c) => c.length === 4),
+        ),
+      ).slice(0, 500)
     : [];
 
   const cim: Record<string, CimCodeRef> = {};
@@ -55,6 +67,7 @@ export async function POST(req: NextRequest) {
   }
 
   const cmaCcam: Record<string, string> = {};
+  const ccamLabels: Record<string, string> = {};
   if (ccamInput.length > 0) {
     const refBy7 = new Map<string, string>();
     for (const item of ccamList) {
@@ -63,6 +76,11 @@ export async function POST(req: NextRequest) {
     for (const code7 of ccamInput) {
       const label = refBy7.get(code7);
       if (label) cmaCcam[code7] = label;
+
+      const entry2026 = ccam2026Map.get(code7) || ccam2026Map.get(`${code7}-P0`);
+      if (entry2026) {
+        ccamLabels[code7] = entry2026.label;
+      }
     }
   }
 
@@ -110,6 +128,20 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const payload: RhsCodeRefMap & { gmtTarifs: typeof gmtTarifs } = { cim, cmaCcam, gmtTarifs };
+  const gnThresholds: Record<string, GnThresholdRef> = {};
+  if (gnInput.length > 0) {
+    const allThresholds = getGnThresholdsMap();
+    for (const gn of gnInput) {
+      if (allThresholds[gn]) gnThresholds[gn] = allThresholds[gn];
+    }
+  }
+
+  const payload: RhsCodeRefMap & { gmtTarifs: typeof gmtTarifs } = {
+    cim,
+    cmaCcam,
+    ccamLabels,
+    gnThresholds,
+    gmtTarifs,
+  };
   return NextResponse.json(payload);
 }

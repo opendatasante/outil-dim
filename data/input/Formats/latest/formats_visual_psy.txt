@@ -1,0 +1,36 @@
+# Formats Visual Psychiatrie 2026 (Qualité DGF/OQN)
+# Année : 2026 | Famille : Formats Visual (e-PMSI) | Champ : Psychiatrie
+# Source : data/input/Formats/2026/visual/formats_visual_psy_2026.xlsx (origine : formats_visual_psy_2026.xlsx)
+# Feuilles : 2 | Champs structurés : 19
+
+================================================================================
+## Visual Qualité - PSY DGF
+  > VISUAL Qualité | Délimiteur ";"
+  > PSY - DAF
+  > RPSA
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+FINESS;;;;;;;;Numéro FINESS de l'établissement
+NUMSEJOUR;;;;;;;;Numéro de séjour
+NUMADMINSEJOUR;;;;;;;;Numéro adminitratif de séjour
+IPP;;;;;;;;Numéro d'identification permanent du patient
+TESTQUAL;;;;;;;;Nom du tableau OVALIDE concerné par le séjour
+R3A;;;;;;;;
+FINESS;;;;;;;;Numéro FINESS de l'établissement
+NUMORDRE;;;;;;;;Numéro ordre
+MODELEGALDESOINS;;;;;;;;Mode légal de soins
+DATEACTE;;;;;;;;Date de l'acte
+NATUREACTE;;;;;;;;Nature de l'acte
+LIEUACTE;;;;;;;;Lieu de l'acte
+IPP;;;;;;;;Numéro d'identification permanent du patient
+TESTQUAL;;;;;;;;Nom du tableau OVALIDE concerné par le séjour
+
+================================================================================
+## Visual Qualité - PSY OQN
+  > VISUAL Qualité | Délimiteur ";"
+  > PSY - OQN
+Libellé;Début;Fin;Taille;Type;Obligatoire;Précision;Modalités;Notes
+FINESS;;;;;;;;Numéro FINESS de l'établissement
+NUMSEJOUR;;;;;;;;Numéro de séjour
+NUMADMINSEJOUR;;;;;;;;Numéro adminitratif de séjour
+IPP;;;;;;;;Numéro d'identification permanent du patient
+TESTQUAL;;;;;;;;Nom du tableau OVALIDE concerné par le séjour

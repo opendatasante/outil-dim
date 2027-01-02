@@ -24,6 +24,22 @@ import {
   RHS_SHARE_HASH_PREFIX,
   sharePayloadToSummary,
 } from "./rhsShareLink";
+import { matchCimSubdivisions } from "./cimSubdivisions";
+import { getCimSubdivisions, getOfficialGmeMeta, searchCcam2026 } from "./pmsiExtras";
+import {
+  formatAvqDeltaLabel,
+  formatWeekdayFilterLabel,
+  matchesAvqDeltaFilter,
+  matchesAvqItemFilter,
+  matchesIntensityFilter,
+  matchesWeekdayFilter,
+} from "./rhsClinicalFilters";
+import {
+  buildTemporalModel,
+  extractTemporalBuckets,
+  getGranularityOptions,
+  isoWeekToDate,
+} from "./rhsTemporal";
 
 test("countPresence counts total and Mon-Fri days accurately", () => {
   assert.deepEqual(countPresence("1111111"), {
@@ -215,7 +231,7 @@ test("sample RHS dataset parses cleanly and exports valid CSVs", () => {
   assert.ok(issuesCsv.startsWith("\uFEFFGravite;"));
 });
 
-test("parseRhsContent parses official ATIH M0D (177+var) and M1D (190+var) formats from Formats_SMR_2027.xlsx", () => {
+test("parseRhsContent parses official ATIH M0D (177+var) and M1D (190+var) formats from formats_smr_2027.xlsx", () => {
   const pad = (s: string, n: number) => s.slice(0, n).padEnd(n, " ");
   const m0dBody =
     pad("750100042", 9) +          // 1..9 FINESS
@@ -605,4 +621,366 @@ test("sample dataset triggers new quality rules cleanly", () => {
   assert.ok((summary.diagTop?.mmp.length ?? 0) >= 5);
   assert.ok((summary.intensityHcDistribution?.length ?? 0) >= 2);
   assert.ok((summary.intensityHtpDistribution?.length ?? 0) >= 2);
+
+  const htpStays = summary.stays.filter((s) => s.typeHosp === "HTP");
+  const expectedHtpRatio =
+    Math.round(
+      (htpStays.reduce((acc, s) => acc + s.csarCount, 0) /
+        htpStays.reduce((acc, s) => acc + s.presenceDays, 0)) *
+        10,
+    ) / 10;
+  assert.equal(summary.avgCsarActsPerHtpVenue, expectedHtpRatio);
+  const sharePayload = buildAggregatedSharePayload(parsed, summary);
+  assert.equal(sharePayload.summary.avgCsarActsPerHtpVenue, expectedHtpRatio);
 });
+
+test("matchCimSubdivisions matches E119, F10, F10240 (longest key), S7200, and returns empty for A00", () => {
+  const rules = getCimSubdivisions();
+  assert.equal(rules.length, 63);
+
+  const e119 = matchCimSubdivisions("E11.9", rules);
+  assert.equal(e119.length, 2);
+  assert.equal(e119[0].pos, 4);
+  assert.equal(e119[0].selectedKey, "9");
+  assert.equal(e119[1].pos, 5);
+  assert.equal(e119[1].selectedKey, null);
+
+  const f10 = matchCimSubdivisions("F10", rules);
+  assert.equal(f10.length, 1);
+  assert.equal(f10[0].pos, 4);
+  assert.equal(f10[0].q4, null);
+
+  const f10240 = matchCimSubdivisions("F10240", rules);
+  assert.equal(f10240.length, 2);
+  assert.equal(f10240[0].pos, 4);
+  assert.equal(f10240[0].selectedKey, "2");
+  assert.equal(f10240[1].pos, 5);
+  assert.equal(f10240[1].q4, "2");
+  assert.equal(f10240[1].selectedKey, "40");
+
+  const s7200 = matchCimSubdivisions("S7200", rules);
+  assert.ok(s7200.length >= 1);
+
+  assert.deepEqual(matchCimSubdivisions("A00", rules), []);
+});
+
+test("searchCcam2026 finds DEQP003, phase variants when enabled, and 21 CMA acts", () => {
+  const base = searchCcam2026({ q: "DEQP003", includePhases: false });
+  assert.equal(base.baseCount, 8380);
+  assert.equal(base.phaseCount, 508);
+  assert.equal(base.cmaCount, 21);
+  assert.equal(base.results[0]?.code, "DEQP003");
+  assert.match(base.results[0]?.label || "", /Électrocardiographie/i);
+
+  const withoutPhases = searchCcam2026({ q: "AHQP002", includePhases: false });
+  assert.equal(withoutPhases.results.some((r) => r.phase), false);
+
+  const withPhases = searchCcam2026({ q: "AHQP002", includePhases: true });
+  assert.ok(withPhases.results.some((r) => r.code === "AHQP002-P0"));
+  assert.ok(withPhases.results.some((r) => r.code === "AHQP002-P1"));
+
+  const cmaOnly = searchCcam2026({ cmaOnly: true, includePhases: false, limit: 50 });
+  assert.equal(cmaOnly.total, 21);
+  assert.ok(cmaOnly.results.every((r) => r.isCma));
+});
+
+test("getOfficialGmeMeta exposes CM 27 and HC threshold comments", () => {
+  const meta = getOfficialGmeMeta();
+  assert.equal(meta.cm["27"], "Post-transplantation d'organe");
+  assert.match(meta.cm["16"], /tumeurs malignes de siège imprécis ou diffus/i);
+  assert.equal(Object.keys(meta.hcCommentsByGn).length, 58);
+  assert.match(meta.hcCommentsByGn["0106"], /1_aff_cereb_et_autres/);
+});
+
+test("auditAndAnalyzeRhs uses official SMR 2026 CM labels and flags CCAM_UNKNOWN", () => {
+  const lines = [
+    serializeSmrFixedLine({
+      finess: "750100042",
+      numSejour: "CM27_STAY",
+      numSemaine: "022026",
+      dateNaissanceIso: "1970-01-01",
+      sexe: "1",
+      dateEntreeIso: "2026-01-05",
+      dateSortieIso: "2026-01-12",
+      typeHospCode: "1",
+      presence: "1111111",
+      avq: "111111",
+      fppc: "Z501",
+      mmp: "Z940",
+      gme: "2702UA1",
+      csarActs: [{ code: "01A0101", intervenant: "11", points: 10, count: 1 }],
+      ccamActs: [{ code: "DEQP003" }, { code: "ZZZZ999" }],
+    }),
+  ];
+  const parsed = parseRhsContent(lines.join("\n"), "cm27_ccam.txt");
+  const summary = auditAndAnalyzeRhs(parsed, {
+    codeRefs: {
+      cim: {},
+      cmaCcam: {},
+      ccamLabels: {
+        DEQP003: "Électrocardiographie sur au moins 12 dérivations",
+      },
+    },
+  });
+
+  const cm27 = summary.cmDistribution.find((c) => c.key === "27");
+  assert.ok(cm27);
+  assert.equal(cm27.label, "CM 27 · Post-transplantation d'organe");
+
+  const ccamIssues = summary.issues.filter((i) => i.ruleId === "CCAM_UNKNOWN");
+  assert.equal(ccamIssues.length, 1);
+  assert.equal(ccamIssues[0].code, "ZZZZ999");
+});
+
+test("rhsClinicalFilters predicates match auditAndAnalyzeRhs summary counts", () => {
+  const sample = generateSampleRhsFile();
+  const parsed = parseRhsContent(sample.content, sample.fileName);
+  const summary = auditAndAnalyzeRhs(parsed);
+
+  // AVQ intra-stay evolution counts must match exactly
+  const improved = summary.stays.filter((s) => matchesAvqDeltaFilter(s, "improved")).length;
+  const stable = summary.stays.filter((s) => matchesAvqDeltaFilter(s, "stable")).length;
+  const worsened = summary.stays.filter((s) => matchesAvqDeltaFilter(s, "worsened")).length;
+  assert.equal(improved, summary.avqBreakdown?.improved);
+  assert.equal(stable, summary.avqBreakdown?.stable);
+  assert.equal(worsened, summary.avqBreakdown?.worsened);
+  assert.equal(formatAvqDeltaLabel("improved"), "AVQ : En progrès ↓");
+
+  // Intensity HC & HTP distributions must match stay counts
+  for (const row of summary.intensityHcDistribution || []) {
+    const matched = summary.stays.filter((s) =>
+      matchesIntensityFilter(s, { mode: "HC", code: row.key }),
+    ).length;
+    assert.equal(matched, row.count, `HC intensity ${row.key}`);
+  }
+  for (const row of summary.intensityHtpDistribution || []) {
+    const matched = summary.stays.filter((s) =>
+      matchesIntensityFilter(s, { mode: "HTP", code: row.key }),
+    ).length;
+    assert.equal(matched, row.count, `HTP intensity ${row.key}`);
+  }
+
+  // HC entries & exits per weekday must match exactly
+  for (const day of summary.weekdayActivity || []) {
+    const hcEntries = summary.stays.filter((s) =>
+      matchesWeekdayFilter(s, { kind: "hcEntry", dayIndex: day.dayIndex }),
+    ).length;
+    const hcExits = summary.stays.filter((s) =>
+      matchesWeekdayFilter(s, { kind: "hcExit", dayIndex: day.dayIndex }),
+    ).length;
+    assert.equal(hcEntries, day.hcEntries, `HC entries day ${day.dayIndex}`);
+    assert.equal(hcExits, day.hcExits, `HC exits day ${day.dayIndex}`);
+  }
+
+  // HTP venues on Saturday (dayIndex 5) must match weekend stay detection
+  const satHtpStays = summary.stays.filter((s) =>
+    matchesWeekdayFilter(s, { kind: "htpVenue", dayIndex: 5 }),
+  );
+  assert.ok(satHtpStays.length > 0);
+  assert.equal(
+    formatWeekdayFilterLabel({ kind: "htpVenue", dayIndex: 5 }),
+    "Venue HTP : Samedi",
+  );
+  assert.equal(
+    formatWeekdayFilterLabel({ kind: "hcEntry", dayIndex: 0 }),
+    "Entrée HC : Lundi",
+  );
+  assert.equal(
+    formatWeekdayFilterLabel({ kind: "hcExit", dayIndex: 4 }),
+    "Sortie HC : Vendredi",
+  );
+
+  // AVQ item score filter finds matching stays
+  const hab4 = summary.stays.filter((s) =>
+    matchesAvqItemFilter(s, { key: "habillage", score: 4 }),
+  );
+  assert.ok(hab4.length > 0);
+  assert.ok(hab4.every((s) => s.records.some((r) => r.avq.habillage === 4)));
+});
+
+test("rhsTemporal builds week/month/year buckets for active stays and computes deltas vs global baseline", () => {
+  // ISO week 2026-W01 Thursday is 2026-01-01
+  const thuW1 = isoWeekToDate("2026-W01", 3);
+  assert.ok(thuW1);
+  assert.equal(thuW1.toISOString().slice(0, 10), "2026-01-01");
+
+  const sample = generateSampleRhsFile();
+  const parsed = parseRhsContent(sample.content, sample.fileName);
+  const summary = auditAndAnalyzeRhs(parsed);
+
+  const weekBuckets = extractTemporalBuckets(summary.stays, "week");
+  const monthBuckets = extractTemporalBuckets(summary.stays, "month");
+  const yearBuckets = extractTemporalBuckets(summary.stays, "year");
+  assert.ok(weekBuckets.length >= 4);
+  assert.ok(monthBuckets.length >= 2);
+  assert.equal(yearBuckets.length, 1);
+
+  const opts = getGranularityOptions(summary.stays);
+  assert.equal(opts.find((o) => o.key === "week")?.count, weekBuckets.length);
+
+  // Sum of RHS across all week buckets must equal total valid RHS
+  const totalRhsFromBuckets = weekBuckets.reduce((acc, b) => acc + b.rhsCount, 0);
+  assert.equal(totalRhsFromBuckets, summary.totalRhs);
+
+  // Verify all 27 metrics (15 charts + 5 Synthèse KPI + 7 AVQ & Clinique KPI) build cleanly
+  for (const metric of [
+    "conformity",
+    "dms",
+    "cm",
+    "gn",
+    "gme",
+    "gl",
+    "gs",
+    "weekdayHc",
+    "weekdayHtp",
+    "avq",
+    "intensityHc",
+    "intensityHtp",
+    "topMmp",
+    "topAe",
+    "topDas",
+    "kpiStays",
+    "kpiDays",
+    "kpiQuality",
+    "kpiCsar",
+    "kpiValorisation",
+    "kpiAge",
+    "kpiEntriesExits",
+    "kpiDmsIqr",
+    "kpiCsarActs",
+    "kpiNoCsar",
+    "kpiJpMismatch",
+    "kpiHtpWeekend",
+  ] as const) {
+    const model = buildTemporalModel(summary.stays, "week", metric);
+    assert.equal(model.buckets.length, weekBuckets.length);
+    assert.ok(model.series.length >= 1, `${metric} should have at least 1 series`);
+    for (const s of model.series) {
+      assert.equal(s.points.length, weekBuckets.length);
+      for (const p of s.points) {
+        const expectedDelta = Math.round((p.value - p.baseline) * 10) / 10;
+        assert.equal(p.delta, expectedDelta, `${metric}/${s.key}/${p.bucketKey}`);
+      }
+    }
+  }
+
+  // AVQ & Clinique KPI strip consistency checks
+  const kAge = buildTemporalModel(summary.stays, "week", "kpiAge");
+  if (summary.avgAge !== null) {
+    assert.equal(kAge.series[0]?.baseline, summary.avgAge);
+  }
+  const kDmsIqr = buildTemporalModel(summary.stays, "week", "kpiDmsIqr");
+  assert.equal(kDmsIqr.series.find((s) => s.key === "median")?.baseline, summary.dms.overall.median);
+  assert.equal(kDmsIqr.series.find((s) => s.key === "p25")?.baseline, summary.dms.overall.p25);
+  assert.equal(kDmsIqr.series.find((s) => s.key === "p75")?.baseline, summary.dms.overall.p75);
+
+  const kCsarActs = buildTemporalModel(summary.stays, "week", "kpiCsarActs");
+  assert.equal(kCsarActs.series.find((s) => s.key === "hc")?.baseline, summary.avgCsarActsPerDay);
+  if (summary.avgCsarActsPerHtpVenue !== null && summary.avgCsarActsPerHtpVenue !== undefined) {
+    assert.equal(kCsarActs.series.find((s) => s.key === "htp")?.baseline, summary.avgCsarActsPerHtpVenue);
+  }
+
+  const kNoCsar = buildTemporalModel(summary.stays, "week", "kpiNoCsar");
+  assert.equal(kNoCsar.series[0]?.baseline, summary.weeksWithoutCsarPct ?? 0);
+
+  const kHtpWe = buildTemporalModel(summary.stays, "week", "kpiHtpWeekend");
+  assert.equal(kHtpWe.globalData.kind, "kpiHtpWeekend");
+  if (kHtpWe.globalData.kind === "kpiHtpWeekend") {
+    const sumHtpWe = kHtpWe.globalData.current.items.reduce((a, it) => a + it.total, 0);
+    assert.equal(sumHtpWe, summary.hdjWeekendRhsCount ?? 0);
+  }
+
+  // gmeDistribution populated when GME codes exist
+  if (summary.hasGmeData) {
+    assert.ok((summary.gmeDistribution?.length || 0) > 0);
+  }
+
+  // KPI strip consistency checks
+  const kDays = buildTemporalModel(summary.stays, "week", "kpiDays");
+  assert.equal(kDays.globalData.kind, "kpiDays");
+  if (kDays.globalData.kind === "kpiDays") {
+    const sumDays = kDays.globalData.current.items.reduce((a, it) => a + it.total, 0);
+    assert.equal(sumDays, summary.totalPresenceDays);
+  }
+
+  const kCsar = buildTemporalModel(summary.stays, "week", "kpiCsar");
+  assert.equal(kCsar.series[0]?.baseline, summary.avgCsarPointsPerMonFriDay);
+
+  if (summary.valorisation) {
+    const kVal = buildTemporalModel(summary.stays, "week", "kpiValorisation");
+    assert.equal(kVal.globalData.kind, "kpiValorisation");
+    if (kVal.globalData.kind === "kpiValorisation") {
+      const sumDaf = kVal.globalData.current.items.reduce((a, it) => a + it.total, 0);
+      // Rounding each bucket to nearest euro can drift by at most 1 € per bucket
+      assert.ok(Math.abs(sumDaf - summary.valorisation.totalDaf) <= weekBuckets.length);
+    }
+  }
+
+  // Conformity baseline matches summary quality distribution
+  const conf = buildTemporalModel(summary.stays, "week", "conformity");
+  const cleanSeries = conf.series.find((s) => s.key === "clean");
+  assert.ok(cleanSeries);
+  assert.equal(
+    cleanSeries.baseline,
+    Math.round((summary.quality.cleanStays / summary.totalStays) * 1000) / 10,
+  );
+  // Global slice total equals total stays
+  assert.equal(conf.globalData.kind, "conformity");
+  if (conf.globalData.kind === "conformity") {
+    assert.equal(conf.globalData.current.total, summary.totalStays);
+  }
+
+  // Weekday HC global entries/exits match summary.weekdayActivity totals
+  const wd = summary.weekdayActivity ?? [];
+  assert.equal(wd.length, 7);
+  const expectedHcEntries = wd.reduce((a, d) => a + d.hcEntries, 0);
+  const expectedHcExits = wd.reduce((a, d) => a + d.hcExits, 0);
+  const expectedHtpVenues = wd.reduce((a, d) => a + d.htpVenues, 0);
+
+  const wHc = buildTemporalModel(summary.stays, "week", "weekdayHc");
+  assert.equal(wHc.globalData.kind, "weekdayHc");
+  if (wHc.globalData.kind === "weekdayHc") {
+    assert.equal(wHc.globalData.current.hcEntriesTotal, expectedHcEntries);
+    assert.equal(wHc.globalData.current.hcExitsTotal, expectedHcExits);
+  }
+
+  const wHtp = buildTemporalModel(summary.stays, "week", "weekdayHtp");
+  assert.equal(wHtp.globalData.kind, "weekdayHtp");
+  if (wHtp.globalData.kind === "weekdayHtp") {
+    assert.equal(wHtp.globalData.current.htpVenuesTotal, expectedHtpVenues);
+  }
+
+  // Diagnosis ranking resolves optional CIM-10 labels via codeRefs
+  const mmpPlain = buildTemporalModel(summary.stays, "week", "topMmp");
+  assert.equal(mmpPlain.globalData.kind, "topMmp");
+  if (mmpPlain.globalData.kind === "topMmp") {
+    const firstCode = mmpPlain.globalData.current.rows[0]?.code;
+    assert.ok(firstCode);
+    const mmpWithRef = buildTemporalModel(summary.stays, "week", "topMmp", {
+      codeRefs: {
+        cim: {
+          [firstCode]: {
+            code: firstCode,
+            displayCode: "TEST.1",
+            short: "Libellé de test",
+            ssr: "OOO",
+            cm: "01",
+            cma: false,
+            secIntent: false,
+            usage: "",
+          },
+        },
+        cmaCcam: {},
+      },
+    });
+    assert.equal(mmpWithRef.globalData.kind, "topMmp");
+    if (mmpWithRef.globalData.kind === "topMmp") {
+      const matched = mmpWithRef.globalData.current.rows.find((r) => r.code === firstCode);
+      assert.equal(matched?.displayCode, "TEST.1");
+      assert.equal(matched?.short, "Libellé de test");
+    }
+  }
+});
+
+
+

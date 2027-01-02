@@ -1,0 +1,351 @@
+{
+  "id": "had-visual-2026",
+  "year": "2026",
+  "family": "visual",
+  "champ": "had",
+  "title": "Formats Visual HAD 2026 (Qualité & Groupage DGF/OQN)",
+  "originalName": "formats_visual_had_2026.xlsx",
+  "sourceFile": "data/input/Formats/2026/visual/formats_visual_had_2026.xlsx",
+  "sha256": "e51f99dcce87d18e4edd772bc8e0ef683bce603895ad10be77b98c7a24b3716c",
+  "sizeBytes": 25310,
+  "sheetCount": 4,
+  "fieldCount": 22,
+  "sheets": [
+    {
+      "name": "Visual Qualité - HAD DGF",
+      "key": "visual qualite had dgf",
+      "isIntro": false,
+      "formatCode": "",
+      "recordLength": "",
+      "applicability": "",
+      "sector": "HAD - DAF",
+      "delimited": true,
+      "meta": [
+        "VISUAL Qualité | Délimiteur \";\"",
+        "HAD - DAF"
+      ],
+      "fieldCount": 5,
+      "fields": [
+        {
+          "label": "FINESS",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro FINESS de l'établissement"
+        },
+        {
+          "label": "NUMSEJOURHAD",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro séjour en HAD (RPSS)"
+        },
+        {
+          "label": "NUMSEQUENCENORMALISE",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro de séquence normalisé"
+        },
+        {
+          "label": "NUMSOUSSEQUENCENORMALISE",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro de sous-séquence normalisé"
+        },
+        {
+          "label": "TESTQUAL",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Nom du tableau OVALIDE concerné par le séjour"
+        }
+      ],
+      "rawLines": []
+    },
+    {
+      "name": "Visual Groupage - HAD DGF",
+      "key": "visual groupage had dgf",
+      "isIntro": false,
+      "formatCode": "",
+      "recordLength": "",
+      "applicability": "",
+      "sector": "HAD - DAF",
+      "delimited": true,
+      "meta": [
+        "VISUAL Groupage HAD | Délimiteur \";\"",
+        "HAD - DAF"
+      ],
+      "fieldCount": 5,
+      "fields": [
+        {
+          "label": "FINESS",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro FINESS de l'établissement"
+        },
+        {
+          "label": "NUMSEJOURHAD",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro séjour en HAD (RPSS)"
+        },
+        {
+          "label": "NUMSEQUENCENORMALISE",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro de séquence normalisé"
+        },
+        {
+          "label": "NUMSOUSSEQUENCENORMALISE",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro de sous-séquence normalisé"
+        },
+        {
+          "label": "GPSL",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Groupage HAD"
+        }
+      ],
+      "rawLines": []
+    },
+    {
+      "name": "Visual Qualité - HAD OQN",
+      "key": "visual qualite had oqn",
+      "isIntro": false,
+      "formatCode": "",
+      "recordLength": "",
+      "applicability": "",
+      "sector": "HAD - OQN",
+      "delimited": true,
+      "meta": [
+        "VISUAL Qualité | Délimiteur \";\"",
+        "HAD - OQN"
+      ],
+      "fieldCount": 6,
+      "fields": [
+        {
+          "label": "FINESS",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro FINESS de l'établissement"
+        },
+        {
+          "label": "NUMENTREE",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro d'entrée"
+        },
+        {
+          "label": "NUMFACTURE",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro de facture"
+        },
+        {
+          "label": "NUMSEQUENCENORMALISE",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro de séquence normalisé"
+        },
+        {
+          "label": "NUMSOUSSEQUENCENORMALISE",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro de sous-séquence normalisé"
+        },
+        {
+          "label": "TESTQUAL",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Nom du tableau OVALIDE concerné par le séjour"
+        }
+      ],
+      "rawLines": []
+    },
+    {
+      "name": "Visual Groupage - HAD OQN",
+      "key": "visual groupage had oqn",
+      "isIntro": false,
+      "formatCode": "",
+      "recordLength": "",
+      "applicability": "",
+      "sector": "HAD - OQN",
+      "delimited": true,
+      "meta": [
+        "VISUAL Groupage HAD | Délimiteur \";\"",
+        "HAD - OQN"
+      ],
+      "fieldCount": 6,
+      "fields": [
+        {
+          "label": "FINESS",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro FINESS de l'établissement"
+        },
+        {
+          "label": "NUMENTREE",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro d'entrée"
+        },
+        {
+          "label": "NUMFACTURE",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro de facture"
+        },
+        {
+          "label": "NUMSEQUENCENORMALISE",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro de séquence normalisé"
+        },
+        {
+          "label": "NUMSOUSSEQUENCENORMALISE",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Numéro de sous-séquence normalisé"
+        },
+        {
+          "label": "GPSL",
+          "size": "",
+          "start": "",
+          "end": "",
+          "dataType": "",
+          "precision": "",
+          "mandatory": "",
+          "alignment": "",
+          "modalities": "",
+          "notes": "Groupage HAD"
+        }
+      ],
+      "rawLines": []
+    }
+  ]
+}

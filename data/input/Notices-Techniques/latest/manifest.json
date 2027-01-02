@@ -1,0 +1,28 @@
+{
+  "updatedAt": "2027-01-01T16:52:28Z",
+  "directory": "data/input/Notices-Techniques",
+  "files": [
+    {
+      "role": "notice_technique_pmsi",
+      "latestFile": "data/input/Notices-Techniques/latest/notice_technique_pmsi.pdf",
+      "companionTxt": "data/input/Notices-Techniques/latest/notice_technique_pmsi.txt",
+      "companionJson": "data/input/Notices-Techniques/latest/notice_technique_pmsi.json",
+      "sourceArchive": "data/input/Notices-Techniques/2027/notice_technique_pmsi_2027_274_8_2026.pdf"
+    },
+    {
+      "role": "notice_technique_complementaire_pmsi",
+      "latestFile": "data/input/Notices-Techniques/latest/notice_technique_complementaire_pmsi.pdf",
+      "companionTxt": "data/input/Notices-Techniques/latest/notice_technique_complementaire_pmsi.txt",
+      "companionJson": "data/input/Notices-Techniques/latest/notice_technique_complementaire_pmsi.json",
+      "sourceArchive": "data/input/Notices-Techniques/2025/notice_technique_complementaire_pmsi_2025_31_1_2025.pdf"
+    },
+    {
+      "role": "notice_codegeo_pmsi",
+      "latestFile": "data/input/Notices-Techniques/latest/notice_codegeo_pmsi.docx",
+      "companionTxt": "data/input/Notices-Techniques/latest/notice_codegeo_pmsi.txt",
+      "companionJson": "data/input/Notices-Techniques/latest/notice_codegeo_pmsi.json",
+      "sourceArchive": "data/input/Notices-Techniques/2025/notice_codegeo_pmsi_2025.docx"
+    }
+  ],
+  "archiveCount": 6
+}

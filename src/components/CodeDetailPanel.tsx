@@ -358,6 +358,60 @@ export function CodeDetailPanel({ detail, loading, onSelectCode, onSendToCma }: 
           </section>
         )}
 
+        {/* Subdivisions officielles CIM-10 2027 (4e/5e/6e caractère) */}
+        {detail.subdivisions && detail.subdivisions.length > 0 && (
+          <section className="space-y-2.5">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Subdivisions officielles CIM-10 2027
+            </h3>
+            {detail.subdivisions.map((rule, idx) => (
+              <div
+                key={`${rule.range}-${rule.pos}-${rule.q4 ?? "all"}-${idx}`}
+                className="rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-3.5 dark:border-indigo-800/60 dark:bg-indigo-950/25"
+              >
+                <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="rounded-md bg-indigo-600 px-2 py-0.5 font-mono text-[11px] font-bold text-white dark:bg-indigo-500 dark:text-slate-950">
+                    {rule.range}
+                  </span>
+                  <span className="font-semibold text-indigo-950 dark:text-indigo-100">
+                    Position {rule.pos} ({rule.pos}e caractère)
+                  </span>
+                  {rule.q4 !== null && (
+                    <span className="rounded bg-white/90 px-2 py-0.5 font-mono text-[11px] font-medium text-indigo-800 ring-1 ring-indigo-200 dark:bg-slate-900 dark:text-indigo-300 dark:ring-indigo-800/70">
+                      si 4e car. = {rule.q4}
+                    </span>
+                  )}
+                </div>
+                <div className="grid gap-1.5 sm:grid-cols-2">
+                  {rule.entries.map((entry) => (
+                    <div
+                      key={entry.key}
+                      className={`flex items-start gap-2 rounded-lg border px-2.5 py-1.5 text-xs ${
+                        entry.isSelected
+                          ? "border-teal-500 bg-teal-50 text-teal-950 ring-1 ring-teal-500/30 dark:border-teal-400 dark:bg-teal-950/60 dark:text-teal-100"
+                          : "border-slate-200/80 bg-white/90 text-slate-700 dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-300"
+                      }`}
+                    >
+                      <span
+                        className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] font-bold ${
+                          entry.isSelected
+                            ? "bg-teal-600 text-white dark:bg-teal-500 dark:text-slate-950"
+                            : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        }`}
+                      >
+                        .{entry.key}
+                      </span>
+                      <span className={`leading-snug ${entry.isSelected ? "font-semibold" : ""}`}>
+                        {entry.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
+
         {/* Codes enfants */}
         {detail.children && detail.children.length > 0 && (
           <section>

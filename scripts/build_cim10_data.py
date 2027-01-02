@@ -23,6 +23,7 @@ from collections import Counter, defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INPUT_DIR = os.path.join(ROOT, "data", "input")
+CIM_LATEST_DIR = os.path.join(INPUT_DIR, "CIM-10", "latest")
 OUT_DIR = os.path.join(ROOT, "data", "generated")
 ASSOC_DIR = os.path.join(INPUT_DIR, "fichiers_associes_provisoire_050126")
 
@@ -262,8 +263,10 @@ def main() -> None:
     os.makedirs(OUT_DIR, exist_ok=True)
     os.makedirs(os.path.join(OUT_DIR, "details"), exist_ok=True)
 
-    # 1. LIBCIM10MULTI.TXT
-    lib_path = os.path.join(INPUT_DIR, "LIBCIM10MULTI.TXT")
+    # 1. LIBCIM10MULTI (référence latest)
+    lib_path = os.path.join(CIM_LATEST_DIR, "cim10_libcim10multi_latest.txt")
+    if not os.path.exists(lib_path):
+        lib_path = os.path.join(INPUT_DIR, "LIBCIM10MULTI.TXT")
     codes: dict[str, dict] = {}
     with open(lib_path, "r", encoding="cp1252") as f:
         for line in f:
@@ -283,18 +286,23 @@ def main() -> None:
                 "short": short_lib.strip(),
                 "long": long_lib.strip(),
             }
-    print(f"[1/4] LIBCIM10MULTI.TXT : {len(codes)} codes chargés")
+    print(f"[1/4] {os.path.relpath(lib_path, ROOT)} : {len(codes)} codes chargés")
 
-    # 2. ClaML 2019 XML
-    xml_files = glob.glob(os.path.join(INPUT_DIR, "*.xml"))
-    if not xml_files:
-        raise FileNotFoundError("Fichier XML ClaML introuvable")
+    # 2. ClaML XML (référence latest)
+    latest_xml = os.path.join(CIM_LATEST_DIR, "cim10_claml_latest.xml")
+    if os.path.exists(latest_xml):
+        xml_path = latest_xml
+    else:
+        xml_files = glob.glob(os.path.join(INPUT_DIR, "*.xml"))
+        if not xml_files:
+            raise FileNotFoundError("Fichier XML ClaML introuvable")
+        xml_path = xml_files[0]
     global claml_by_code
-    claml_by_code, chapters = parse_claml(xml_files[0])
+    claml_by_code, chapters = parse_claml(xml_path)
     claml_by_norm = {
         n["norm"]: n for n in claml_by_code.values() if n["kind"] == "category"
     }
-    print(f"[2/4] ClaML XML : {len(claml_by_code)} classes ({len(chapters)} chapitres)")
+    print(f"[2/4] {os.path.relpath(xml_path, ROOT)} : {len(claml_by_code)} classes ({len(chapters)} chapitres)")
 
     # 3. CIM_infos_SMR.xlsx (DIAG10)
     cim_smr_path = os.path.join(ASSOC_DIR, "CIM_infos_SMR.xlsx")
@@ -466,6 +474,17 @@ def main() -> None:
         with open(os.path.join(OUT_DIR, "details", f"{letter}.json"), "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
 
+    manifest_path = os.path.join(CIM_LATEST_DIR, "manifest.json")
+    versions = {}
+    if os.path.exists(manifest_path):
+        with open(manifest_path, "r", encoding="utf-8") as mf:
+            manifest = json.load(mf)
+            versions = {
+                "libcimYear": manifest.get("libcim10multi", {}).get("year", "2027"),
+                "clamlYear": manifest.get("claml", {}).get("year", "2025"),
+                "pmsiPdfYear": manifest.get("pmsiVolume1Pdf", {}).get("year", "2026"),
+            }
+
     stats = {
         "totalCodes": len(codes),
         "chapters": len(chapters),
@@ -477,6 +496,7 @@ def main() -> None:
         "cmaUniqueLists": len(cma_lists),
         "secIntentCount": sec_intent_count,
         "cmDistribution": dict(sorted(cm_counts.items())),
+        **({"versions": versions} if versions else {}),
     }
     with open(os.path.join(OUT_DIR, "stats.json"), "w", encoding="utf-8") as f:
         json.dump(stats, f, ensure_ascii=False, indent=2)

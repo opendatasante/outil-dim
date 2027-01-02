@@ -1128,9 +1128,9 @@ export function CsarPointsSimulator({ lines, setLines }: CsarPointsSimulatorProp
       </div>
 
       <p className="text-[11px] text-slate-500 dark:text-slate-400">
-        Sources : <code>ACTES_ponderations_CSAR_transcodage.xlsx</code>,{" "}
-        <code>ACTES_listes_SPE_CSAR_transcodage_26012026.xlsx</code>,{" "}
-        <code>CSAR_infos.xlsx</code> (pondérations des modulateurs Temps/Lieu) et{" "}
+        Sources : <code>CSARR-CSAR/latest/csar_actes_ponderations_transcodage.xlsx</code>,{" "}
+        <code>csar_actes_listes_spe_transcodage.xlsx</code>,{" "}
+        <code>csar_infos.xlsx</code> (pondérations des modulateurs Temps/Lieu) et{" "}
         <code>GR_infos.xlsx</code> (seuils HC/HTP). Estimation indicative hors règles particulières
         de plafonnement ou d’exclusions de cumul dans le même RHS.
       </p>
