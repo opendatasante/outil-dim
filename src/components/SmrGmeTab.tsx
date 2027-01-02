@@ -1,13 +1,14 @@
 "use client";
 
-import { BookOpen, Euro, GitBranch, History } from "lucide-react";
+import { BookOpen, Euro, FileText, GitBranch, History } from "lucide-react";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import { FinancementHistoryView } from "./FinancementHistoryView";
 import { GmeHelperTab } from "./GmeHelperTab";
+import { GuidesMethodoView } from "./GuidesMethodoView";
 import { MedicoEcoTab } from "./MedicoEcoTab";
 import { MgGmeView } from "./MgGmeView";
 
-type SmrSubTab = "gmt" | "assistant" | "manuals" | "history";
+type SmrSubTab = "gmt" | "assistant" | "manuals" | "guides" | "history";
 
 export function SmrGmeTab() {
   const [sub, setSub] = useLocalStorage<SmrSubTab>("dim:gme:subtab", "gmt");
@@ -22,6 +23,7 @@ export function SmrGmeTab() {
               ["gmt", "GMT / Valorisation", Euro],
               ["assistant", "Assistant GME", GitBranch],
               ["manuals", "Manuels GME", BookOpen],
+              ["guides", "Guides SMR", FileText],
               ["history", "Historique", History],
             ] as const
           ).map(([key, label, Icon]) => (
@@ -45,6 +47,7 @@ export function SmrGmeTab() {
       {sub === "gmt" && <MedicoEcoTab />}
       {sub === "assistant" && <GmeHelperTab />}
       {sub === "manuals" && <MgGmeView />}
+      {sub === "guides" && <GuidesMethodoView champ="SMR" />}
       {sub === "history" && <FinancementHistoryView />}
     </div>
   );

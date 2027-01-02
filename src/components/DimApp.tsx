@@ -10,6 +10,7 @@ import {
   FolderTree,
   GitBranch,
   History,
+  Layers,
   Loader2,
   Search,
   ShieldCheck,
@@ -23,7 +24,8 @@ import { CimHistoryView } from "./CimHistoryView";
 import { CmaChecker } from "./CmaChecker";
 import { CodeDetailPanel } from "./CodeDetailPanel";
 import { CsarFgTab } from "./CsarFgTab";
-import { NoticesHistoryView } from "./NoticesHistoryView";
+import { GhmTab } from "./GhmTab";
+import { NoticesTab } from "./NoticesTab";
 import { RhsDashboardTab } from "./RhsDashboardTab";
 import { SmrGmeTab } from "./SmrGmeTab";
 import { ThemeToggle } from "./ThemeProvider";
@@ -31,7 +33,7 @@ import { normCode } from "@/lib/normalize";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import type { ChapterNode, CimDetail, CimHistoryData, CimSearchRow, CimStats } from "@/lib/types";
 
-type TabKey = "cim" | "gme" | "csar" | "ccam" | "notices" | "dashboard" | "search" | "tree" | "cma" | "eco";
+type TabKey = "cim" | "gme" | "csar" | "ghm" | "ccam" | "notices" | "dashboard" | "search" | "tree" | "cma" | "eco";
 type CimSubTab = "search" | "tree" | "cma" | "history";
 
 export function DimApp({
@@ -283,6 +285,7 @@ export function DimApp({
                   ["cim", "CIM-10", Search],
                   ["gme", "GME / GMT", Euro],
                   ["csar", "CSAR(R)", ArrowRightLeft],
+                  ["ghm", "GHM", Layers],
                   ["ccam", "CCAM", BookOpen],
                   ["notices", "Notices", FileText],
                   ["dashboard", "Dashboard", BarChart3],
@@ -602,9 +605,11 @@ export function DimApp({
 
         {tab === "csar" && <CsarFgTab />}
 
+        {tab === "ghm" && <GhmTab />}
+
         {tab === "ccam" && <CcamCatalogView />}
 
-        {tab === "notices" && <NoticesHistoryView />}
+        {tab === "notices" && <NoticesTab />}
 
         {tab === "dashboard" && <RhsDashboardTab />}
       </main>
