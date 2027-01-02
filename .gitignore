@@ -6,10 +6,6 @@ dist/
 .vercel/
 .aistudio/
 public/assets/aistudio/
-data/input/*.pdf
-data/input/**/*.pdf
-data/input/GHM/2026/volume2cmd2026/
-data/input/*/latest/
 .playwright-cli/
 *.log
 *.tsbuildinfo
