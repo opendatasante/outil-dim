@@ -235,6 +235,19 @@ export function GuidesMethodoView({
     );
   }
 
+  if (data.documents.length === 0) {
+    return (
+      <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-6 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+        <p className="font-semibold">{CHAMP_TITLES[champ]}</p>
+        <p className="mt-1 text-xs opacity-90">
+          Aucun fichier compagnon {champ} n&apos;est actuellement présent dans{" "}
+          <code className="font-mono">data/input/Guides-Methodologiques/{champ}</code>. Déposez le
+          PDF source pour régénérer son sommaire et son lecteur page par page.
+        </p>
+      </div>
+    );
+  }
+
   const totalPagesChamp = data.documents.reduce((s, d) => s + d.pageCount, 0);
   const totalWordsChamp = data.documents.reduce((s, d) => s + d.wordCount, 0);
 
