@@ -2,7 +2,7 @@
 
 Ce dossier regroupe les 3 volumes des éditions provisoires **2025** et **2026** du Manuel des GME (SMR), accompagnés de leurs versions compagnon ouvertes (`.txt` UTF-8 paginé et `.json` structuré).
 
-> **Note de périmètre** : les fichiers `Volume_1.pdf`, `Volume_2.pdf` et `Volume_3.pdf` laissés à la racine de `data/input/` correspondent au **Manuel des GHM (MCO 2026)** et non aux GME SMR.
+> **Note de périmètre** : les 3 volumes du **Manuel des GHM (MCO 2026)** ont été classés séparément dans `data/input/GHM/` (onglet **GHM**).
 
 ## Organisation
 
