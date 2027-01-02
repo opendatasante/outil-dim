@@ -5,6 +5,7 @@ out/
 dist/
 .vercel/
 .aistudio/
+public/assets/aistudio/
 .playwright-cli/
 *.log
 *.tsbuildinfo
